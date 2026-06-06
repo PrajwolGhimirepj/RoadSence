@@ -164,7 +164,7 @@ export default function Form({ onCancel, onSubmit, initialData }) {
                   }}
                   type="button"
                 >
-                  📸 Capture
+                 Capture
                 </button>
                 <button 
                   className="rfi-btn-cancel-cam" 
