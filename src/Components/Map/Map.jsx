@@ -71,7 +71,22 @@ const Map = ({ handleCartClose }) => {
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setUserLocation([pos.coords.latitude, pos.coords.longitude]);
+        const nextLocation = [pos.coords.latitude, pos.coords.longitude];
+        setUserLocation(nextLocation);
+
+        try {
+          const raw = localStorage.getItem("mapInfo");
+          const existing = raw ? JSON.parse(raw) : {};
+          const mapData = {
+            ...existing,
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            updatedAt: new Date().toISOString(),
+          };
+          localStorage.setItem("mapInfo", JSON.stringify(mapData));
+        } catch (e) {
+          console.error("Failed to cache current location:", e);
+        }
       },
       (err) => {
         console.log("Geo error:", err);

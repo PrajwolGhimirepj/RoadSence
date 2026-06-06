@@ -1,31 +1,43 @@
-.popcard-wrapper,
-.popcard-wrapper.font,
-.popcard-wrapper.font * {
-  font-family: Manrope, sans-serif;
+/* ── Leaflet popup overrides ───────────────────────── */
+.popcard-popup-container .leaflet-popup-content-wrapper {
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 12px !important;
+  overflow: visible !important; /* lets badge escape the wrapper */
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
 }
 
-.popcard-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-  background-color: rgb(255, 255, 255);
-  border-radius: 10px;
-  z-index: 999999;
+.popcard-popup-container .leaflet-popup-content {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: auto !important;
+  overflow: visible !important;
 }
 
+.popcard-popup-container .leaflet-popup-tip-container {
+  display: none; /* remove arrow tip — re-enable if you want it */
+}
+
+/* ── Popup shell ───────────────────────────────────── */
+.popcard-popup {
+  width: 250px;
+  padding: 20px;
+  overflow: visible;
+}
+
+/* ── Card ──────────────────────────────────────────── */
 .popcard {
   position: relative;
-  width: 340px;
   border-radius: 10px;
   overflow: visible;
   transition-duration: 0.1s;
 }
 
+/* ── Badge ─────────────────────────────────────────── */
 .popcard-badge {
   position: absolute;
-  top: -18px;
-  right: -18px;
+  top: -28px;
+  left: -38px;
   width: 52px;
   height: 52px;
   border-radius: 50%;
@@ -33,11 +45,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
   overflow: hidden;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 10px rgba(87, 41, 41, 0.15);
   z-index: 10;
 }
+
 .popcard-badge img {
   width: 100%;
   height: 100%;
@@ -45,6 +57,7 @@
   box-shadow: 4px 6px 10px rgba(0, 0, 0, 0.367);
 }
 
+/* ── Image ─────────────────────────────────────────── */
 .popcard-img-container {
   border-radius: 7px;
   overflow: hidden;
@@ -53,22 +66,14 @@
 
 .popcard-img {
   width: 100%;
-  height: 220px;
+  height: 170px;
   object-fit: cover;
   display: block;
 }
 
+/* ── Info ──────────────────────────────────────────── */
 .popcard-info {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 16px;
-}
-
-.popcard-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  transform: translateY(-10px);
 }
 
 .popcard-date {
@@ -76,35 +81,77 @@
   font-size: 15px;
   font-weight: 600;
   color: #111111;
-  letter-spacing: -0.2px;
 }
 
 .popcard-time {
+  transform: translateY(-19px);
   margin: 0;
   font-size: 12px;
   color: #888888;
 }
 
-.popcard-check {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
+/* ── Actions ───────────────────────────────────────── */
+.popcard-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 0 0;
+}
+
+.popcard-actions button {
+  padding: 0.5rem 0.8rem;
+  border: none;
+  border-radius: 6px;
   background: #2563eb;
+  color: white;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.popcard-actions button:hover {
+  opacity: 0.85;
+}
+
+/* ── Marker icon ───────────────────────────────────── */
+.custom-popcard-icon {
+  background: transparent;
+  border: none;
+}
+
+.popcard-marker-icon {
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
 }
 
-.img-con {
-  width: 50px;
-  height: 50px;
-  overflow: hidden;
-  object-fit: contain;
-  border-radius: 100%;
-}
-.img-con img {
-  height: 100%;
+.popcard-marker-icon img {
   width: 100%;
+  height: 100%;
   object-fit: contain;
+}
+
+/* Nuclear Leaflet reset — high specificity beats runtime injection */
+.leaflet-container
+  .popcard-popup-container.leaflet-popup
+  .leaflet-popup-content-wrapper,
+.leaflet-container .popcard-popup-container .leaflet-popup-content-wrapper {
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+
+.leaflet-container
+  .popcard-popup-container.leaflet-popup
+  .leaflet-popup-content,
+.leaflet-container .popcard-popup-container .leaflet-popup-content {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 250px !important; /* match your popcard-popup width exactly */
+  overflow: visible !important;
+}
+
+.leaflet-container .popcard-popup-container .leaflet-popup-tip-container {
+  display: none !important;
 }

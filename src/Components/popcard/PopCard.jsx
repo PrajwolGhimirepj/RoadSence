@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { useMap } from "react-leaflet";
+import React, { useRef, useEffect } from "react";  // ← added useEffect
+import { Marker, Popup } from "react-leaflet";
+import L from "leaflet";
 import "./PopCard.css";
 
 import roadImg from "./Road.jpg";
@@ -13,121 +13,86 @@ const PopCard = ({
   time = "6:07 AM",
   badgeImg = cone,
   condition,
+  onEdit,
+  onDelete,
 }) => {
-  const map = useMap();
-  const containerRef = useRef(null);
-  const [hovered, setHovered] = useState(false);
-  const [zoom, setZoom] = useState(map?.getZoom() || 0);
+  const markerRef = useRef(null);
 
-  const minZoomScale = 0.001; // max zoom out scale
-  const maxZoomScale = 1; // max zoom in scale
-  const wrapperScale = Math.max(
-    minZoomScale,
-    Math.min(maxZoomScale, 0.8 + (zoom - 10) * 0.06),
-  );
-
-  if (!condition) return null;
-
+  // ← useEffect BEFORE any early return
   useEffect(() => {
-    if (!map) return;
+    if (document.querySelector("[data-popcard]")) return;
+    const style = document.createElement("style");
+    style.setAttribute("data-popcard", "true");
+    style.textContent = `
+      .popcard-popup-container .leaflet-popup-content-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+      }
+      .popcard-popup-container .leaflet-popup-content {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 250px !important;
+        overflow: visible !important;
+      }
+      .popcard-popup-container .leaflet-popup-tip-container {
+        display: none !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }, []);
 
-    const updateZoom = () => {
-      setZoom(map.getZoom());
-    };
+  if (!condition) return null;  // ← early return AFTER hooks
 
-    updateZoom();
-    map.on("zoomend", updateZoom);
+  const icon = L.divIcon({
+    className: "custom-popcard-icon",
+    html: `<div class="popcard-marker-icon"><img src="${badgeImg}" alt="marker" /></div>`,
+    iconSize: [48, 48],
+    iconAnchor: [24, 48],
+    popupAnchor: [0, -52],
+  });
 
-    return () => {
-      map.off("zoomend", updateZoom);
-    };
-  }, [map]);
+  const position = [condition.latitude, condition.longitude];
 
-  useEffect(() => {
-    const container = document.createElement("div");
-    container.style.position = "absolute";
-    containerRef.current = container;
-
-    const pane = map.getPanes().overlayPane || map.getPanes().markerPane;
-    pane.appendChild(container);
-
-    const update = () => {
-      if (!condition) return;
-      const latlng = [condition.latitude, condition.longitude];
-      const point = map.latLngToLayerPoint(latlng);
-
-      container.style.left = point.x + "px";
-      container.style.top = point.y + "px";
-    };
-
-    update();
-
-    map.on("move zoom viewreset resize", update);
-
-    return () => {
-      map.off("move zoom viewreset resize", update);
-      if (container.parentNode) container.parentNode.removeChild(container);
-    };
-  }, [map, condition]);
-
-  if (!containerRef.current) return null;
-
-  return createPortal(
-    <div
-        className="popcard-wrapper font"
-        style={{
-          padding: "0.5rem",
-          maxWidth: "180px",
-          backgroundColor: hovered ? "#fff" : "transparent",
-          transform: `scale(${wrapperScale})`,
-          transformOrigin: "top left",
-        }}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-      >
-      {hovered ? (
-        <div className="popcard" style={{ width: "160px" }}>
-          <div
-            className="popcard-badge"
-            aria-hidden="true"
-            style={{
-              width: "32px",
-              height: "32px",
-              top: "-12px",
-              right: "-12px",
-              fontSize: "14px",
-            }}
-          >
-            <img src={badgeImg} alt="" />
-          </div>
-
-          <div className="popcard-img-container">
-            <img
-              src={image}
-              alt={imageAlt}
-              className="popcard-img"
-              style={{ height: "100px" }}
-            />
-          </div>
-
-          <div className="popcard-info" style={{ padding: "8px 10px" }}>
-            <div className="popcard-meta">
-              <p className="popcard-date" style={{ fontSize: "11px" }}>
-                {date}
-              </p>
-              <p className="popcard-time" style={{ fontSize: "10px" }}>
-                {time}
-              </p>
+  return (
+    <Marker
+      position={position}
+      icon={icon}
+      ref={markerRef}
+      eventHandlers={{
+        mouseover: () => markerRef.current?.openPopup(),
+        mouseout: () => markerRef.current?.closePopup(),
+      }}
+    >
+      <Popup className="popcard-popup-container">
+        <div className="popcard-popup">
+          <div className="popcard">
+            <div className="popcard-badge">
+              <img src={badgeImg} alt="" />
+            </div>
+            <div className="popcard-img-container">
+              <img
+                src={image}
+                alt={imageAlt}
+                className="popcard-img"
+              />
+            </div>
+            <div className="popcard-info">
+              <p className="popcard-date">{condition.name || date}</p>
+              <p className="popcard-time">{condition.condition || time}</p>
             </div>
           </div>
+          <div className="popcard-actions">
+            <button type="button" onClick={() => onEdit?.(condition.id)}>
+              Edit
+            </button>
+            <button type="button" onClick={() => onDelete?.(condition.id)}>
+              Delete
+            </button>
+          </div>
         </div>
-      ) : (
-        <div className="img-con font">
-          <img src={cone} alt="marker" />
-        </div>
-      )}
-    </div>,
-    containerRef.current
+      </Popup>
+    </Marker>
   );
 };
 
