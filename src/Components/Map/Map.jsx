@@ -1,0 +1,320 @@
+import React, { useState, useEffect } from "react";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
+import ConditionForm from "../Form/ConditionForm";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import "./Map.css";
+
+import PoppCard from "../popcard/PopCard";
+
+import mapIconImg from "./ConditionsIcons/gps.png";
+
+const scMarkerIcon = new L.Icon({
+  iconUrl: mapIconImg,
+  iconRetinaUrl: mapIconImg,
+  iconSize: [40, 40],
+  iconAnchor: [20, 40],
+  popupAnchor: [0, -40],
+});
+
+// Recenter when location updates
+const RecenterMap = ({ location }) => {
+  const map = useMap();
+  useEffect(() => {
+    map.setView(location, map.getZoom(), { animate: true });
+  }, [location, map]);
+  return null;
+};
+
+// Click handler: either sets user location or invokes a click callback
+const LocationMarker = ({ setUserLocation, onMapClick, onMouseMove }) => {
+  useMapEvents({
+    click(e) {
+      const latlng = [e.latlng.lat, e.latlng.lng];
+      const point = e.containerPoint;
+      if (typeof onMapClick === "function") onMapClick(latlng, point);
+      else setUserLocation(latlng);
+    },
+    mousemove(e) {
+      if (typeof onMouseMove === "function") onMouseMove(e.containerPoint);
+    },
+  });
+  return null;
+};
+
+const Map = ({ handleCartClose }) => {
+  const [savedMapInfo, setSavedMapInfo] = useState(null);
+  const [error, setError] = useState(null);
+
+  const [userLocation, setUserLocation] = useState([27.7172, 85.324]);
+  const [phone, setPhone] = useState("");
+  const [locationText, setLocationText] = useState("");
+  const [landmark, setLandmark] = useState("");
+  const [conditions, setConditions] = useState([]);
+  const [tempLocation, setTempLocation] = useState(null);
+  const [showConditionForm, setShowConditionForm] = useState(false);
+  const [tempPoint, setTempPoint] = useState(null);
+  const [cursorPos, setCursorPos] = useState(null);
+  const [mapInstance, setMapInstance] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+
+  // Geolocation function
+  const getCurrentLocation = () => {
+    if (!navigator.geolocation) return setError("Geolocation not supported");
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserLocation([pos.coords.latitude, pos.coords.longitude]);
+      },
+      (err) => {
+        console.log("Geo error:", err);
+        setError("Failed to get location");
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      },
+    );
+  };
+
+  // On mount - load saved map info from localStorage
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("mapInfo");
+      if (raw) {
+        const info = JSON.parse(raw);
+        setSavedMapInfo(info);
+        setPhone(info.phone || "");
+        setLocationText(info.location || "");
+        setLandmark(info.landmark || "");
+        if (info.latitude && info.longitude) {
+          setUserLocation([info.latitude, info.longitude]);
+        }
+      } else {
+        getCurrentLocation();
+      }
+    } catch (e) {
+      console.error("Failed to load map info:", e);
+      getCurrentLocation();
+    }
+  }, []);
+
+  // Load persisted condition markers
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("roadConditions");
+      if (raw) setConditions(JSON.parse(raw));
+    } catch (e) {
+      console.error("Failed to load road conditions:", e);
+    }
+  }, []);
+
+  const handleMapClick = (latlng, point) => {
+    setTempLocation(latlng);
+    setTempPoint(point);
+    setShowConditionForm(true);
+  };
+
+  const handleMapMouseMove = (point) => {
+    setCursorPos(point);
+  };
+
+  const handleSaveCondition = (data) => {
+    if (editingId) {
+      const next = conditions.map((c) =>
+        c.id === editingId
+          ? {
+              ...c,
+              name: data.name || "",
+              condition: data.condition || "",
+              latitude: data.latitude,
+              longitude: data.longitude,
+            }
+          : c,
+      );
+      setConditions(next);
+      try {
+        localStorage.setItem("roadConditions", JSON.stringify(next));
+      } catch (e) {
+        console.error("Failed to persist road conditions:", e);
+      }
+      setEditingId(null);
+    } else {
+      const entry = {
+        id: Date.now(),
+        name: data.name || "",
+        condition: data.condition || "",
+        latitude: data.latitude,
+        longitude: data.longitude,
+        createdAt: new Date().toISOString(),
+      };
+      const next = [...conditions, entry];
+      setConditions(next);
+      try {
+        localStorage.setItem("roadConditions", JSON.stringify(next));
+      } catch (e) {
+        console.error("Failed to persist road conditions:", e);
+      }
+    }
+    setShowConditionForm(false);
+    setTempLocation(null);
+    setTempPoint(null);
+  };
+
+  const handleCancelCondition = () => {
+    setShowConditionForm(false);
+    setTempLocation(null);
+    setTempPoint(null);
+  };
+
+  const handleEditCondition = (id) => {
+    const item = conditions.find((c) => c.id === id);
+    if (!item) return;
+    setEditingId(id);
+    setTempLocation([item.latitude, item.longitude]);
+    if (mapInstance) {
+      try {
+        const pt = mapInstance.latLngToContainerPoint([
+          item.latitude,
+          item.longitude,
+        ]);
+        setTempPoint(pt);
+      } catch (e) {
+        setTempPoint(null);
+      }
+    }
+    setShowConditionForm(true);
+  };
+
+  const handleDeleteCondition = (id) => {
+    const next = conditions.filter((c) => c.id !== id);
+    setConditions(next);
+    try {
+      localStorage.setItem("roadConditions", JSON.stringify(next));
+    } catch (e) {
+      console.error("Failed to persist road conditions:", e);
+    }
+  };
+
+  // Save map info (persist to localStorage for now)
+  const handleConfirm = () => {
+    if (!phone || !locationText) {
+      setError("Phone and Location are required");
+      return;
+    }
+
+    const mapData = {
+      phone,
+      location: locationText,
+      landmark,
+      latitude: userLocation[0],
+      longitude: userLocation[1],
+      updatedAt: new Date().toISOString(),
+    };
+
+    try {
+      localStorage.setItem("mapInfo", JSON.stringify(mapData));
+      setSavedMapInfo(mapData);
+      setError("Information Saved");
+      if (typeof handleCartClose === "function") handleCartClose();
+    } catch (err) {
+      console.error(err);
+      setError("Failed to save Information");
+    }
+  };
+
+
+   const ClearLocalStorage = () => {
+    localStorage.removeItem("mapInfo");
+    localStorage.removeItem("roadConditions");};
+  return (
+    <>
+      <div className="map-controls font">
+        <div className="map-container font">
+          <div
+            className="map-wrapper"
+            style={{
+              position: "relative",
+              height: "600px",
+              width: "100%",
+            }}
+          >
+            <MapContainer
+              center={userLocation}
+              zoom={14}
+              style={{ height: "100%", width: "100%" }}
+              whenCreated={setMapInstance}
+            >
+              <TileLayer
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
+              />
+              <Marker position={userLocation} icon={scMarkerIcon}>
+                <Popup>Your map location</Popup>
+              </Marker>
+
+              {conditions.map((c) => (
+                <PoppCard
+                  key={c.id}
+                  condition={c}
+                  onEdit={(id) => handleEditCondition(id)}
+                  onDelete={(id) => handleDeleteCondition(id)}
+                />
+              ))}
+              <LocationMarker
+                onMapClick={handleMapClick}
+                onMouseMove={handleMapMouseMove}
+              />
+              <RecenterMap location={userLocation} />
+            </MapContainer>
+            {showConditionForm && tempLocation && tempPoint && (
+              <ConditionForm
+                location={tempLocation}
+                position={tempPoint}
+                onSave={handleSaveCondition}
+                onCancel={handleCancelCondition}
+                initialData={
+                  editingId ? conditions.find((c) => c.id === editingId) : null
+                }
+              />
+            )}
+            {cursorPos && (
+              <div
+                style={{
+                  position: "absolute",
+                  left: cursorPos.x + "px",
+                  top: cursorPos.y + "px",
+                  transform: "translate(-50%,-50%)",
+                  width: 40,
+                  height: 40,
+                  borderRadius: "50%",
+                  background: "#ffffff3c",
+                  pointerEvents: "none",
+                  zIndex: 900,
+                  pointerEvents: "none",
+                  boxShadow: "0 0 0 2px rgba(0,0,0,0.08)",
+                }}
+              />
+            )}
+            <img src="cone" alt="" />
+       
+          </div>
+        </div>
+        <div >
+          <div className="button font" onClick={() => ClearLocalStorage()}> Clear</div>
+        
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default Map;

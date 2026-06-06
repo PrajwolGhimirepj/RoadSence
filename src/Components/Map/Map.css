@@ -1,21 +1,23 @@
-.shipping-container {
+.map-controls {
   width: 100%;
-  height: 100%;
+  height: 600px;
+}
+
+.map-container {
   display: flex;
   justify-content: center;
   flex-direction: column;
   align-items: start;
-  background-color: rgb(244, 244, 244);
+  background-color: rgb(255, 0, 0);
   font-size: 20px;
   color: #000000;
   border-radius: 10px;
-  padding: 30px;
+  overflow: hidden;
 }
 
 .subtxt {
   font-size: 15px;
 }
-
 .close-con {
   margin-top: 15px;
   display: flex;
@@ -59,4 +61,22 @@
   border: none;
   border-bottom: 1px solid rgb(0, 0, 0);
   font-size: 15px;
+}
+
+.button {
+  text-decoration-style: none;
+  border: none;
+  width: max-content;
+
+  background-color: rgb(79, 80, 80);
+  border-radius: 3px;
+  margin: 10px 20px 20px 0px;
+  color: white;
+  padding: 5px 15px 5px 15px;
+  cursor: pointer;
+  transition-duration: 0.4s;
+}
+
+button:hover {
+  scale: 1.1;
 }

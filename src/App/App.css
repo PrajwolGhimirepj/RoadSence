@@ -1,0 +1,23 @@
+* {
+  box-sizing: border-box;
+  padding: 0px;
+  margin: 0px;
+}
+
+@font-face {
+  font-family: Manrope;
+  src: url(./Manrope-Regular.otf);
+}
+
+.font,
+.font * {
+  font-family: Manrope, sans-serif;
+}
+
+.app-container {
+  width: 100vw;
+  height: 100vh;
+  padding: 10px;
+  display: flex;
+  overflow: hidden;
+}
