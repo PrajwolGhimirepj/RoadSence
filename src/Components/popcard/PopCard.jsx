@@ -3,8 +3,8 @@ import { createPortal } from "react-dom";
 import { useMap } from "react-leaflet";
 import "./PopCard.css";
 
-import roadImg from "./road.jpg";
-import cone from "../Map/ConditionsIcons/Cone.jpg";
+import roadImg from "./Road.jpg";
+import cone from "../Map/ConditionsIcons/Cone.png";
 
 const PopCard = ({
   image = roadImg,
