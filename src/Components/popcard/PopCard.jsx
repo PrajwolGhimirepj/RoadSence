@@ -53,6 +53,13 @@ const PopCard = ({
   });
 
   const position = [condition.latitude, condition.longitude];
+  const imageSrc =
+    Array.isArray(condition.images) && condition.images.length
+      ? condition.images[0]
+      : image;
+  const summary = Array.isArray(condition.conditions)
+    ? condition.conditions.join(", ")
+    : condition.condition;
 
   return (
     <Marker
@@ -72,14 +79,24 @@ const PopCard = ({
             </div>
             <div className="popcard-img-container">
               <img
-                src={image}
+                src={imageSrc}
                 alt={imageAlt}
                 className="popcard-img"
               />
             </div>
             <div className="popcard-info">
               <p className="popcard-date">{condition.name || date}</p>
-              <p className="popcard-time">{condition.condition || time}</p>
+              <p className="popcard-time">{summary || condition.severity || time}</p>
+              {(condition.submittedDate || condition.submittedTime) && (
+                <p className="popcard-meta">
+                  {condition.submittedDate || ""}
+                  {condition.submittedDate && condition.submittedTime ? " • " : ""}
+                  {condition.submittedTime || ""}
+                </p>
+              )}
+              {condition.description ? (
+                <p className="popcard-description">{condition.description}</p>
+              ) : null}
             </div>
           </div>
           <div className="popcard-actions">

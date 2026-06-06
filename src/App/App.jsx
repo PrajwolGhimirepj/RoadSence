@@ -9,7 +9,7 @@ const App = () => {
     <>
       <div className="app-wrapper  font">
         <div className="app-container ">
-          {/* <SideBar /> */}
+          <SideBar />
           <Map />
           <Popcard/>
         </div>

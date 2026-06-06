@@ -1,9 +1,15 @@
 .side-bar {
   height: 100%;
-  width: 300px;
+  width: 400px;
   color: rgb(255, 255, 255);
   padding: 10px;
   border-radius: 10px;
   margin-right: 10px;
   background-color: rgb(79, 80, 80);
+}
+
+@media (max-width: 1080px) {
+  .side-bar {
+    display: none;
+  }
 }

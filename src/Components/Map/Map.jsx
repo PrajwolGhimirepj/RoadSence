@@ -7,7 +7,7 @@ import {
   useMap,
   useMapEvents,
 } from "react-leaflet";
-import ConditionForm from "../Form/ConditionForm";
+import Form from "../Form/Form";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./Map.css";
@@ -60,10 +60,8 @@ const Map = ({ handleCartClose }) => {
   const [conditions, setConditions] = useState([]);
   const [tempLocation, setTempLocation] = useState(null);
   const [showConditionForm, setShowConditionForm] = useState(false);
-  const [tempPoint, setTempPoint] = useState(null);
   const [cursorPos, setCursorPos] = useState(null);
-  const [mapInstance, setMapInstance] = useState(null);
-  const [editingId, setEditingId] = useState(null);
+  const [editingCondition, setEditingCondition] = useState(null);
 
   // Geolocation function
   const getCurrentLocation = () => {
@@ -132,9 +130,8 @@ const Map = ({ handleCartClose }) => {
     }
   }, []);
 
-  const handleMapClick = (latlng, point) => {
+  const handleMapClick = (latlng) => {
     setTempLocation(latlng);
-    setTempPoint(point);
     setShowConditionForm(true);
   };
 
@@ -143,15 +140,29 @@ const Map = ({ handleCartClose }) => {
   };
 
   const handleSaveCondition = (data) => {
-    if (editingId) {
+    const newData = {
+      ...data,
+      name:
+        data.name ||
+        (Array.isArray(data.conditions) && data.conditions.length
+          ? data.conditions.join(", ")
+          : "Road issue"),
+      condition: Array.isArray(data.conditions)
+        ? data.conditions
+        : data.condition
+        ? [data.condition]
+        : [],
+      latitude: data.latitude,
+      longitude: data.longitude,
+    };
+
+    if (editingCondition) {
       const next = conditions.map((c) =>
-        c.id === editingId
+        c.id === editingCondition.id
           ? {
               ...c,
-              name: data.name || "",
-              condition: data.condition || "",
-              latitude: data.latitude,
-              longitude: data.longitude,
+              ...newData,
+              updatedAt: new Date().toISOString(),
             }
           : c,
       );
@@ -161,14 +172,11 @@ const Map = ({ handleCartClose }) => {
       } catch (e) {
         console.error("Failed to persist road conditions:", e);
       }
-      setEditingId(null);
+      setEditingCondition(null);
     } else {
       const entry = {
         id: Date.now(),
-        name: data.name || "",
-        condition: data.condition || "",
-        latitude: data.latitude,
-        longitude: data.longitude,
+        ...newData,
         createdAt: new Date().toISOString(),
       };
       const next = [...conditions, entry];
@@ -179,33 +187,22 @@ const Map = ({ handleCartClose }) => {
         console.error("Failed to persist road conditions:", e);
       }
     }
+
     setShowConditionForm(false);
     setTempLocation(null);
-    setTempPoint(null);
   };
 
   const handleCancelCondition = () => {
     setShowConditionForm(false);
     setTempLocation(null);
-    setTempPoint(null);
+    setEditingCondition(null);
   };
 
   const handleEditCondition = (id) => {
     const item = conditions.find((c) => c.id === id);
     if (!item) return;
-    setEditingId(id);
+    setEditingCondition(item);
     setTempLocation([item.latitude, item.longitude]);
-    if (mapInstance) {
-      try {
-        const pt = mapInstance.latLngToContainerPoint([
-          item.latitude,
-          item.longitude,
-        ]);
-        setTempPoint(pt);
-      } catch (e) {
-        setTempPoint(null);
-      }
-    }
     setShowConditionForm(true);
   };
 
@@ -266,7 +263,6 @@ const Map = ({ handleCartClose }) => {
               center={userLocation}
               zoom={14}
               style={{ height: "100%", width: "100%" }}
-              whenCreated={setMapInstance}
             >
               <TileLayer
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -290,15 +286,17 @@ const Map = ({ handleCartClose }) => {
               />
               <RecenterMap location={userLocation} />
             </MapContainer>
-            {showConditionForm && tempLocation && tempPoint && (
-              <ConditionForm
-                location={tempLocation}
-                position={tempPoint}
-                onSave={handleSaveCondition}
+            {showConditionForm && tempLocation && (
+              <Form
                 onCancel={handleCancelCondition}
-                initialData={
-                  editingId ? conditions.find((c) => c.id === editingId) : null
+                onSubmit={(data) =>
+                  handleSaveCondition({
+                    ...data,
+                    latitude: tempLocation[0],
+                    longitude: tempLocation[1],
+                  })
                 }
+                initialData={editingCondition}
               />
             )}
             {cursorPos && (
@@ -324,8 +322,9 @@ const Map = ({ handleCartClose }) => {
           </div>
         </div>
         <div >
-          <div className="button font" onClick={() => ClearLocalStorage()}> Clear</div>
-        
+          <div className="controls">          <div className="button font" onClick={() => ClearLocalStorage()}> Clear</div>
+          <div className="button font" onClick={() => handleMapClick(userLocation)}>  + Report</div></div>
+
         </div>
       </div>
     </>

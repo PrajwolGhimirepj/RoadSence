@@ -68,8 +68,8 @@
   border: none;
   width: max-content;
 
-  background-color: rgb(79, 80, 80);
-  border-radius: 3px;
+  background-color: rgb(185, 22, 22);
+  border-radius: 6px;
   margin: 10px 20px 20px 0px;
   color: white;
   padding: 5px 15px 5px 15px;
@@ -77,6 +77,11 @@
   transition-duration: 0.4s;
 }
 
-button:hover {
+.button:hover {
   scale: 1.1;
+}
+
+.controls {
+  display: flex;
+  justify-content: space-between;
 }
