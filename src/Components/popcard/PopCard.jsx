@@ -4,7 +4,7 @@ import { useMap } from "react-leaflet";
 import "./PopCard.css";
 
 import roadImg from "./Road.jpg";
-import cone from "../Map/ConditionsIcons/Cone.png";
+import cone from "../Map/ConditionsIcons/cone.png";
 
 const PopCard = ({
   image = roadImg,
