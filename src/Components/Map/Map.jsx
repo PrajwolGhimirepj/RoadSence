@@ -322,8 +322,9 @@ const Map = ({ handleCartClose }) => {
           </div>
         </div>
         <div >
-          <div className="controls">          <div className="button font" onClick={() => ClearLocalStorage()}> Clear</div>
-          <div className="button font" onClick={() => handleMapClick(userLocation)}>  + Report</div></div>
+          <div className="controls">         
+             <div className="button font" onClick={() => ClearLocalStorage()}> Clear</div>
+          <div className="button font" onClick={() => handleMapClick(userLocation),()=> getCurrentLocation()}>  + Report</div></div>
 
         </div>
       </div>
