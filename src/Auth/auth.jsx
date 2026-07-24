@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useDispatch } from "react-redux";
-import { setAuthPopup } from "../features/auth/authSlice";
+import { setAuthPopup } from "../Redux/features/auth/authSlice";
 import "./auth.css";
 
 function Auth({ authType = "Signup" }) {

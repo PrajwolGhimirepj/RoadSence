@@ -2,6 +2,7 @@ import React from "react";
 import { useSelector } from "react-redux";
 import Map from "../Components/Map/Map";
 import "./App.css";
+import "./globleutils.css";
 import Auth from "../Auth/Auth";
 import Controls from "../Layers/ControlsProfile/Controls";
 

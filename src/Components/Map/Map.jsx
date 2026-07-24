@@ -11,7 +11,7 @@ import Form from "../Form/Form";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./Map.css";
-
+import {useSelector, useDispatch } from "react-redux";
 import PoppCard from "../popcard/PopCard";
 
 // import mapIconImg from "./ConditionsIcons/gps.png";
@@ -22,7 +22,7 @@ import mapIconImg from "./ConditionsIcons/output.gif";
 const scMarkerIcon = new L.Icon({
   iconUrl: mapIconImg,
   iconRetinaUrl: mapIconImg,
-  iconSize: [30, 30],
+  iconSize: [40, 40],
   iconAnchor: [15, 15],
   popupAnchor: [0, -20],
 }); 
@@ -30,9 +30,11 @@ const scMarkerIcon = new L.Icon({
 // Recenter when location updates
 const RecenterMap = ({ location }) => {
   const map = useMap();
+  
   useEffect(() => {
+    console.log("Recentring");
     map.setView(location, map.getZoom(), { animate: true });
-  }, [location, map]);
+  }, [location, map, ]);
   return null;
 };
 
@@ -53,6 +55,9 @@ const LocationMarker = ({ setUserLocation, onMapClick, onMouseMove }) => {
 };
 
 const Map = ({ handleCartClose }) => {
+
+ const recenter = useSelector((state) => state.controler.recenter);
+
   const [savedMapInfo, setSavedMapInfo] = useState(null);
   const [error, setError] = useState(null);
 
@@ -66,8 +71,11 @@ const Map = ({ handleCartClose }) => {
   const [cursorPos, setCursorPos] = useState(null);
   const [editingCondition, setEditingCondition] = useState(null);
 
+
+
   // Geolocation function
   const getCurrentLocation = () => {
+     
     if (!navigator.geolocation) return setError("Geolocation not supported");
 
     navigator.geolocation.getCurrentPosition(
@@ -100,7 +108,11 @@ const Map = ({ handleCartClose }) => {
       },
     );
   };
-
+useEffect(() => {
+  if (recenter) {
+    getCurrentLocation();
+  }
+}, [recenter]);
   // On mount - load saved map info from localStorage
   useEffect(() => {
     try {

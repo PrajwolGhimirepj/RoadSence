@@ -1,9 +1,10 @@
 import React, { useState, useRef } from "react";
 import { useDispatch } from "react-redux";
-import { setAuthPopup } from "../../features/auth/authSlice";
+import { setAuthPopup } from "../../Redux/features/auth/authSlice";
 import "./Profile.css";
+import closeimg from "./close.png";
 
-const Profile = () => {
+const Profile = ({close}) => {
   const inputRef = useRef(null);
   const dispatch = useDispatch();
   const [isEditing, setIsEditing] = useState(false);
@@ -41,8 +42,12 @@ const Profile = () => {
   const handelAuthrender = (which) => {
     dispatch(setAuthPopup(which));
   };
+
   return (
     <div className="user-container font">
+      <div className="close">
+        <img onClick={close} src={closeimg} alt="" />
+        </div>
       <div className="profile-info">
         <div className="name-profile">
           <div className="photo">

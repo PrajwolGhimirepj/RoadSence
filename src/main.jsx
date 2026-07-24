@@ -4,7 +4,7 @@ import { Provider } from "react-redux";
 import "leaflet/dist/leaflet.css";
 
 import App from "./App/App.jsx";
-import { store } from "./App/store";
+import { store } from "./Redux/store";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

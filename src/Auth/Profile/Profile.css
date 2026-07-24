@@ -11,7 +11,9 @@
   color: #000;
   pointer-events: all;
 }
-
+p {
+  align-self: flex-start;
+}
 .profile-info {
   width: 100%;
   height: 100px;

@@ -1,0 +1,16 @@
+.close {
+  height: 15px;
+  width: 15px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition-duration: 0.5s;
+  cursor: pointer;
+}
+.close img {
+  height: 100%;
+}
+.close:hover {
+  scale: 1.1;
+}
