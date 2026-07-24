@@ -1,0 +1,157 @@
+.user-container {
+  width: 500px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 10px;
+  background: rgb(245, 245, 245);
+  color: #000;
+  pointer-events: all;
+}
+
+.profile-info {
+  width: 100%;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.auths {
+  display: flex;
+  gap: 10px;
+  transform: translateY(-10px);
+  font-size: 20px;
+}
+.auths button {
+  background-color: #00000000;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.name-profile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+
+.n {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.num {
+  font-size: 14px;
+  color: rgb(118, 118, 118);
+}
+
+.photo {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.upload {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.upload img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.dec-user {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(200, 200, 200, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edit-remove {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.buttonU,
+.Confirm-btn {
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: rgba(64, 64, 64, 0.39);
+  transition: 0.3s;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.buttonU:hover,
+.Confirm-btn:hover {
+  background: rgba(64, 64, 64, 0.68);
+  transform: scale(1.05);
+}
+
+.userinfo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.userinfo input {
+  width: 100%;
+  padding: 6px 0;
+  border: none;
+  border-bottom: 1px solid #000;
+  background: transparent;
+  font-size: 15px;
+  font-family: "Libre Baskerville", serif;
+  outline: none;
+}
+
+.Confirm-btn {
+  align-self: flex-end;
+}
+
+.infoOpen {
+  min-height: 260px;
+}
+
+@media (max-width: 600px) {
+  .user-container {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 500px) {
+  .user-container {
+    width: 100%;
+    height: 100%;
+    background-color: aliceblue;
+  }
+}

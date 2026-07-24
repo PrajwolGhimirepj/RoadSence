@@ -13,12 +13,45 @@
 .font * {
   font-family: Manrope, sans-serif;
 }
-
-.app-container {
+.app-wrapper {
   width: 100vw;
   height: 100vh;
-  padding: 10px;
   display: flex;
   flex-direction: row-reverse;
   overflow: hidden;
+  position: relative;
+}
+
+.layer-upper1 {
+  width: 100vw;
+  height: 100vh;
+  top: 0px;
+  left: 0px;
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.layer-upper2 {
+  width: 100vw;
+  height: 100vh;
+  top: 0px;
+  left: 0px;
+  position: absolute;
+  z-index: 3;
+  pointer-events: all;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px); /* Safari */
+
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.app-container {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: row-reverse;
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
 }

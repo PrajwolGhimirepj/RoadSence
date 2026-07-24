@@ -14,15 +14,18 @@ import "./Map.css";
 
 import PoppCard from "../popcard/PopCard";
 
-import mapIconImg from "./ConditionsIcons/gps.png";
+// import mapIconImg from "./ConditionsIcons/gps.png";
+import mapIconImg from "./ConditionsIcons/output.gif";
+
+
 
 const scMarkerIcon = new L.Icon({
   iconUrl: mapIconImg,
   iconRetinaUrl: mapIconImg,
-  iconSize: [40, 40],
-  iconAnchor: [20, 40],
-  popupAnchor: [0, -40],
-});
+  iconSize: [30, 30],
+  iconAnchor: [15, 15],
+  popupAnchor: [0, -20],
+}); 
 
 // Recenter when location updates
 const RecenterMap = ({ location }) => {
@@ -243,32 +246,23 @@ const Map = ({ handleCartClose }) => {
     }
   };
 
-
-   const ClearLocalStorage = () => {
-    localStorage.removeItem("mapInfo");
-    localStorage.removeItem("roadConditions");};
   return (
     <>
       <div className="map-controls font">
         <div className="map-container font">
           <div
             className="map-wrapper"
-            style={{
-              position: "relative",
-              height: "600px",
-              width: "100%",
-            }}
           >
             <MapContainer
               center={userLocation}
-              zoom={14}
+              zoom={17}
               style={{ height: "100%", width: "100%" }}
             >
               <TileLayer
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
               />
-              <Marker position={userLocation} icon={scMarkerIcon}>
+              <Marker style={{ opacity: 0.1 }} position={userLocation} icon={scMarkerIcon}>
                 <Popup>Your map location</Popup>
               </Marker>
 
@@ -318,13 +312,11 @@ const Map = ({ handleCartClose }) => {
               />
             )}
             <img src="cone" alt="" />
-       
           </div>
         </div>
         <div >
-          <div className="controls">         
-             <div className="button font" onClick={() => ClearLocalStorage()}> Clear</div>
-          <div className="button font" onClick={() => handleMapClick(userLocation),()=> getCurrentLocation()}>  + Report</div></div>
+          <div className="controls">          <div className="button font" onClick={() => ClearLocalStorage()}> Clear</div>
+          <div className="button font" onClick={() => handleMapClick(userLocation)}>  + Report</div></div>
 
         </div>
       </div>

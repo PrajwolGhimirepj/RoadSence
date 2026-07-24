@@ -42,7 +42,7 @@ const PopCard = ({
     document.head.appendChild(style);
   }, []);
 
-  if (!condition) return null;  // ← early return AFTER hooks
+  if (!condition) return null;  
 
   const icon = L.divIcon({
     className: "custom-popcard-icon",
@@ -86,14 +86,14 @@ const PopCard = ({
             </div>
             <div className="popcard-info">
               <p className="popcard-date">{condition.name || date}</p>
-              <p className="popcard-time">{summary || condition.severity || time}</p>
-              {(condition.submittedDate || condition.submittedTime) && (
+              <p className="popcard-time">    {(condition.submittedDate || condition.submittedTime) && (
                 <p className="popcard-meta">
                   {condition.submittedDate || ""}
                   {condition.submittedDate && condition.submittedTime ? " • " : ""}
                   {condition.submittedTime || ""}
                 </p>
-              )}
+              )}</p>
+          
               {condition.description ? (
                 <p className="popcard-description">{condition.description}</p>
               ) : null}

@@ -1,0 +1,123 @@
+.road-card {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  background-color: #1c1c1e;
+  border-radius: 14px;
+  height: 200px;
+  padding: 20px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+.road-card__image-wrap {
+  flex-shrink: 0;
+  width: 110px;
+  min-height: 110px;
+  border-radius: 10px;
+  background-color: #ffffff;
+  overflow: hidden;
+  position: relative;
+}
+
+.road-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.road-card__image-placeholder {
+  width: 100%;
+  height: 100%;
+  background-color: #2c2c2e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #555;
+}
+
+/* ── Body ────────────────────────────────────────── */
+.road-card__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 14px 12px 14px;
+  gap: 6px;
+  background-color: #0a84ff;
+}
+
+.road-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.road-card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.3;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+}
+
+.road-card__location {
+  margin: 0;
+  font-size: 12px;
+  color: #8e8e93;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  line-height: 1.4;
+}
+
+.road-card__description {
+  margin: 5px 0 0 0;
+  font-size: 12px;
+  color: #aeaeb2;
+  line-height: 1.5;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ── Footer / Badge ──────────────────────────────── */
+.road-card__footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.road-card__badge {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.road-card__badge--community {
+  background-color: #30d158;
+  color: #000000;
+}
+
+.road-card__badge--official {
+  background-color: #0a84ff;
+  color: #ffffff;
+}
+
+.road-card__badge--alert {
+  background-color: #ff453a;
+  color: #ffffff;
+}
