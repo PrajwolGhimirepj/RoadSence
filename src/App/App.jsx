@@ -3,7 +3,7 @@ import { useSelector } from "react-redux";
 import Map from "../Components/Map/Map";
 import "./App.css";
 import "./globleutils.css";
-import Auth from "../Auth/Auth";
+import Auth from "../Auth/auth";
 import Controls from "../Layers/ControlsProfile/Controls";
 
 const App = () => {
