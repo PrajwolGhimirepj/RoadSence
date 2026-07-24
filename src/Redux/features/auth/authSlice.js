@@ -2,6 +2,7 @@ import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
   authPopup: "",
+  renderAuth: false,
 };
 
 const authSlice = createSlice({
@@ -10,12 +11,18 @@ const authSlice = createSlice({
   reducers: {
     setAuthPopup: (state, action) => {
       state.authPopup = action.payload;
+      console.log(state.authPopup);
     },
     clearAuthPopup: (state) => {
       state.authPopup = "";
     },
+    setRenderAuth: (state) => {
+      state.renderAuth = !state.renderAuth;
+      console.log(state.renderAuth);
+    },
   },
 });
 
-export const { setAuthPopup, clearAuthPopup } = authSlice.actions;
+export const { setAuthPopup, clearAuthPopup, setRenderAuth } =
+  authSlice.actions;
 export default authSlice.reducer;

@@ -16,6 +16,14 @@
   z-index: 1000;
 
   font-family: "DM Sans", "Segoe UI", sans-serif;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px); /* Safari */
+
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
 .rfi-card {

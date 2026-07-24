@@ -5,6 +5,18 @@
   min-height: 100vh;
   width: 100vw;
   padding: 20px;
+  pointer-events: all;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  background: rgba(0, 0, 0, 0.3); /* dark tint */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+
+  z-index: 9999;
 }
 
 .auth-card {

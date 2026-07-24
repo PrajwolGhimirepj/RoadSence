@@ -24,8 +24,8 @@ const [profileClose,setProfileClose]=useState(true);
      </div> 
        <div className="rightControlerCon">
         {/* <button className="login font" onClick={()=>handelClose()}>LOGIN</button> */}
-        <img className="reCenter" onClick={()=>handelClose()} src={user} alt="" />
-        <img   onClick={()=>Dispatch(callRecenter())} className="reCenter" src={Recenter} alt="" />
+        <img className="reCenter" title="View Profile" onClick={()=>handelClose()} src={user} alt="" />
+        <img   onClick={()=>Dispatch(callRecenter())}  title="Recenter" className="reCenter" src={Recenter} alt="" />
     
         </div>      
 

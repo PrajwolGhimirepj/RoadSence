@@ -31,13 +31,17 @@
   z-index: 2;
   pointer-events: none;
 }
+.middle-layer {
+  z-index: 40000;
+  pointer-events: none;
+}
 .layer-upper2 {
   width: 100vw;
   height: 100vh;
   top: 0px;
   left: 0px;
   position: absolute;
-  z-index: 3;
+  z-index: 9999999;
   pointer-events: all;
   background: rgba(255, 255, 255, 0.2);
   backdrop-filter: blur(10px);

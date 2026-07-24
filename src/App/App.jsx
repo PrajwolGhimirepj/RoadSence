@@ -5,9 +5,15 @@ import "./App.css";
 import "./globleutils.css";
 import Auth from "../Auth/auth";
 import Controls from "../Layers/ControlsProfile/Controls";
+import { useEffect } from "react";
 
 const App = () => {
   const authPopup = useSelector((state) => state.auth.authPopup);
+  const authRender =useSelector((state)=>state.auth.renderAuth)
+
+useEffect(()=>{
+console.log( " from app" , authRender)
+},[authPopup])
 
   return (
     <>
@@ -16,13 +22,17 @@ const App = () => {
           <Controls />
         </div>
 
-        {authPopup ? (
-          <div className="layer-upper2">
-            <Auth authType={authPopup} />
-          </div>
-        ) : null}
-
+     {
+  authRender ? (
+    <div className="middle-layer">
+      <Auth authType={authPopup} />
+    </div>
+  ) : null
+}
+    
+    
         <div className="app-container">
+      
           <Map />
         </div>
       </div>

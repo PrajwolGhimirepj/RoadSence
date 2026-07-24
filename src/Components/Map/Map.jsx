@@ -16,13 +16,14 @@ import PoppCard from "../popcard/PopCard";
 
 // import mapIconImg from "./ConditionsIcons/gps.png";
 import mapIconImg from "./ConditionsIcons/output.gif";
+// import mapIconImg from "./ConditionsIcons/PurpleOne.png";
 
 
 
 const scMarkerIcon = new L.Icon({
   iconUrl: mapIconImg,
   iconRetinaUrl: mapIconImg,
-  iconSize: [40, 40],
+  iconSize: [60, 60],
   iconAnchor: [15, 15],
   popupAnchor: [0, -20],
 }); 

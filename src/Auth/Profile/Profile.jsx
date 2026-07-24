@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import { useDispatch } from "react-redux";
-import { setAuthPopup } from "../../Redux/features/auth/authSlice";
+import { setAuthPopup,setRenderAuth } from "../../Redux/features/auth/authSlice";
 import "./Profile.css";
 import closeimg from "./close.png";
 
@@ -41,6 +41,7 @@ const Profile = ({close}) => {
 
   const handelAuthrender = (which) => {
     dispatch(setAuthPopup(which));
+    dispatch(setRenderAuth());
   };
 
   return (

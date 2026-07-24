@@ -19,7 +19,8 @@
   right: 0px;
   flex-direction: column;
   align-items: end;
-  justify-content: space-between;
+  justify-content: end;
+  gap: 20px;
   height: 100%;
   padding: 30px;
 

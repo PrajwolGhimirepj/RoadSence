@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useDispatch } from "react-redux";
-import { setAuthPopup } from "../Redux/features/auth/authSlice";
+import { setAuthPopup,setRenderAuth } from "../Redux/features/auth/authSlice";
 import "./auth.css";
 
 function Auth({ authType = "Signup" }) {
@@ -98,7 +98,7 @@ function Auth({ authType = "Signup" }) {
           <button
               className="auth-btn auth-btn-cancel "
               type="button"
-              onClick={handelFromClose}
+              onClick={()=>dispatch(setRenderAuth())}
             >
               {isSubmitting ? "Cancle..." : "Cancle"}
             </button>
