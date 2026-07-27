@@ -1,45 +1,35 @@
-import React from "react";
-import { useSelector } from "react-redux";
-import Map from "../Components/Map/Map";
 import "./App.css";
 import "./globleutils.css";
-import Auth from "../Auth/auth";
-import Controls from "../Layers/ControlsProfile/Controls";
-import { useEffect } from "react";
-import Test from "../Tests/Test"
-import Sidebar from "../Components/Sidebar/Sidebar"
+
+import { useSelector } from "react-redux";
+
+import Map from "../Components/Map/Map";
+import Signup from "../Authentication/Signup";
+import Actions from "../Actions/Actions";
+import Profile from "../Authentication/Profile/Profile";
 
 const App = () => {
-  const authPopup = useSelector((state) => state.auth.authPopup);
-  const authRender =useSelector((state)=>state.auth.renderAuth)
+  // Which authComponent to Render and wheather to render State obtained form Actions.jsx
 
-useEffect(()=>{
-console.log( " from app" , authRender)
-},[authPopup])
+  const showLogin = useSelector((state) => state.Actions.signup);
 
   return (
     <>
       <div className="app-wrapper font">
         <div className="layer-upper1">
-          <Sidebar/>
-          <Controls />
+          <Actions />
         </div>
+        <Profile />
+        {showLogin ? (
+          <div className="middle-layer">
+            <Signup />
+          </div>
+        ) : null}
 
-     {
-  authRender ? (
-    <div className="middle-layer">
-      <Auth authType={authPopup} />
-    </div>
-  ) : null
-}
-    
-    
-        {/* <div className="app-container">
+        {/* Main MapComponent */}
+        <div className="app-container">
           <Map />
-        </div> */}
-
-
-{/* <Test/> */}
+        </div>
       </div>
     </>
   );

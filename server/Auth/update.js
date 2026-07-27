@@ -1,5 +1,5 @@
 const sql = require("mssql");
-const { poolPromise } = require("../db");
+const { poolPromise } = require("../Connection");
 
 async function updateName(req, res) {
   const rawName = req.body?.name;

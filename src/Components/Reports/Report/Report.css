@@ -1,6 +1,0 @@
-.report-container {
-  height: 100%;
-  display: flex;
-  flex-direction: column-reverse;
-  overflow: scroll;
-}

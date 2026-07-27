@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from "react";  // ← added useEffect
+import React, { useRef, useEffect } from "react"; // ← added useEffect
 import { Marker, Popup } from "react-leaflet";
 import L from "leaflet";
 import "./PopCard.css";
@@ -42,7 +42,7 @@ const PopCard = ({
     document.head.appendChild(style);
   }, []);
 
-  if (!condition) return null;  
+  if (!condition) return null;
 
   const icon = L.divIcon({
     className: "custom-popcard-icon",
@@ -78,22 +78,23 @@ const PopCard = ({
               <img src={badgeImg} alt="" />
             </div>
             <div className="popcard-img-container">
-              <img
-                src={imageSrc}
-                alt={imageAlt}
-                className="popcard-img"
-              />
+              <img src={imageSrc} alt={imageAlt} className="popcard-img" />
             </div>
             <div className="popcard-info">
               <p className="popcard-date">{condition.name || date}</p>
-              <p className="popcard-time">    {(condition.submittedDate || condition.submittedTime) && (
-                <p className="popcard-meta">
-                  {condition.submittedDate || ""}
-                  {condition.submittedDate && condition.submittedTime ? " • " : ""}
-                  {condition.submittedTime || ""}
-                </p>
-              )}</p>
-          
+              <p className="popcard-time">
+                {" "}
+                {(condition.submittedDate || condition.submittedTime) && (
+                  <p className="popcard-meta">
+                    {condition.submittedDate || ""}
+                    {condition.submittedDate && condition.submittedTime
+                      ? " • "
+                      : ""}
+                    {condition.submittedTime || ""}
+                  </p>
+                )}
+              </p>
+
               {condition.description ? (
                 <p className="popcard-description">{condition.description}</p>
               ) : null}

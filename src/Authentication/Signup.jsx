@@ -1,26 +1,32 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useDispatch } from "react-redux";
-import { setAuthPopup,setRenderAuth,setUserinfo } from "../Redux/features/auth/authSlice";
-import "./auth.css";
 
-function Auth({ authType = "Signup" }) {
+import { callSignup } from "../Redux/features/ActionsSlice";
+import "./signup.css";
+
+const Signup = () => {
   const dispatch = useDispatch();
-  const isLogin = authType === "Login";
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
+
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setIsSubmitting(true);
     setMessage("");
 
@@ -34,15 +40,18 @@ function Auth({ authType = "Signup" }) {
       });
 
       const responseText = await response.text();
+      localStorage.setItem("token", responseText);
+      const token = localStorage.getItem("token");
+      console.log("From signup", token);
       let data = {};
 
       if (responseText) {
         try {
           data = JSON.parse(responseText);
-          console.log("response inserted data",data);
-      
         } catch {
-          data = { error: "Invalid server response" };
+          data = {
+            error: "Invalid server response",
+          };
         }
       }
 
@@ -51,81 +60,75 @@ function Auth({ authType = "Signup" }) {
       }
 
       setMessage(data.message || "Registration successful");
-      setFormData({ email: "", password: "" });
+
+      setFormData({
+        email: "",
+        password: "",
+      });
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Something went wrong";
-      setMessage(errorMessage);
+      setMessage(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-
-  
-  const handelFromClose = () => {
-    dispatch(setAuthPopup(""));
-  };
-
   return (
-    <div className="auth-wrapper font ">
-      <div className="auth-card">
-        <div className="auth-header">
-          <h1 className="auth-title font">{isLogin ? "LOGIN" : "SIGNUP"}</h1>
-
-        </div>
+    <div className="signup-overlay font">
+      <div className="signup-card">
+        <h1 className="signup-title font">CREATE ACCOUNT</h1>
 
         <form onSubmit={handleSubmit}>
           <input
+            className="signup-input"
             type="email"
             name="email"
-            className="auth-input"
-            placeholder="Email"
+            placeholder="Email Address"
             value={formData.email}
             onChange={handleChange}
+            required
           />
 
           <input
+            className="signup-input"
             type="password"
             name="password"
-            className="auth-input"
             placeholder="Password"
             value={formData.password}
             onChange={handleChange}
+            required
           />
 
-          <p className="auth-login-text">
-            {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
-            <span className="auth-login-link">{isLogin ? "Signup" : "Login"}</span>
+          <p className="signup-login-text">
+            Already have an account?{" "}
+            <span className="signup-login-link">Login</span>
           </p>
 
-          <div className="auth-actions">
-          <button
-              className="auth-btn auth-btn-cancel "
-              type="button"
-              onClick={()=>dispatch(setRenderAuth())}
-            >
-              {isSubmitting ? "Cancle..." : "Cancle"}
-            </button>
+          <div className="signup-actions">
             <button
-              className="auth-btn auth-btn-submit"
+              type="button"
+              className="signup-btn signup-btn-cancel"
+              onClick={() => dispatch(callSignup())}
+            >
+              {isSubmitting ? "Cancelling..." : "Cancel"}
+            </button>
+
+            <button
               type="submit"
+              className="signup-btn signup-btn-submit"
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Submitting..." : "Submit"}
+              {isSubmitting ? "Creating..." : "Create Account"}
             </button>
           </div>
-
-          {message ? <p className="auth-message">{message}</p> : null}
         </form>
-
-        <p className="auth-notice">
-          Only a road Sence account holder is allowed to report a problem. This
-          is to protect to intregrity of reports.
+        {message && <p className="signup-message">{message}</p>}
+        <p className="signup-notice">
+          Only a Road Sence account holder is allowed to report a problem. This
+          helps protect the integrity of submitted reports.
         </p>
       </div>
     </div>
   );
-}
+};
 
-export default Auth;
+export default Signup;

@@ -11,14 +11,12 @@ import Form from "../Form/Form";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./Map.css";
-import {useSelector, useDispatch } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import PoppCard from "../popcard/PopCard";
 
 // import mapIconImg from "./ConditionsIcons/gps.png";
 import mapIconImg from "./ConditionsIcons/output.gif";
 // import mapIconImg from "./ConditionsIcons/PurpleOne.png";
-
-
 
 const scMarkerIcon = new L.Icon({
   iconUrl: mapIconImg,
@@ -26,16 +24,16 @@ const scMarkerIcon = new L.Icon({
   iconSize: [100, 100],
   iconAnchor: [50, 50],
   popupAnchor: [0, -20],
-}); 
+});
 
 // Recenter when location updates
 const RecenterMap = ({ location }) => {
   const map = useMap();
-  
+
   useEffect(() => {
     console.log("Recentring");
     map.setView(location, map.getZoom(), { animate: true });
-  }, [location, map, ]);
+  }, [location, map]);
   return null;
 };
 
@@ -56,8 +54,7 @@ const LocationMarker = ({ setUserLocation, onMapClick, onMouseMove }) => {
 };
 
 const Map = ({ handleCartClose }) => {
-
- const recenter = useSelector((state) => state.controler.recenter);
+  const recenter = useSelector((state) => state.Actions.recenter);
 
   const [savedMapInfo, setSavedMapInfo] = useState(null);
   const [error, setError] = useState(null);
@@ -72,11 +69,8 @@ const Map = ({ handleCartClose }) => {
   const [cursorPos, setCursorPos] = useState(null);
   const [editingCondition, setEditingCondition] = useState(null);
 
-
-
   // Geolocation function
   const getCurrentLocation = () => {
-     
     if (!navigator.geolocation) return setError("Geolocation not supported");
 
     navigator.geolocation.getCurrentPosition(
@@ -109,11 +103,11 @@ const Map = ({ handleCartClose }) => {
       },
     );
   };
-useEffect(() => {
-  if (recenter) {
-    getCurrentLocation();
-  }
-}, [recenter]);
+  useEffect(() => {
+    if (recenter) {
+      getCurrentLocation();
+    }
+  }, [recenter]);
   // On mount - load saved map info from localStorage
   useEffect(() => {
     try {
@@ -166,8 +160,8 @@ useEffect(() => {
       condition: Array.isArray(data.conditions)
         ? data.conditions
         : data.condition
-        ? [data.condition]
-        : [],
+          ? [data.condition]
+          : [],
       latitude: data.latitude,
       longitude: data.longitude,
     };
@@ -263,9 +257,7 @@ useEffect(() => {
     <>
       <div className="map-controls font">
         <div className="map-container font">
-          <div
-            className="map-wrapper"
-          >
+          <div className="map-wrapper">
             <MapContainer
               center={userLocation}
               zoom={17}
@@ -275,7 +267,11 @@ useEffect(() => {
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
               />
-              <Marker style={{ opacity: 0.1 }} position={userLocation} icon={scMarkerIcon}>
+              <Marker
+                style={{ opacity: 0.1 }}
+                position={userLocation}
+                icon={scMarkerIcon}
+              >
                 <Popup>Your map location</Popup>
               </Marker>
 
@@ -327,10 +323,21 @@ useEffect(() => {
             <img src="cone" alt="" />
           </div>
         </div>
-        <div >
-          <div className="controls">          <div className="button font" onClick={() => ClearLocalStorage()}> Clear</div>
-          <div className="button font" onClick={() => handleMapClick(userLocation)}>  + Report</div></div>
-
+        <div>
+          <div className="controls">
+            {" "}
+            <div className="button font" onClick={() => ClearLocalStorage()}>
+              {" "}
+              Clear
+            </div>
+            <div
+              className="button font"
+              onClick={() => handleMapClick(userLocation)}
+            >
+              {" "}
+              + Report
+            </div>
+          </div>
         </div>
       </div>
     </>

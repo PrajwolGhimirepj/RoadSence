@@ -1,6 +1,7 @@
 const sql = require("mssql");
 const bcrypt = require("bcryptjs");
-const { poolPromise } = require("../db");
+const { poolPromise } = require("../Connection");
+const { generateSessionToken } = require("./session");
 const { registerUserFallback } = require("./userStore");
 
 async function registerUser(req, res) {
@@ -39,13 +40,18 @@ async function registerUser(req, res) {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    await pool
+    const result = await pool
       .request()
       .input("email", sql.VarChar(255), email)
       .input("password", sql.VarChar(255), hashedPassword)
-      .query("INSERT INTO users (email, password) VALUES (@email, @password)");
+      .query(
+        "INSERT INTO users (email, password) OUTPUT INSERTED.id, INSERTED.email VALUES (@email, @password)",
+      );
 
-    return res.status(201).json({ email: rawEmail });
+    const user = result.recordset[0];
+
+    const sessionData = generateSessionToken(user);
+    return res.status(201).json(sessionData);
   } catch (err) {
     console.warn("SQL registration failed, using fallback store:", err.message);
 

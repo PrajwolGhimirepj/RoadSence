@@ -1,14 +1,23 @@
 import { useState, useRef, useEffect } from "react";
 import "./Form.css";
 
-const CONDITIONS = ["Pothole", "Road Block", "Flooding", "Land Slide", "Construction", "Other..."];
+const CONDITIONS = [
+  "Pothole",
+  "Road Block",
+  "Flooding",
+  "Land Slide",
+  "Construction",
+  "Other...",
+];
 const SEVERITIES = ["Low", "Moderate", "High"];
 
 export default function Form({ onCancel, onSubmit, initialData }) {
   const [images, setImages] = useState(initialData?.images || []);
   const [conditions, setConditions] = useState(initialData?.conditions || []);
   const [severity, setSeverity] = useState(initialData?.severity || null);
-  const [description, setDescription] = useState(initialData?.description || "");
+  const [description, setDescription] = useState(
+    initialData?.description || "",
+  );
   const [cameraError, setCameraError] = useState("");
   const [cameraActive, setCameraActive] = useState(false);
   const [showMediaMenu, setShowMediaMenu] = useState(false);
@@ -25,7 +34,9 @@ export default function Form({ onCancel, onSubmit, initialData }) {
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
       streamRef.current = stream;
       setCameraActive(true);
       setTimeout(() => {
@@ -39,7 +50,7 @@ export default function Form({ onCancel, onSubmit, initialData }) {
   const capturePhoto = () => {
     const video = videoRef.current;
     if (!video || !streamRef.current) return;
-    
+
     // Ensure video dimensions are loaded
     if (video.videoWidth === 0 || video.videoHeight === 0) {
       setCameraError("Camera not ready. Please wait a moment and try again.");
@@ -57,7 +68,7 @@ export default function Form({ onCancel, onSubmit, initialData }) {
       }
       ctx.drawImage(video, 0, 0);
       const url = canvas.toDataURL("image/jpeg");
-      setImages(prev => [...prev, url]);
+      setImages((prev) => [...prev, url]);
       closeCamera();
     } catch (err) {
       setCameraError("Failed to capture photo. Please try again.");
@@ -68,7 +79,7 @@ export default function Form({ onCancel, onSubmit, initialData }) {
   const closeCamera = () => {
     try {
       if (streamRef.current) {
-        streamRef.current.getTracks().forEach(t => t.stop());
+        streamRef.current.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
       }
     } catch (err) {
@@ -82,7 +93,7 @@ export default function Form({ onCancel, onSubmit, initialData }) {
   useEffect(() => {
     return () => {
       if (streamRef.current) {
-        streamRef.current.getTracks().forEach(t => t.stop());
+        streamRef.current.getTracks().forEach((t) => t.stop());
       }
     };
   }, []);
@@ -95,15 +106,16 @@ export default function Form({ onCancel, onSubmit, initialData }) {
 
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files);
-    files.forEach(file => {
+    files.forEach((file) => {
       const reader = new FileReader();
-      reader.onload = (ev) => setImages(prev => [...prev, ev.target.result]);
+      reader.onload = (ev) => setImages((prev) => [...prev, ev.target.result]);
       reader.readAsDataURL(file);
     });
     e.target.value = "";
   };
 
-  const removeImage = (idx) => setImages(prev => prev.filter((_, i) => i !== idx));
+  const removeImage = (idx) =>
+    setImages((prev) => prev.filter((_, i) => i !== idx));
 
   useEffect(() => {
     if (!initialData) return;
@@ -115,7 +127,9 @@ export default function Form({ onCancel, onSubmit, initialData }) {
 
   // --- Condition multi-select ---
   const toggleCondition = (c) =>
-    setConditions(prev => prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c]);
+    setConditions((prev) =>
+      prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c],
+    );
 
   // --- Submit ---
   const handleSubmit = () => {
@@ -142,35 +156,41 @@ export default function Form({ onCancel, onSubmit, initialData }) {
         {/* Photo Zone */}
         <div
           className={`rfi-photo-zone ${images.length ? "has-images" : ""}`}
-          onClick={() => !cameraActive && setShowMediaMenu(s => !s)}
+          onClick={() => !cameraActive && setShowMediaMenu((s) => !s)}
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              if (!cameraActive) setShowMediaMenu(s => !s);
+              if (!cameraActive) setShowMediaMenu((s) => !s);
             }
           }}
         >
           {cameraActive ? (
             <div className="rfi-camera-view">
-              <video ref={videoRef} autoPlay playsInline muted className="rfi-video" />
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="rfi-video"
+              />
               <div className="rfi-camera-controls">
-                <button 
-                  className="rfi-btn-capture" 
-                  onClick={(e) => { 
-                    e.stopPropagation(); 
-                    capturePhoto(); 
+                <button
+                  className="rfi-btn-capture"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    capturePhoto();
                   }}
                   type="button"
                 >
-                 Capture
+                  Capture
                 </button>
-                <button 
-                  className="rfi-btn-cancel-cam" 
-                  onClick={(e) => { 
-                    e.stopPropagation(); 
-                    closeCamera(); 
+                <button
+                  className="rfi-btn-cancel-cam"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    closeCamera();
                   }}
                   type="button"
                 >
@@ -183,7 +203,15 @@ export default function Form({ onCancel, onSubmit, initialData }) {
               {images.map((src, i) => (
                 <div key={i} className="rfi-thumb-wrap">
                   <img src={src} alt={`img-${i}`} className="rfi-thumb" />
-                  <button className="rfi-thumb-remove" onClick={(e) => { e.stopPropagation(); removeImage(i); }}>✕</button>
+                  <button
+                    className="rfi-thumb-remove"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeImage(i);
+                    }}
+                  >
+                    ✕
+                  </button>
                 </div>
               ))}
               <div className="rfi-thumb-add">＋</div>
@@ -191,12 +219,41 @@ export default function Form({ onCancel, onSubmit, initialData }) {
           ) : (
             <div className="rfi-photo-placeholder">
               <span className="rfi-camera-icon">
-                <svg width="38" height="32" viewBox="0 0 38 32" fill="none"><rect x="1" y="7" width="36" height="24" rx="4" stroke="currentColor" strokeWidth="2"/><circle cx="19" cy="19" r="6" stroke="currentColor" strokeWidth="2"/><path d="M13 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" stroke="currentColor" strokeWidth="2"/></svg>
+                <svg width="38" height="32" viewBox="0 0 38 32" fill="none">
+                  <rect
+                    x="1"
+                    y="7"
+                    width="36"
+                    height="24"
+                    rx="4"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                  <circle
+                    cx="19"
+                    cy="19"
+                    r="6"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                  <path
+                    d="M13 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                </svg>
               </span>
               {showMediaMenu ? (
-                <div className="rfi-media-menu" onClick={e => e.stopPropagation()}>
-                  <button className="rfi-media-btn" onClick={openCamera}>Open Camera</button>
-                  <button className="rfi-media-btn" onClick={chooseFromDevice}>Choose From Device</button>
+                <div
+                  className="rfi-media-menu"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button className="rfi-media-btn" onClick={openCamera}>
+                    Open Camera
+                  </button>
+                  <button className="rfi-media-btn" onClick={chooseFromDevice}>
+                    Choose From Device
+                  </button>
                 </div>
               ) : (
                 <span className="rfi-photo-hint">Tap to add photo</span>
@@ -206,9 +263,16 @@ export default function Form({ onCancel, onSubmit, initialData }) {
 
           {/* Persistent media menu when images exist */}
           {showMediaMenu && images.length > 0 && (
-            <div className="rfi-media-menu floating" onClick={e => e.stopPropagation()}>
-              <button className="rfi-media-btn" onClick={openCamera}>Open Camera</button>
-              <button className="rfi-media-btn" onClick={chooseFromDevice}>Choose From Device</button>
+            <div
+              className="rfi-media-menu floating"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button className="rfi-media-btn" onClick={openCamera}>
+                Open Camera
+              </button>
+              <button className="rfi-media-btn" onClick={chooseFromDevice}>
+                Choose From Device
+              </button>
             </div>
           )}
         </div>
@@ -228,7 +292,7 @@ export default function Form({ onCancel, onSubmit, initialData }) {
         <div className="rfi-section">
           <label className="rfi-label">Conditions type:</label>
           <div className="rfi-chips">
-            {CONDITIONS.map(c => (
+            {CONDITIONS.map((c) => (
               <button
                 key={c}
                 className={`rfi-chip ${conditions.includes(c) ? "active" : ""}`}
@@ -244,7 +308,7 @@ export default function Form({ onCancel, onSubmit, initialData }) {
         <div className="rfi-section">
           <label className="rfi-label">Severity:</label>
           <div className="rfi-chips">
-            {SEVERITIES.map(s => (
+            {SEVERITIES.map((s) => (
               <button
                 key={s}
                 className={`rfi-chip ${severity === s ? "active severity-" + s.toLowerCase() : ""}`}
@@ -263,15 +327,19 @@ export default function Form({ onCancel, onSubmit, initialData }) {
             className="rfi-textarea"
             placeholder="Example: Can cross by waking and accessible through bike, avoid cars"
             value={description}
-            onChange={e => setDescription(e.target.value)}
+            onChange={(e) => setDescription(e.target.value)}
             rows={3}
           />
         </div>
 
         {/* Actions */}
         <div className="rfi-actions">
-          <button className="rfi-btn-cancel" onClick={onCancel}>Cancel</button>
-          <button className="rfi-btn-submit" onClick={handleSubmit}>Submit</button>
+          <button className="rfi-btn-cancel" onClick={onCancel}>
+            Cancel
+          </button>
+          <button className="rfi-btn-submit" onClick={handleSubmit}>
+            Submit
+          </button>
         </div>
       </div>
     </div>

@@ -17,7 +17,7 @@
   width: 100vw;
   height: 100vh;
   display: flex;
-  flex-direction: row-reverse;
+
   overflow: hidden;
   position: relative;
 }
@@ -32,6 +32,11 @@
   pointer-events: none;
 }
 .middle-layer {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  height: 300px;
+  width: 300px;
   z-index: 40000;
   pointer-events: none;
 }
