@@ -45,7 +45,7 @@ async function registerUser(req, res) {
       .input("password", sql.VarChar(255), hashedPassword)
       .query("INSERT INTO users (email, password) VALUES (@email, @password)");
 
-    return res.status(201).json({ message: "User inserted" });
+    return res.status(201).json({ email: rawEmail });
   } catch (err) {
     console.warn("SQL registration failed, using fallback store:", err.message);
 
@@ -55,7 +55,7 @@ async function registerUser(req, res) {
       return res.status(409).json({ error: "Email already registered" });
     }
 
-    return res.status(201).json({ message: "User inserted" });
+    return res.status(201).json({ email: rawEmail });
   }
 }
 

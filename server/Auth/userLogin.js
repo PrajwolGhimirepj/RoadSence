@@ -3,6 +3,7 @@ const bcrypt = require("bcryptjs");
 const { poolPromise } = require("../db");
 const { loginUserFallback } = require("./userStore");
 
+
 async function loginUser(req, res) {
   const rawEmail = req.body?.email;
   const rawPassword = req.body?.password;

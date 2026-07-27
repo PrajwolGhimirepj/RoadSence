@@ -6,6 +6,8 @@ import "./globleutils.css";
 import Auth from "../Auth/auth";
 import Controls from "../Layers/ControlsProfile/Controls";
 import { useEffect } from "react";
+import Test from "../Tests/Test"
+import Sidebar from "../Components/Sidebar/Sidebar"
 
 const App = () => {
   const authPopup = useSelector((state) => state.auth.authPopup);
@@ -19,6 +21,7 @@ console.log( " from app" , authRender)
     <>
       <div className="app-wrapper font">
         <div className="layer-upper1">
+          <Sidebar/>
           <Controls />
         </div>
 
@@ -31,10 +34,12 @@ console.log( " from app" , authRender)
 }
     
     
-        <div className="app-container">
-      
+        {/* <div className="app-container">
           <Map />
-        </div>
+        </div> */}
+
+
+{/* <Test/> */}
       </div>
     </>
   );

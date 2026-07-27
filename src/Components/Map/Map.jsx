@@ -23,8 +23,8 @@ import mapIconImg from "./ConditionsIcons/output.gif";
 const scMarkerIcon = new L.Icon({
   iconUrl: mapIconImg,
   iconRetinaUrl: mapIconImg,
-  iconSize: [60, 60],
-  iconAnchor: [15, 15],
+  iconSize: [100, 100],
+  iconAnchor: [50, 50],
   popupAnchor: [0, -20],
 }); 
 

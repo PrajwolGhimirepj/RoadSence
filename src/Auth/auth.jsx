@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useDispatch } from "react-redux";
-import { setAuthPopup,setRenderAuth } from "../Redux/features/auth/authSlice";
+import { setAuthPopup,setRenderAuth,setUserinfo } from "../Redux/features/auth/authSlice";
 import "./auth.css";
 
 function Auth({ authType = "Signup" }) {
@@ -39,6 +39,8 @@ function Auth({ authType = "Signup" }) {
       if (responseText) {
         try {
           data = JSON.parse(responseText);
+          console.log("response inserted data",data);
+      
         } catch {
           data = { error: "Invalid server response" };
         }
@@ -58,6 +60,9 @@ function Auth({ authType = "Signup" }) {
       setIsSubmitting(false);
     }
   };
+
+
+  
   const handelFromClose = () => {
     dispatch(setAuthPopup(""));
   };
