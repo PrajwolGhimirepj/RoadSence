@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useDispatch } from "react-redux";
 
 import { callSignup } from "../Redux/features/ActionsSlice";
-import "./signup.css";
+import "./Signup.css";
 
 const Signup = () => {
   const dispatch = useDispatch();
