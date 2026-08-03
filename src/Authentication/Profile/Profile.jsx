@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 
+import { setNotification } from "../../Redux/slices/NotificationSlice";
 import "./Profile.css";
 import defimg from "./Assets/Default.jpg";
 
 const Profile = () => {
   const userinfo = useSelector((state) => state.auth.userinfo);
+  const dispatch = useDispatch();
 
   const [showPreview, setShowPreview] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(true);
@@ -19,6 +21,12 @@ const Profile = () => {
   const getUserInfo = async () => {
     if (!localStorage.getItem("token")) {
       setIsLoggedIn(false);
+      dispatch(
+        setNotification({
+          message: "Not logged in",
+          type: "warning",
+        }),
+      );
       return;
     }
 
@@ -37,7 +45,12 @@ const Profile = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        console.log(data.message);
+        dispatch(
+          setNotification({
+            message: data.message || "Failed to load profile",
+            type: "error",
+          }),
+        );
         return;
       }
 
@@ -48,6 +61,12 @@ const Profile = () => {
       });
     } catch (error) {
       console.error(error);
+      dispatch(
+        setNotification({
+          message: error?.message || "Profile request failed",
+          type: "error",
+        }),
+      );
     }
   };
 

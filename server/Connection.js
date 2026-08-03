@@ -13,7 +13,6 @@ const config = {
   },
 };
 
-console.log(config);
 const poolPromise = sql.connect(config).catch((err) => {
   console.error("Database connection failed:", err.message);
   throw err;

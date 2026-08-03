@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import { useDispatch } from "react-redux";
+import { setNotification } from "../../Redux/slices/NotificationSlice";
 import "./Form.css";
 
 const CONDITIONS = [
@@ -18,6 +20,7 @@ export default function Form({ onCancel, onSubmit, initialData }) {
   const [description, setDescription] = useState(
     initialData?.description || "",
   );
+  const dispatch = useDispatch();
   const [cameraError, setCameraError] = useState("");
   const [cameraActive, setCameraActive] = useState(false);
   const [showMediaMenu, setShowMediaMenu] = useState(false);
@@ -53,8 +56,9 @@ export default function Form({ onCancel, onSubmit, initialData }) {
 
     // Ensure video dimensions are loaded
     if (video.videoWidth === 0 || video.videoHeight === 0) {
-      setCameraError("Camera not ready. Please wait a moment and try again.");
-      return;
+      const message = "Camera not ready. Please wait a moment and try again.";
+      setCameraError(message);
+      dispatch(setNotification({ message, type: "warning" }));
     }
 
     try {
@@ -71,7 +75,9 @@ export default function Form({ onCancel, onSubmit, initialData }) {
       setImages((prev) => [...prev, url]);
       closeCamera();
     } catch (err) {
-      setCameraError("Failed to capture photo. Please try again.");
+      const message = "Failed to capture photo. Please try again.";
+      setCameraError(message);
+      dispatch(setNotification({ message, type: "error" }));
       console.error("Capture error:", err);
     }
   };

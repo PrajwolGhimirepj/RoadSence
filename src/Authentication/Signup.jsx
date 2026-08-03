@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 
-import { callSignup } from "../Redux/features/ActionsSlice";
+import { callSignup } from "../Redux/slices/ActionsSlice";
+import { setNotification } from "../Redux/slices/NotificationSlice";
 import "./Signup.css";
 
 const Signup = () => {
@@ -65,8 +66,17 @@ const Signup = () => {
         email: "",
         password: "",
       });
+      dispatch(
+        setNotification({
+          message: data.message || "Registration successful",
+          type: "success",
+        }),
+      );
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Something went wrong");
+      const message =
+        err instanceof Error ? err.message : "Something went wrong";
+      setMessage(message);
+      dispatch(setNotification({ message, type: "error" }));
     } finally {
       setIsSubmitting(false);
     }

@@ -4,11 +4,17 @@ import Recenter from "./images/cursor.png";
 import user from "./images/user.png";
 
 import { useDispatch } from "react-redux";
-import { callRecenter } from "../Redux/features/ActionsSlice";
-import { callSignup } from "../Redux/features/ActionsSlice";
+import { callRecenter } from "../Redux/slices/ActionsSlice";
+import { callSignup } from "../Redux/slices/ActionsSlice";
+import { setNotification } from "../Redux/slices/NotificationSlice";
 
 const Controls = () => {
   const Dispatch = useDispatch();
+
+  const handelRecenter = () => {
+    Dispatch(callRecenter());
+    Dispatch(setNotification("Recenteringg...."));
+  };
 
   return (
     <>
@@ -18,8 +24,20 @@ const Controls = () => {
           <button className="close" onClick={() => Dispatch(callSignup())}>
             Login
           </button>
+          <button
+            className="close"
+            onClick={() =>
+              Dispatch(
+                setNotification(
+                  "sdjaoushdiuasghdiyagsbdyiagsduafsdkuyafsd ashdiuaghsdiyuasgyudig",
+                ),
+              )
+            }
+          >
+            test
+          </button>
           <img
-            onClick={() => Dispatch(callRecenter())}
+            onClick={() => handelRecenter()}
             title="Recenter"
             className="reCenter"
             src={Recenter}

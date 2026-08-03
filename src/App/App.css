@@ -17,16 +17,35 @@
   width: 100vw;
   height: 100vh;
   display: flex;
-
   overflow: hidden;
   position: relative;
 }
-
+.notifications-layer {
+  position: absolute;
+  color: aliceblue;
+  width: 100vw;
+  display: flex;
+  align-items: center;
+  z-index: 999999999;
+  border-radius: 5px;
+  pointer-events: none;
+  background-color: black;
+}
 .layer-upper1 {
   width: 100vw;
   height: 100vh;
   top: 0px;
   left: 0px;
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.layer-upper2 {
+  width: 100vw;
+  height: 100vh;
+  top: 0px;
+  left: 0px;
+  padding: 20px;
   position: absolute;
   z-index: 2;
   pointer-events: none;
@@ -40,21 +59,7 @@
   z-index: 40000;
   pointer-events: none;
 }
-.layer-upper2 {
-  width: 100vw;
-  height: 100vh;
-  top: 0px;
-  left: 0px;
-  position: absolute;
-  z-index: 9999999;
-  pointer-events: all;
-  background: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px); /* Safari */
-  z-index: 1;
-  border-radius: 12px;
-  border: 1px solid rgba(214, 21, 21, 0.3);
-}
+
 .app-container {
   width: 100vw;
   height: 100vh;

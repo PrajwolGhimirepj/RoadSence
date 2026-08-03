@@ -7,6 +7,7 @@ import Map from "../Components/Map/Map";
 import Signup from "../Authentication/Signup";
 import Actions from "../Actions/Actions";
 import Profile from "../Authentication/Profile/Profile";
+import Notifications from "../Notifications/Notifications";
 
 const App = () => {
   // Which authComponent to Render and wheather to render State obtained form Actions.jsx
@@ -16,10 +17,14 @@ const App = () => {
   return (
     <>
       <div className="app-wrapper font">
+        <Notifications />
+
         <div className="layer-upper1">
           <Actions />
         </div>
-        <Profile />
+        <div className="layer-upper2">
+          <Profile />
+        </div>
         {showLogin ? (
           <div className="middle-layer">
             <Signup />

@@ -12,6 +12,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./Map.css";
 import { useSelector, useDispatch } from "react-redux";
+import { setNotification } from "../../Redux/slices/NotificationSlice";
 import PoppCard from "../popcard/PopCard";
 
 // import mapIconImg from "./ConditionsIcons/gps.png";
@@ -55,6 +56,7 @@ const LocationMarker = ({ setUserLocation, onMapClick, onMouseMove }) => {
 
 const Map = ({ handleCartClose }) => {
   const recenter = useSelector((state) => state.Actions.recenter);
+  const dispatch = useDispatch();
 
   const [savedMapInfo, setSavedMapInfo] = useState(null);
   const [error, setError] = useState(null);
@@ -71,7 +73,16 @@ const Map = ({ handleCartClose }) => {
 
   // Geolocation function
   const getCurrentLocation = () => {
-    if (!navigator.geolocation) return setError("Geolocation not supported");
+    if (!navigator.geolocation) {
+      setError("Geolocation not supported");
+      dispatch(
+        setNotification({
+          message: "Geolocation not supported",
+          type: "error",
+        }),
+      );
+      return;
+    }
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -95,6 +106,12 @@ const Map = ({ handleCartClose }) => {
       (err) => {
         console.log("Geo error:", err);
         setError("Failed to get location");
+        dispatch(
+          setNotification({
+            message: "Failed to get location",
+            type: "error",
+          }),
+        );
       },
       {
         enableHighAccuracy: true,
@@ -126,6 +143,12 @@ const Map = ({ handleCartClose }) => {
       }
     } catch (e) {
       console.error("Failed to load map info:", e);
+      dispatch(
+        setNotification({
+          message: "Failed to load saved map information",
+          type: "error",
+        }),
+      );
       getCurrentLocation();
     }
   }, []);
@@ -137,6 +160,12 @@ const Map = ({ handleCartClose }) => {
       if (raw) setConditions(JSON.parse(raw));
     } catch (e) {
       console.error("Failed to load road conditions:", e);
+      dispatch(
+        setNotification({
+          message: "Failed to load road conditions",
+          type: "error",
+        }),
+      );
     }
   }, []);
 
@@ -179,8 +208,20 @@ const Map = ({ handleCartClose }) => {
       setConditions(next);
       try {
         localStorage.setItem("roadConditions", JSON.stringify(next));
+        dispatch(
+          setNotification({
+            message: "Condition updated successfully",
+            type: "success",
+          }),
+        );
       } catch (e) {
         console.error("Failed to persist road conditions:", e);
+        dispatch(
+          setNotification({
+            message: "Unable to save updated condition",
+            type: "error",
+          }),
+        );
       }
       setEditingCondition(null);
     } else {
@@ -193,8 +234,20 @@ const Map = ({ handleCartClose }) => {
       setConditions(next);
       try {
         localStorage.setItem("roadConditions", JSON.stringify(next));
+        dispatch(
+          setNotification({
+            message: "Condition reported successfully",
+            type: "success",
+          }),
+        );
       } catch (e) {
         console.error("Failed to persist road conditions:", e);
+        dispatch(
+          setNotification({
+            message: "Unable to save condition",
+            type: "error",
+          }),
+        );
       }
     }
 
@@ -221,8 +274,20 @@ const Map = ({ handleCartClose }) => {
     setConditions(next);
     try {
       localStorage.setItem("roadConditions", JSON.stringify(next));
+      dispatch(
+        setNotification({
+          message: "Condition deleted",
+          type: "info",
+        }),
+      );
     } catch (e) {
       console.error("Failed to persist road conditions:", e);
+      dispatch(
+        setNotification({
+          message: "Unable to delete condition",
+          type: "error",
+        }),
+      );
     }
   };
 
@@ -230,6 +295,12 @@ const Map = ({ handleCartClose }) => {
   const handleConfirm = () => {
     if (!phone || !locationText) {
       setError("Phone and Location are required");
+      dispatch(
+        setNotification({
+          message: "Phone and location are required",
+          type: "warning",
+        }),
+      );
       return;
     }
 
@@ -246,10 +317,22 @@ const Map = ({ handleCartClose }) => {
       localStorage.setItem("mapInfo", JSON.stringify(mapData));
       setSavedMapInfo(mapData);
       setError("Information Saved");
+      dispatch(
+        setNotification({
+          message: "Information saved successfully",
+          type: "success",
+        }),
+      );
       if (typeof handleCartClose === "function") handleCartClose();
     } catch (err) {
       console.error(err);
       setError("Failed to save Information");
+      dispatch(
+        setNotification({
+          message: "Failed to save information",
+          type: "error",
+        }),
+      );
     }
   };
 
@@ -302,7 +385,7 @@ const Map = ({ handleCartClose }) => {
                 initialData={editingCondition}
               />
             )}
-            {cursorPos && (
+            {/* {cursorPos && (
               <div
                 style={{
                   position: "absolute",
@@ -319,24 +402,8 @@ const Map = ({ handleCartClose }) => {
                   boxShadow: "0 0 0 2px rgba(0,0,0,0.08)",
                 }}
               />
-            )}
+            )} */}
             <img src="cone" alt="" />
-          </div>
-        </div>
-        <div>
-          <div className="controls">
-            {" "}
-            <div className="button font" onClick={() => ClearLocalStorage()}>
-              {" "}
-              Clear
-            </div>
-            <div
-              className="button font"
-              onClick={() => handleMapClick(userLocation)}
-            >
-              {" "}
-              + Report
-            </div>
           </div>
         </div>
       </div>
