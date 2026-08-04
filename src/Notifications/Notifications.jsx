@@ -20,7 +20,7 @@ const Notifications = () => {
       window.setTimeout(() => {
         dispatch(clearNotification());
       }, 220);
-    }, 8000);
+    }, 3000);
 
     return () => {
       clearTimeout(resetTimer);

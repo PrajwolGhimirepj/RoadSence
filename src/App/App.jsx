@@ -4,7 +4,7 @@ import "./globleutils.css";
 import { useSelector } from "react-redux";
 
 import Map from "../Components/Map/Map";
-import Signup from "../Authentication/Signup";
+import Signup from "../Authentication/Signup/Signup";
 import Actions from "../Actions/Actions";
 import Profile from "../Authentication/Profile/Profile";
 import Notifications from "../Notifications/Notifications";
@@ -18,7 +18,6 @@ const App = () => {
     <>
       <div className="app-wrapper font">
         <Notifications />
-
         <div className="layer-upper1">
           <Actions />
         </div>

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 
-import { callSignup } from "../Redux/slices/ActionsSlice";
-import { setNotification } from "../Redux/slices/NotificationSlice";
+import { callSignup } from "../../Redux/slices/ActionsSlice";
+import { setNotification } from "../../Redux/slices/NotificationSlice";
+import { setUserinfo } from "../../Redux/slices/auth/authSlice";
 import "./Signup.css";
 
 const Signup = () => {
@@ -41,9 +42,6 @@ const Signup = () => {
       });
 
       const responseText = await response.text();
-      localStorage.setItem("token", responseText);
-      const token = localStorage.getItem("token");
-      console.log("From signup", token);
       let data = {};
 
       if (responseText) {
@@ -58,6 +56,17 @@ const Signup = () => {
 
       if (!response.ok) {
         throw new Error(data.error || "Registration failed");
+      }
+
+      const token = data?.token || responseText;
+      if (token && typeof token === "string") {
+        localStorage.setItem("token", token);
+      }
+
+      if (data?.user) {
+        dispatch(setUserinfo(data.user));
+      } else if (data?.email || formData.email) {
+        dispatch(setUserinfo({ email: data?.email || formData.email }));
       }
 
       setMessage(data.message || "Registration successful");

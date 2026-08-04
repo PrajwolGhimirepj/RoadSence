@@ -22,15 +22,13 @@ const Controls = () => {
         <div className="rightAction">
           {/* <img className="reCenter" title="View Profile" src={user} alt="" /> */}
           <button className="close" onClick={() => Dispatch(callSignup())}>
-            Login
+            Signup
           </button>
           <button
             className="close"
             onClick={() =>
               Dispatch(
-                setNotification(
-                  "sdjaoushdiuasghdiyagsbdyiagsduafsdkuyafsd ashdiuaghsdiyuasgyudig",
-                ),
+                setNotification("This is a simple Push Notification Test."),
               )
             }
           >
