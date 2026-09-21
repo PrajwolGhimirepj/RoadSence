@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 
-import { callSignup } from "../../Redux/slices/ActionsSlice";
+import { callLogin, closeAuth } from "../../Redux/slices/ActionsSlice";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
 import { setUserinfo } from "../../Redux/slices/auth/authSlice";
 import "./Signup.css";
@@ -59,14 +59,15 @@ const Signup = () => {
       }
 
       const token = data?.token || responseText;
+      const userInfo = data?.user || { email: data?.email || formData.email };
+
       if (token && typeof token === "string") {
         localStorage.setItem("token", token);
       }
 
-      if (data?.user) {
-        dispatch(setUserinfo(data.user));
-      } else if (data?.email || formData.email) {
-        dispatch(setUserinfo({ email: data?.email || formData.email }));
+      if (userInfo) {
+        dispatch(setUserinfo(userInfo));
+        localStorage.setItem("userinfo", JSON.stringify(userInfo));
       }
 
       setMessage(data.message || "Registration successful");
@@ -119,14 +120,20 @@ const Signup = () => {
 
           <p className="signup-login-text">
             Already have an account?{" "}
-            <span className="signup-login-link">Login</span>
+            <button
+              type="button"
+              className="signup-login-link"
+              onClick={() => dispatch(callLogin())}
+            >
+              Login
+            </button>
           </p>
 
           <div className="signup-actions">
             <button
               type="button"
               className="signup-btn signup-btn-cancel"
-              onClick={() => dispatch(callSignup())}
+              onClick={() => dispatch(closeAuth())}
             >
               {isSubmitting ? "Cancelling..." : "Cancel"}
             </button>

@@ -1,18 +1,61 @@
 import "./App.css";
 import "./globleutils.css";
 
-import { useSelector } from "react-redux";
+import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
 
 import Map from "../Components/Map/Map";
 import Signup from "../Authentication/Signup/Signup";
+import Login from "../Authentication/Login/Login";
 import Actions from "../Actions/Actions";
 import Profile from "../Authentication/Profile/Profile";
 import Notifications from "../Notifications/Notifications";
+import { setUserinfo } from "../Redux/slices/auth/authSlice";
+import { callLogin } from "../Redux/slices/ActionsSlice";
 
 const App = () => {
-  // Which authComponent to Render and wheather to render State obtained form Actions.jsx
+  const dispatch = useDispatch();
+  const authMode = useSelector((state) => state.Actions.authMode);
 
-  const showLogin = useSelector((state) => state.Actions.signup);
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    const savedUser = localStorage.getItem("userinfo");
+
+    if (savedUser) {
+      try {
+        dispatch(setUserinfo(JSON.parse(savedUser)));
+        return;
+      } catch (err) {
+        localStorage.removeItem("userinfo");
+      }
+    }
+
+    if (!token) {
+      return;
+    }
+
+    fetch("/api/profile", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error("Failed to restore session");
+        }
+        return res.json();
+      })
+      .then((data) => {
+        if (data && data.email) {
+          dispatch(setUserinfo(data));
+          localStorage.setItem("userinfo", JSON.stringify(data));
+        }
+      })
+      .catch(() => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("userinfo");
+      });
+  }, [dispatch]);
 
   return (
     <>
@@ -22,11 +65,11 @@ const App = () => {
           <Actions />
         </div>
         <div className="layer-upper2">
-          <Profile />
+          <Profile onLogin={() => dispatch(callLogin())} />
         </div>
-        {showLogin ? (
+        {authMode ? (
           <div className="middle-layer">
-            <Signup />
+            {authMode === "login" ? <Login /> : <Signup />}
           </div>
         ) : null}
 

@@ -38,14 +38,15 @@ const RecenterMap = ({ location }) => {
   return null;
 };
 
-// Click handler: either sets user location or invokes a click callback
-const LocationMarker = ({ setUserLocation, onMapClick, onMouseMove }) => {
+// Double-click handler: either sets user location or invokes a report callback
+const LocationMarker = ({ setUserLocation, onMapDoubleClick, onMouseMove }) => {
   useMapEvents({
-    click(e) {
+    dblclick(e) {
       const latlng = [e.latlng.lat, e.latlng.lng];
       const point = e.containerPoint;
-      if (typeof onMapClick === "function") onMapClick(latlng, point);
-      else setUserLocation(latlng);
+      if (typeof onMapDoubleClick === "function") {
+        onMapDoubleClick(latlng, point);
+      } else setUserLocation(latlng);
     },
     mousemove(e) {
       if (typeof onMouseMove === "function") onMouseMove(e.containerPoint);
@@ -344,6 +345,7 @@ const Map = ({ handleCartClose }) => {
             <MapContainer
               center={userLocation}
               zoom={17}
+              doubleClickZoom={false}
               style={{ height: "100%", width: "100%" }}
             >
               <TileLayer
@@ -367,7 +369,7 @@ const Map = ({ handleCartClose }) => {
                 />
               ))}
               <LocationMarker
-                onMapClick={handleMapClick}
+                onMapDoubleClick={handleMapClick}
                 onMouseMove={handleMapMouseMove}
               />
               <RecenterMap location={userLocation} />
@@ -385,24 +387,6 @@ const Map = ({ handleCartClose }) => {
                 initialData={editingCondition}
               />
             )}
-            {/* {cursorPos && (
-              <div
-                style={{
-                  position: "absolute",
-                  left: cursorPos.x + "px",
-                  top: cursorPos.y + "px",
-                  transform: "translate(-50%,-50%)",
-                  width: 40,
-                  height: 40,
-                  borderRadius: "50%",
-                  background: "#ffffff3c",
-                  pointerEvents: "none",
-                  zIndex: 900,
-                  pointerEvents: "none",
-                  boxShadow: "0 0 0 2px rgba(0,0,0,0.08)",
-                }}
-              />
-            )} */}
             <img src="cone" alt="" />
           </div>
         </div>

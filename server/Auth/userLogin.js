@@ -2,6 +2,7 @@ const sql = require("mssql");
 const bcrypt = require("bcryptjs");
 const { poolPromise } = require("../Connection");
 const { loginUserFallback } = require("./userStore");
+const { generateSessionToken } = require("./session");
 
 async function loginUser(req, res) {
   const rawEmail = req.body?.email;
@@ -41,9 +42,11 @@ async function loginUser(req, res) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
+    const sessionData = generateSessionToken(user);
     return res.status(200).json({
       message: "Login successful",
-      user: { id: user.id, email: user.email },
+      user: sessionData.user,
+      token: sessionData.token,
     });
   } catch (err) {
     console.warn("SQL login failed, using fallback store:", err.message);
@@ -54,9 +57,11 @@ async function loginUser(req, res) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
+    const sessionData = generateSessionToken(fallbackUser);
     return res.status(200).json({
       message: "Login successful",
-      user: fallbackUser,
+      user: sessionData.user,
+      token: sessionData.token,
     });
   }
 }

@@ -36,7 +36,7 @@ export default function Profile({
           <img
             src={avatarImg}
             onClick={() => handleAnimations(true)}
-            onMouseEnter={() => handleAnimations(true)}
+            // onMouse={() => handleAnimations(true)}
             alt="Avatar"
             className="profile-avatar"
           />

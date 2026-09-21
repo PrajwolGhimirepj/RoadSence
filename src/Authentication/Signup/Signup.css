@@ -66,9 +66,13 @@
 }
 
 .signup-login-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: #2e8b57;
   cursor: pointer;
   font-weight: 600;
+  font: inherit;
 }
 
 .signup-login-link:hover {

@@ -4,7 +4,6 @@ const { poolPromise } = require("../Connection");
 async function userInfo(req, res) {
   try {
     const pool = await poolPromise;
-
     const result = await pool.request().input("id", sql.Int, req.user.id)
       .query(`
         SELECT
@@ -12,7 +11,6 @@ async function userInfo(req, res) {
         FROM Users
         WHERE id = @id
       `);
-
     if (result.recordset.length === 0) {
       return res.status(404).json({
         message: "User not found",
