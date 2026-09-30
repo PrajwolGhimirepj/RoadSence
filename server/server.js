@@ -1,11 +1,11 @@
 const express = require("express");
 const cors = require("cors");
 
-const { registerUser } = require("./Auth/userRegistration");
-const { loginUser } = require("./Auth/userLogin");
-const { updateName } = require("./Auth/update");
-const userInfo = require("./Auth/UserInfo");
-const verifyToken = require("./Auth/verifyToken");
+const { registerUser } = require("./Authentication/userRegistration");
+const { loginUser } = require("./Authentication/userLogin");
+const { updateName } = require("./Authentication/update");
+const userInfo = require("./Authentication/UserInfo");
+const verifyToken = require("./Authentication/verifyToken");
 
 const app = express();
 const PORT = process.env.PORT || 5000;

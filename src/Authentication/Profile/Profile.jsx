@@ -1,7 +1,9 @@
 import "./Profile.css";
 import avatarImg from "./Assets/Default.jpg";
-import { useRef, useState } from "react";
-import { useSelector } from "react-redux";
+import { useEffect, useRef } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { openProfile, closeProfile } from "../../Redux/slices/ActionsSlice";
+import CloseButton from "../../Components/CloseButton/CloseButton";
 
 export default function Profile({
   name = "DefaultName",
@@ -10,23 +12,24 @@ export default function Profile({
   onClose,
 }) {
   const user = useSelector((state) => state.auth.userinfo);
+  const isProfileOpen = useSelector((state) => state.Actions.isProfileOpen);
+  const dispatch = useDispatch();
 
   const proRef = useRef(null);
-  const [profileState, setProfileState] = useState(false);
-
-  const handleAnimations = (state) => {
-    setProfileState(state);
-    console.log(profileState);
-
+  useEffect(() => {
     if (!proRef.current) return;
-    if (state) {
+    if (isProfileOpen) {
       proRef.current.classList.remove("closeAnimation");
       proRef.current.classList.add("openAnimation");
-    } else {
+    } else if (proRef.current.classList.contains("openAnimation")) {
       proRef.current.classList.remove("openAnimation");
       proRef.current.classList.add("closeAnimation");
-      // Wait for the close animation before closing
     }
+  }, [isProfileOpen]);
+
+  const handleClose = () => {
+    dispatch(closeProfile());
+    onClose?.();
   };
 
   return (
@@ -35,12 +38,10 @@ export default function Profile({
         <div className="profile-user">
           <img
             src={avatarImg}
-            onClick={() => handleAnimations(true)}
-            // onMouse={() => handleAnimations(true)}
+            onClick={() => dispatch(openProfile())}
             alt="Avatar"
             className="profile-avatar"
           />
-
           <div className="profile-user-text">
             <span className="profile-name">
               {user?.name || user?.username || name}
@@ -56,16 +57,12 @@ export default function Profile({
           </button>
         )}
       </div>
-
       <h2 className="profile-section-title">REPORTS</h2>
 
       <div className="profile-reports-box"></div>
 
       <div className="profile-footer">
-        <button
-          className="profile-close"
-          onClick={() => handleAnimations(false)}
-        >
+        <button className="profile-close" onClick={handleClose}>
           Close
         </button>
       </div>

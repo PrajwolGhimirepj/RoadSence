@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -14,10 +14,25 @@ import "./Map.css";
 import { useSelector, useDispatch } from "react-redux";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
 import PoppCard from "../popcard/PopCard";
+import { locateUser } from "./locateUser";
+
+// This is only an initial map viewport, never a detected user location.
+const defaultCenter = [27.7172, 85.324];
 
 // import mapIconImg from "./ConditionsIcons/gps.png";
 import mapIconImg from "./ConditionsIcons/output.gif";
 // import mapIconImg from "./ConditionsIcons/PurpleOne.png";
+
+const baseLayers = {
+  street: {
+    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution: '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors',
+  },
+  satellite: {
+    url: "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attribution: 'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community',
+  },
+};
 
 const scMarkerIcon = new L.Icon({
   iconUrl: mapIconImg,
@@ -32,8 +47,11 @@ const RecenterMap = ({ location }) => {
   const map = useMap();
 
   useEffect(() => {
-    console.log("Recentring");
-    map.setView(location, map.getZoom(), { animate: true });
+    if (!location) return;
+    const bounds = L.latLng(location.coordinates).toBounds(
+      Math.max(location.accuracy * 2, 100),
+    );
+    map.fitBounds(bounds, { maxZoom: 17, padding: [30, 30], animate: true });
   }, [location, map]);
   return null;
 };
@@ -57,12 +75,14 @@ const LocationMarker = ({ setUserLocation, onMapDoubleClick, onMouseMove }) => {
 
 const Map = ({ handleCartClose }) => {
   const recenter = useSelector((state) => state.Actions.recenter);
+  const terrainMode = useSelector((state) => state.Actions.terrainMode);
+  const baseLayer = baseLayers[terrainMode] || baseLayers.street;
   const dispatch = useDispatch();
 
   const [savedMapInfo, setSavedMapInfo] = useState(null);
   const [error, setError] = useState(null);
 
-  const [userLocation, setUserLocation] = useState([27.7172, 85.324]);
+  const [userLocation, setUserLocation] = useState(null);
   const [phone, setPhone] = useState("");
   const [locationText, setLocationText] = useState("");
   const [landmark, setLandmark] = useState("");
@@ -72,23 +92,16 @@ const Map = ({ handleCartClose }) => {
   const [cursorPos, setCursorPos] = useState(null);
   const [editingCondition, setEditingCondition] = useState(null);
 
-  // Geolocation function
-  const getCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      setError("Geolocation not supported");
-      dispatch(
-        setNotification({
-          message: "Geolocation not supported",
-          type: "error",
-        }),
-      );
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
+  // Refresh on every visit and every recenter click, even with saved map info.
+  // Cleanup also prevents an older request from overwriting a newer location.
+  useEffect(() => {
+    return locateUser(
+      navigator.geolocation,
       (pos) => {
-        const nextLocation = [pos.coords.latitude, pos.coords.longitude];
-        setUserLocation(nextLocation);
+        setUserLocation({
+          coordinates: [pos.coords.latitude, pos.coords.longitude],
+          accuracy: pos.coords.accuracy,
+        });
 
         try {
           const raw = localStorage.getItem("mapInfo");
@@ -97,6 +110,7 @@ const Map = ({ handleCartClose }) => {
             ...existing,
             latitude: pos.coords.latitude,
             longitude: pos.coords.longitude,
+            accuracy: pos.coords.accuracy,
             updatedAt: new Date().toISOString(),
           };
           localStorage.setItem("mapInfo", JSON.stringify(mapData));
@@ -105,27 +119,22 @@ const Map = ({ handleCartClose }) => {
         }
       },
       (err) => {
-        console.log("Geo error:", err);
-        setError("Failed to get location");
+        const messages = {
+          0: "Location is unavailable. Use HTTPS or localhost and enable location services.",
+          1: "Location permission denied. Allow location access in your browser and try Recenter again.",
+          2: "Unable to determine your location. Check device location services and try Recenter again.",
+          3: "Location lookup timed out. Try Recenter again.",
+        };
+        setUserLocation(null);
         dispatch(
           setNotification({
-            message: "Failed to get location",
+            message: messages[err.code] || "Unable to determine your location. Try Recenter again.",
             type: "error",
           }),
         );
       },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0,
-      },
     );
-  };
-  useEffect(() => {
-    if (recenter) {
-      getCurrentLocation();
-    }
-  }, [recenter]);
+  }, [recenter, dispatch]);
   // On mount - load saved map info from localStorage
   useEffect(() => {
     try {
@@ -136,11 +145,6 @@ const Map = ({ handleCartClose }) => {
         setPhone(info.phone || "");
         setLocationText(info.location || "");
         setLandmark(info.landmark || "");
-        if (info.latitude && info.longitude) {
-          setUserLocation([info.latitude, info.longitude]);
-        }
-      } else {
-        getCurrentLocation();
       }
     } catch (e) {
       console.error("Failed to load map info:", e);
@@ -150,9 +154,8 @@ const Map = ({ handleCartClose }) => {
           type: "error",
         }),
       );
-      getCurrentLocation();
     }
-  }, []);
+  }, [dispatch]);
 
   // Load persisted condition markers
   useEffect(() => {
@@ -294,6 +297,10 @@ const Map = ({ handleCartClose }) => {
 
   // Save map info (persist to localStorage for now)
   const handleConfirm = () => {
+    if (!userLocation) {
+      dispatch(setNotification({ message: "Find your location before saving.", type: "warning" }));
+      return;
+    }
     if (!phone || !locationText) {
       setError("Phone and Location are required");
       dispatch(
@@ -309,8 +316,9 @@ const Map = ({ handleCartClose }) => {
       phone,
       location: locationText,
       landmark,
-      latitude: userLocation[0],
-      longitude: userLocation[1],
+      latitude: userLocation.coordinates[0],
+      longitude: userLocation.coordinates[1],
+      accuracy: userLocation.accuracy,
       updatedAt: new Date().toISOString(),
     };
 
@@ -343,22 +351,29 @@ const Map = ({ handleCartClose }) => {
         <div className="map-container font">
           <div className="map-wrapper">
             <MapContainer
-              center={userLocation}
+              center={defaultCenter}
               zoom={17}
               doubleClickZoom={false}
               style={{ height: "100%", width: "100%" }}
             >
               <TileLayer
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
+                key={terrainMode}
+                url={baseLayer.url}
+                attribution={baseLayer.attribution}
+                maxZoom={19}
               />
-              <Marker
-                style={{ opacity: 0.1 }}
-                position={userLocation}
-                icon={scMarkerIcon}
-              >
-                <Popup>Your map location</Popup>
-              </Marker>
+              {userLocation && (
+                <Marker
+                  position={userLocation.coordinates}
+                  icon={scMarkerIcon}
+                  title={`Your approximate location (accuracy: ${Math.ceil(userLocation.accuracy)} m)`}
+                >
+                  <Popup className="location-popup" autoPanPadding={[24, 24]}>
+                    Your approximate location<br />
+                    Reported accuracy: {Math.ceil(userLocation.accuracy)} m
+                  </Popup>
+                </Marker>
+              )}
 
               {conditions.map((c) => (
                 <PoppCard

@@ -21,17 +21,19 @@ const App = () => {
     const token = localStorage.getItem("token");
     const savedUser = localStorage.getItem("userinfo");
 
+    if (!token) {
+      localStorage.removeItem("userinfo");
+      dispatch(setUserinfo(null));
+      return;
+    }
+
     if (savedUser) {
       try {
         dispatch(setUserinfo(JSON.parse(savedUser)));
         return;
-      } catch (err) {
+      } catch {
         localStorage.removeItem("userinfo");
       }
-    }
-
-    if (!token) {
-      return;
     }
 
     fetch("/api/profile", {
@@ -46,14 +48,17 @@ const App = () => {
         return res.json();
       })
       .then((data) => {
+        if (localStorage.getItem("token") !== token) return;
         if (data && data.email) {
           dispatch(setUserinfo(data));
           localStorage.setItem("userinfo", JSON.stringify(data));
         }
       })
       .catch(() => {
+        if (localStorage.getItem("token") !== token) return;
         localStorage.removeItem("token");
         localStorage.removeItem("userinfo");
+        dispatch(setUserinfo(null));
       });
   }, [dispatch]);
 

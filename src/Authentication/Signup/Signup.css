@@ -8,18 +8,48 @@
   width: 100vw;
   min-height: 100vh;
   padding: 20px;
-  background: rgba(253, 252, 252, 0.3);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   pointer-events: all;
+  animation-name: popup;
+  animation-duration: 0.2s;
+  animation-timing-function: cubic-bezier(0, 0.8, 0.22, 1.12);
+}
+@keyframes popup {
+  from {
+    scale: 0;
+  }
+  to {
+    scale: 1;
+  }
+}
+.display-image-card {
+  height: 600px;
+  width: 100%;
+  max-width: 520px;
+  padding: 50px 60px 40px;
+  transform: translateX(20px);
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  background-color: #a3a3a3;
+  z-index: 4;
+}
+.signup-panel {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  z-index: 5;
 }
 
 .signup-card {
+  min-height: min(600px, calc(100dvh - 40px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
   width: 100%;
   max-width: 500px;
   padding: 50px 60px 40px;
   background: #ffffff;
   border-radius: 20px;
+  z-index: 5;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
 }
 
@@ -58,6 +88,25 @@
   border-color: #b0271e;
 }
 
+.signup-input[aria-invalid="true"] {
+  border-color: #b0271e;
+}
+
+.signup-field-error,
+.signup-password-hint {
+  margin: -12px 0 20px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.signup-field-error {
+  color: #b0271e;
+}
+
+.signup-password-hint {
+  color: #555555;
+}
+
 .signup-login-text {
   margin: 0 0 30px;
 
@@ -89,13 +138,10 @@
 
 .signup-btn {
   padding: 10px 26px;
-
   border: 1px solid transparent;
   border-radius: 6px;
-
   font-size: 14px;
   cursor: pointer;
-
   transition: all 0.2s ease;
 }
 
@@ -133,10 +179,35 @@
   color: #42a573;
 }
 
+.signup-message-error {
+  color: #b0271e;
+}
+
 .signup-notice {
   margin: 0;
 
   font-size: 15px;
   line-height: 1.5;
   color: #222222;
+}
+
+@media (max-width: 900px) {
+  .display-image-card {
+    display: none;
+  }
+  .signup-panel {
+    max-width: 900px;
+  }
+  .signup-card {
+    min-height: min(500px, calc(100dvh - 40px));
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    width: 100%;
+    max-width: 900px;
+    padding: 50px 60px 40px;
+    background: #ffffff;
+    border-radius: 20px;
+    z-index: 5;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  }
 }

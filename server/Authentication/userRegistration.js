@@ -5,26 +5,11 @@ const { generateSessionToken } = require("./session");
 const { registerUserFallback } = require("./userStore");
 
 async function registerUser(req, res) {
-  const rawEmail = req.body?.email;
-  const rawPassword = req.body?.password;
-  const email =
-    typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
-  const password = typeof rawPassword === "string" ? rawPassword.trim() : "";
+  const { validateCredentials } = await import("../../shared/credentials.mjs");
+  const { email, password, errors } = validateCredentials(req.body);
 
-  if (!email || !password) {
-    return res.status(400).json({ error: "Email and password are required" });
-  }
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return res
-      .status(400)
-      .json({ error: "Please enter a valid email address" });
-  }
-
-  if (password.length < 8) {
-    return res
-      .status(400)
-      .json({ error: "Password must be at least 8 characters long" });
+  if (Object.keys(errors).length) {
+    return res.status(400).json({ error: Object.values(errors)[0], errors });
   }
 
   try {
@@ -61,7 +46,7 @@ async function registerUser(req, res) {
       return res.status(409).json({ error: "Email already registered" });
     }
 
-    return res.status(201).json({ email: rawEmail });
+    return res.status(201).json(generateSessionToken(fallbackResult.user));
   }
 }
 

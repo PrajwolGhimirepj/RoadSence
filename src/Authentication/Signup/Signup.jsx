@@ -1,13 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 
-import { callLogin, closeAuth } from "../../Redux/slices/ActionsSlice";
+import { callLogin, closeAuth, closeProfile } from "../../Redux/slices/ActionsSlice";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
 import { setUserinfo } from "../../Redux/slices/auth/authSlice";
 import "./Signup.css";
+import { validateCredentials } from "../../../shared/credentials.mjs";
+import CloseButton from "../../Components/CloseButton/CloseButton";
 
 const Signup = () => {
   const dispatch = useDispatch();
+
+  useEffect(() => {
+    dispatch(closeProfile());
+  }, [dispatch]);
 
   const [formData, setFormData] = useState({
     email: "",
@@ -15,10 +21,14 @@ const Signup = () => {
   });
 
   const [message, setMessage] = useState("");
+  const [errors, setErrors] = useState({});
+  const [messageType, setMessageType] = useState("error");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    setErrors((previous) => ({ ...previous, [name]: "" }));
+    setMessage("");
 
     setFormData((prev) => ({
       ...prev,
@@ -29,8 +39,15 @@ const Signup = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    setIsSubmitting(true);
+    if (isSubmitting) return;
     setMessage("");
+    const { email, password, errors: fieldErrors } = validateCredentials(formData);
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length) {
+      e.currentTarget.elements.namedItem(Object.keys(fieldErrors)[0])?.focus();
+      return;
+    }
+    setIsSubmitting(true);
 
     try {
       const response = await fetch("/api/register", {
@@ -38,7 +55,7 @@ const Signup = () => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ email, password }),
       });
 
       const responseText = await response.text();
@@ -55,11 +72,12 @@ const Signup = () => {
       }
 
       if (!response.ok) {
+        setErrors(data.errors || {});
         throw new Error(data.error || "Registration failed");
       }
 
-      const token = data?.token || responseText;
-      const userInfo = data?.user || { email: data?.email || formData.email };
+      const token = data?.token;
+      const userInfo = data?.user || { email: data?.email || email };
 
       if (token && typeof token === "string") {
         localStorage.setItem("token", token);
@@ -71,6 +89,7 @@ const Signup = () => {
       }
 
       setMessage(data.message || "Registration successful");
+      setMessageType("success");
 
       setFormData({
         email: "",
@@ -86,6 +105,7 @@ const Signup = () => {
       const message =
         err instanceof Error ? err.message : "Something went wrong";
       setMessage(message);
+      setMessageType("error");
       dispatch(setNotification({ message, type: "error" }));
     } finally {
       setIsSubmitting(false);
@@ -93,67 +113,87 @@ const Signup = () => {
   };
 
   return (
-    <div className="signup-overlay font">
-      <div className="signup-card">
-        <h1 className="signup-title font">CREATE ACCOUNT</h1>
+    <>
+      <div className="signup-overlay font">
+        <div className="display-image-card">
+          <img src="" alt="" />
+        </div>
+        <div className="signup-panel">
+          <CloseButton label="Close signup" onClick={() => dispatch(closeAuth())} />
+          <div className="signup-card">
+            <h1 className="signup-title font">SignUp</h1>
 
-        <form onSubmit={handleSubmit}>
-          <input
-            className="signup-input"
-            type="email"
-            name="email"
-            placeholder="Email Address"
-            value={formData.email}
-            onChange={handleChange}
-            required
-          />
+            <form onSubmit={handleSubmit} noValidate>
+              <input
+                className="signup-input"
+                type="email"
+                name="email"
+                aria-label="Email address"
+                autoComplete="email"
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? "signup-email-error" : undefined}
+                placeholder="Email Address"
+                value={formData.email}
+                onChange={handleChange}
+                required
+              />
+              {errors.email && <p id="signup-email-error" className="signup-field-error" role="alert">{errors.email}</p>}
 
-          <input
-            className="signup-input"
-            type="password"
-            name="password"
-            placeholder="Password"
-            value={formData.password}
-            onChange={handleChange}
-            required
-          />
+              <input
+                className="signup-input"
+                type="password"
+                name="password"
+                aria-label="Password"
+                autoComplete="new-password"
+                minLength={8}
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={errors.password ? "signup-password-hint signup-password-error" : "signup-password-hint"}
+                placeholder="Password"
+                value={formData.password}
+                onChange={handleChange}
+                required
+              />
+              {errors.password && <p id="signup-password-error" className="signup-field-error" role="alert">{errors.password}</p>}
+              <p id="signup-password-hint" className="signup-password-hint">Use at least 8 characters.</p>
 
-          <p className="signup-login-text">
-            Already have an account?{" "}
-            <button
-              type="button"
-              className="signup-login-link"
-              onClick={() => dispatch(callLogin())}
-            >
-              Login
-            </button>
-          </p>
+              <p className="signup-login-text">
+                Already have an account?{" "}
+                <button
+                  type="button"
+                  className="signup-login-link"
+                  onClick={() => dispatch(callLogin())}
+                >
+                  Login
+                </button>
+              </p>
 
-          <div className="signup-actions">
-            <button
-              type="button"
-              className="signup-btn signup-btn-cancel"
-              onClick={() => dispatch(closeAuth())}
-            >
-              {isSubmitting ? "Cancelling..." : "Cancel"}
-            </button>
+              <div className="signup-actions">
+                <button
+                  type="button"
+                  className="signup-btn signup-btn-cancel"
+                  onClick={() => dispatch(closeAuth())}
+                >
+                  {isSubmitting ? "Cancelling..." : "Cancel"}
+                </button>
 
-            <button
-              type="submit"
-              className="signup-btn signup-btn-submit"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? "Creating..." : "Create Account"}
-            </button>
+                <button
+                  type="submit"
+                  className="signup-btn signup-btn-submit"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? "Signingup..." : "Signup"}
+                </button>
+              </div>
+            </form>
+            {message && <p className={`signup-message${messageType === "error" ? " signup-message-error" : ""}`} role={messageType === "error" ? "alert" : "status"}>{message}</p>}
+            <p className="signup-notice">
+              Only a Road Sence account holder is allowed to report a problem.
+              This helps protect the integrity of submitted reports.
+            </p>
           </div>
-        </form>
-        {message && <p className="signup-message">{message}</p>}
-        <p className="signup-notice">
-          Only a Road Sence account holder is allowed to report a problem. This
-          helps protect the integrity of submitted reports.
-        </p>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 

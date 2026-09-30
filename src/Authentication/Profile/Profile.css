@@ -1,4 +1,5 @@
 .profile-card {
+  position: relative;
   max-width: 100%;
   background: #ffffff;
   border-radius: 20px;
@@ -35,7 +36,7 @@
   }
   to {
     width: 500px;
-    height: 100%;
+    height: 95%;
     padding: 24px;
   }
 }
@@ -50,7 +51,7 @@
 @keyframes closeProfile {
   from {
     width: 500px;
-    height: 100%;
+    height: 95%;
     padding: 24px;
   }
   to {
@@ -64,6 +65,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.profile-card.openAnimation .profile-header {
+  padding-right: 36px;
+}
+
+.profile-card > .popup-close-button {
+  top: 12px;
+  right: 12px;
 }
 
 .profile-user {

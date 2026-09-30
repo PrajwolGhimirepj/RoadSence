@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { clearNotification } from "../Redux/slices/NotificationSlice";
 import "./Notifications.css";
+import CloseButton from "../Components/CloseButton/CloseButton";
 
 const Notifications = () => {
   const dispatch = useDispatch();
@@ -44,13 +45,6 @@ const Notifications = () => {
     <div className={`notification-banner ${isLeaving ? "is-leaving" : ""}`}>
       <div className={`notification-card notification-${type}`}>
         <span className="notification-text">{notification.message}</span>
-        <button
-          className="notification-close"
-          type="button"
-          onClick={dismissNotification}
-        >
-          ×
-        </button>
       </div>
     </div>
   );

@@ -3,6 +3,11 @@
   height: 100vh;
   background-color: rgb(21, 248, 248);
 }
+
+.location-popup .leaflet-popup-content {
+  padding-right: 40px;
+  min-height: 36px;
+}
 .map-wrapper {
   width: 100vw;
   height: 100vh;

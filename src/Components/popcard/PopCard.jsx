@@ -68,10 +68,9 @@ const PopCard = ({
       ref={markerRef}
       eventHandlers={{
         mouseover: () => markerRef.current?.openPopup(),
-        mouseout: () => markerRef.current?.closePopup(),
       }}
     >
-      <Popup className="popcard-popup-container">
+      <Popup className="popcard-popup-container" autoPanPadding={[48, 48]}>
         <div className="popcard-popup">
           <div className="popcard">
             <div className="popcard-badge">
