@@ -1,27 +1,14 @@
 const jwt = require("jsonwebtoken");
-
 function verifyToken(req, res, next) {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader) {
-    return res.status(401).json({
-      message: "No token provided",
-    });
-  }
-
-  const token = authHeader.split(" ")[1];
-
+  const match = /^Bearer (\S+)$/i.exec(req.headers.authorization || "");
+  if (!match) return res.status(401).json({ error: "Please log in." });
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    req.user = decoded;
-
-    next(); // Continue to the route
-  } catch (err) {
-    return res.status(401).json({
-      message: "Invalid token",
-    });
+    const decoded = jwt.verify(match[1], process.env.JWT_SECRET, { algorithms: ["HS256"] });
+    if (!Number.isInteger(decoded.User_ID) || decoded.User_ID < 1) throw new Error("Invalid user ID");
+    req.user = { User_ID: decoded.User_ID };
+    next();
+  } catch {
+    return res.status(401).json({ error: "Your session has expired. Please log in again." });
   }
 }
-
 module.exports = verifyToken;

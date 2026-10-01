@@ -12,6 +12,8 @@ import Profile from "../Authentication/Profile/Profile";
 import Notifications from "../Notifications/Notifications";
 import { setUserinfo } from "../Redux/slices/auth/authSlice";
 import { callLogin } from "../Redux/slices/ActionsSlice";
+import { getProfile } from "../../server/Reports/client/api.mjs";
+import { setNotification } from "../Redux/slices/NotificationSlice";
 
 const App = () => {
   const dispatch = useDispatch();
@@ -19,7 +21,6 @@ const App = () => {
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    const savedUser = localStorage.getItem("userinfo");
 
     if (!token) {
       localStorage.removeItem("userinfo");
@@ -27,39 +28,27 @@ const App = () => {
       return;
     }
 
-    if (savedUser) {
-      try {
-        dispatch(setUserinfo(JSON.parse(savedUser)));
-        return;
-      } catch {
-        localStorage.removeItem("userinfo");
-      }
-    }
-
-    fetch("/api/profile", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error("Failed to restore session");
-        }
-        return res.json();
-      })
+    const controller = new AbortController();
+    getProfile(token, controller.signal)
       .then((data) => {
         if (localStorage.getItem("token") !== token) return;
-        if (data && data.email) {
+        if (data && data.Email) {
           dispatch(setUserinfo(data));
           localStorage.setItem("userinfo", JSON.stringify(data));
         }
       })
-      .catch(() => {
+      .catch((error) => {
+        if (error.name === "AbortError") return;
         if (localStorage.getItem("token") !== token) return;
+        if (![401, 404].includes(error.status)) {
+          dispatch(setNotification({ message: "Unable to restore your session. Please refresh to retry.", type: "error" }));
+          return;
+        }
         localStorage.removeItem("token");
         localStorage.removeItem("userinfo");
         dispatch(setUserinfo(null));
       });
+    return () => controller.abort();
   }, [dispatch]);
 
   return (

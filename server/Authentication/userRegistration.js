@@ -1,53 +1,23 @@
 const sql = require("mssql");
 const bcrypt = require("bcryptjs");
-const { poolPromise } = require("../Connection");
+const { getPool } = require("../Connection");
 const { generateSessionToken } = require("./session");
-const { registerUserFallback } = require("./userStore");
-
 async function registerUser(req, res) {
-  const { validateCredentials } = await import("../../shared/credentials.mjs");
-  const { email, password, errors } = validateCredentials(req.body);
-
-  if (Object.keys(errors).length) {
+  const { validateUser } = await import("../../shared/schema.mjs");
+  const { value, errors } = validateUser(req.body, { registration: true });
+  if (Object.keys(errors).length)
     return res.status(400).json({ error: Object.values(errors)[0], errors });
-  }
-
-  try {
-    const pool = await poolPromise;
-    const existingUser = await pool
-      .request()
-      .input("email", sql.VarChar(255), email)
-      .query("SELECT TOP 1 id FROM users WHERE email = @email");
-
-    if (existingUser.recordset[0]) {
-      return res.status(409).json({ error: "Email already registered" });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const result = await pool
-      .request()
-      .input("email", sql.VarChar(255), email)
-      .input("password", sql.VarChar(255), hashedPassword)
-      .query(
-        "INSERT INTO users (email, password) OUTPUT INSERTED.id, INSERTED.email VALUES (@email, @password)",
-      );
-
-    const user = result.recordset[0];
-
-    const sessionData = generateSessionToken(user);
-    return res.status(201).json(sessionData);
-  } catch (err) {
-    console.warn("SQL registration failed, using fallback store:", err.message);
-
-    const fallbackResult = await registerUserFallback(email, password);
-
-    if (fallbackResult.exists) {
-      return res.status(409).json({ error: "Email already registered" });
-    }
-
-    return res.status(201).json(generateSessionToken(fallbackResult.user));
-  }
+  const pool = await getPool();
+  const password = await bcrypt.hash(value.Password, 10);
+  const result = await pool
+    .request()
+    .input("UserName", sql.NVarChar(100), value.UserName)
+    .input("Email", sql.VarChar(254), value.Email)
+    .input("Password", sql.VarChar(255), password)
+    .input("Profile_Image", sql.NVarChar(2048), value.Profile_Image)
+    .query(`INSERT INTO dbo.Users (UserName, Email, Password, Profile_Image)
+      OUTPUT INSERTED.User_ID, INSERTED.UserName, INSERTED.Email, INSERTED.Profile_Image
+      VALUES (@UserName, @Email, @Password, @Profile_Image)`);
+  return res.status(201).json(generateSessionToken(result.recordset[0]));
 }
-
 module.exports = { registerUser };

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { clearNotification } from "../Redux/slices/NotificationSlice";
 import "./Notifications.css";
-import CloseButton from "../Components/CloseButton/CloseButton";
 
 const Notifications = () => {
   const dispatch = useDispatch();
@@ -32,14 +31,6 @@ const Notifications = () => {
   if (!notification || !notification.message) return null;
 
   const type = notification.type || "info";
-
-  const dismissNotification = () => {
-    if (isLeaving) return;
-    setIsLeaving(true);
-    window.setTimeout(() => {
-      dispatch(clearNotification());
-    }, 220);
-  };
 
   return (
     <div className={`notification-banner ${isLeaving ? "is-leaving" : ""}`}>

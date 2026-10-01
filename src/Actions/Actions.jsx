@@ -6,15 +6,12 @@ import {
   callRecenter,
   callSignup,
   closeAuth,
-  toggleTerrain,
 } from "../Redux/slices/ActionsSlice";
 import { setNotification } from "../Redux/slices/NotificationSlice";
 import { setUserinfo } from "../Redux/slices/auth/authSlice";
 
 const Controls = () => {
   const userinfo = useSelector((state) => state.auth.userinfo);
-  const terrainMode = useSelector((state) => state.Actions.terrainMode);
-  const isSatellite = terrainMode === "satellite";
   const Dispatch = useDispatch();
   const handleLogout = () => {
     localStorage.removeItem("token");

@@ -1,71 +1,280 @@
 import "./Profile.css";
 import avatarImg from "./Assets/Default.jpg";
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { openProfile, closeProfile } from "../../Redux/slices/ActionsSlice";
+import { setUserinfo } from "../../Redux/slices/auth/authSlice";
+import { setNotification } from "../../Redux/slices/NotificationSlice";
 import CloseButton from "../../Components/CloseButton/CloseButton";
+import {
+  updateProfile,
+  persistImage,
+} from "../../../server/Reports/client/api.mjs";
+import { readImage } from "../../../server/Reports/client/images.mjs";
+import { validateUser } from "../../../shared/schema.mjs";
 
-export default function Profile({
-  name = "DefaultName",
-  email = "defaultemail@gmail.com",
-  onLogin,
-  onClose,
-}) {
-  const user = useSelector((state) => state.auth.userinfo);
-  const isProfileOpen = useSelector((state) => state.Actions.isProfileOpen);
+function ProfileEditor({ user, onSaved }) {
   const dispatch = useDispatch();
-
-  const proRef = useRef(null);
-  useEffect(() => {
-    if (!proRef.current) return;
-    if (isProfileOpen) {
-      proRef.current.classList.remove("closeAnimation");
-      proRef.current.classList.add("openAnimation");
-    } else if (proRef.current.classList.contains("openAnimation")) {
-      proRef.current.classList.remove("openAnimation");
-      proRef.current.classList.add("closeAnimation");
+  const [values, setValues] = useState({
+    UserName: user.UserName,
+    Email: user.Email,
+    Profile_Image: user.Profile_Image || "",
+  });
+  const [saving, setSaving] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState("");
+  function change(event) {
+    setValues((previous) => ({
+      ...previous,
+      [event.target.name]: event.target.value,
+    }));
+  }
+  async function selectImage(event) {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    setReading(true);
+    try {
+      const image = await readImage(file);
+      setValues((previous) => ({ ...previous, Profile_Image: image }));
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setReading(false);
     }
-  }, [isProfileOpen]);
-
-  const handleClose = () => {
-    dispatch(closeProfile());
-    onClose?.();
-  };
-
+  }
+  async function save(event) {
+    event.preventDefault();
+    if (saving || reading) return;
+    const token = localStorage.getItem("token");
+    const { value, errors } = validateUser({
+      ...values,
+      Profile_Image: values.Profile_Image.startsWith("data:")
+        ? null
+        : values.Profile_Image,
+    });
+    if (Object.keys(errors).length) {
+      setError(Object.values(errors)[0]);
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      value.Profile_Image = await persistImage(values.Profile_Image, token, "profile");
+      setValues((previous) => ({
+        ...previous,
+        Profile_Image: value.Profile_Image || "",
+      }));
+      const updated = await updateProfile(value, token);
+      if (localStorage.getItem("token") !== token) return;
+      dispatch(setUserinfo(updated));
+      localStorage.setItem("userinfo", JSON.stringify(updated));
+      dispatch(setNotification({ message: "Profile saved", type: "success" }));
+      onSaved();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
   return (
-    <div ref={proRef} className="profile-card   ">
+    <form className="profile-edit" onSubmit={save}>
+      <fieldset disabled={saving || reading}>
+        <label>
+          User name
+          <input
+            name="UserName"
+            value={values.UserName}
+            onChange={change}
+            maxLength={100}
+            autoComplete="username"
+            required
+          />
+        </label>
+        <label>
+          Email
+          <input
+            name="Email"
+            type="email"
+            value={values.Email}
+            onChange={change}
+            autoComplete="email"
+            required
+          />
+        </label>
+        <label>
+          Profile image URL
+          <input
+            name="Profile_Image"
+            type="url"
+            placeholder="https://example.com/photo.jpg"
+            value={
+              values.Profile_Image.startsWith("data:") ||
+              values.Profile_Image.startsWith("/api/")
+                ? ""
+                : values.Profile_Image
+            }
+            onChange={change}
+          />
+        </label>
+        <label>
+          Or choose a photo
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={selectImage}
+          />
+        </label>
+        {values.Profile_Image && (
+          <div className="profile-image-preview">
+            <img
+              src={values.Profile_Image}
+              alt="Profile preview"
+              className="profile-avatar"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                setValues((previous) => ({ ...previous, Profile_Image: "" }))
+              }
+            >
+              Remove photo
+            </button>
+          </div>
+        )}
+        <button type="submit" className="profile-close">
+          {saving ? "Saving…" : reading ? "Reading image…" : "Save profile"}
+        </button>
+      </fieldset>
+      {error && (
+        <p className="profile-error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function ProfileSettings({ user }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <>
+      <button
+        className="profile-close"
+        type="button"
+        aria-expanded={editing}
+        aria-controls="profile-edit-panel"
+        onClick={() => setEditing((previous) => !previous)}
+      >
+        {editing ? "Cancel" : "Edit"}
+      </button>
+      {editing && (
+        <div id="profile-edit-panel">
+          <ProfileEditor
+            key={`${user.User_ID}:${user.UserName}:${user.Email}:${user.Profile_Image}`}
+            user={user}
+            onSaved={() => setEditing(false)}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+export default function Profile({ onLogin }) {
+  const user = useSelector((state) => state.auth.userinfo);
+  const isOpen = useSelector((state) => state.Actions.isProfileOpen);
+  const reports = useSelector((state) => state.reports);
+  const dispatch = useDispatch();
+  const myReports = reports.items.filter(
+    (report) => report.User_ID === user?.User_ID,
+  );
+  return (
+    <div className={`profile-card ${isOpen ? "profile-expanded" : ""}`}>
       <div className="profile-header">
-        <div className="profile-user">
+        <button
+          className="profile-user"
+          type="button"
+          aria-label="Open profile"
+          onClick={() => dispatch(openProfile())}
+        >
           <img
-            src={avatarImg}
-            onClick={() => dispatch(openProfile())}
+            src={user?.Profile_Image || avatarImg}
             alt="Avatar"
             className="profile-avatar"
           />
-          <div className="profile-user-text">
-            <span className="profile-name">
-              {user?.name || user?.username || name}
+          {isOpen && (
+            <span className="profile-user-text">
+              <span className="profile-name">{user?.UserName || "Guest"}</span>
+              <span className="profile-email">
+                {user?.Email || "Log in to submit reports"}
+              </span>
             </span>
+          )}
+        </button>
+        {isOpen && (
+          <>
+            <div className="profile-buttons">
+              {/* {user ?   (sdd 0  } */}
+              {user ? (
+                <ProfileSettings user={user} />
+              ) : (
+                <button className="profile-close" onClick={onLogin}>
+                  Login
+                </button>
+              )}
 
-            <span className="profile-email">{user?.email || email}</span>
-          </div>
-        </div>
-
-        {!user && (
-          <button className="profile-login" onClick={onLogin}>
-            Login
-          </button>
+              <button
+                className="profile-close"
+                onClick={() => dispatch(closeProfile())}
+              >
+                Close
+              </button>
+            </div>
+          </>
         )}
       </div>
-      <h2 className="profile-section-title">REPORTS</h2>
-
-      <div className="profile-reports-box"></div>
-
-      <div className="profile-footer">
-        <button className="profile-close" onClick={handleClose}>
-          Close
-        </button>
-      </div>
+      {isOpen && (
+        <>
+          <h2 className="profile-section-title">
+            My reports {user ? `(${myReports.length})` : ""}
+          </h2>
+          <div className="profile-reports-box">
+            {!user ? (
+              <p>Log in to view your reports.</p>
+            ) : reports.error ? (
+              <p role="alert">{reports.error} Use Retry on the map.</p>
+            ) : !reports.loaded ? (
+              <p>Loading reports…</p>
+            ) : myReports.length === 0 ? (
+              <p>No reports yet. Double-click the map to add one.</p>
+            ) : (
+              myReports.map((report) => (
+                <article className="profile-report" key={report.Report_ID}>
+                  {report.Image_Link && (
+                    <img
+                      src={report.Image_Link}
+                      alt="Reported road condition"
+                    />
+                  )}
+                  <div>
+                    <strong>{report.Condition_Type}</strong>
+                    <span>
+                      {report.Severity} severity · #{report.Report_ID}
+                    </span>
+                    <p>{report.Description}</p>
+                    <small>
+                      {report.Latitude.toFixed(6)},{" "}
+                      {report.Longitude.toFixed(6)}
+                    </small>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }

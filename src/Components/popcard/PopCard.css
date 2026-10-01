@@ -155,3 +155,4 @@
 .leaflet-container .popcard-popup-container .leaflet-popup-tip-container {
   display: none !important;
 }
+.popcard-description { overflow-wrap: anywhere; }

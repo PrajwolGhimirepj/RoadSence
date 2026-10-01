@@ -52,7 +52,6 @@
   position: absolute;
   z-index: 2;
   pointer-events: none;
-  transition-duration: 0.5s;
 }
 @media (max-width: 631px) {
   .layer-upper2 {

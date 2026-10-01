@@ -5,7 +5,8 @@ import { callLogin, closeAuth, closeProfile } from "../../Redux/slices/ActionsSl
 import { setNotification } from "../../Redux/slices/NotificationSlice";
 import { setUserinfo } from "../../Redux/slices/auth/authSlice";
 import "./Signup.css";
-import { validateCredentials } from "../../../shared/credentials.mjs";
+import { validateUser } from "../../../shared/schema.mjs";
+import { register } from "../../../server/Reports/client/api.mjs";
 import CloseButton from "../../Components/CloseButton/CloseButton";
 
 const Signup = () => {
@@ -16,6 +17,7 @@ const Signup = () => {
   }, [dispatch]);
 
   const [formData, setFormData] = useState({
+    UserName: "",
     email: "",
     password: "",
   });
@@ -41,7 +43,8 @@ const Signup = () => {
 
     if (isSubmitting) return;
     setMessage("");
-    const { email, password, errors: fieldErrors } = validateCredentials(formData);
+    const { value, errors: schemaErrors } = validateUser({ UserName: formData.UserName, Email: formData.email, Password: formData.password }, { registration: true });
+    const fieldErrors = { ...(schemaErrors.UserName ? { UserName: schemaErrors.UserName } : {}), ...(schemaErrors.Email ? { email: schemaErrors.Email } : {}), ...(schemaErrors.Password ? { password: schemaErrors.Password } : {}) };
     setErrors(fieldErrors);
     if (Object.keys(fieldErrors).length) {
       e.currentTarget.elements.namedItem(Object.keys(fieldErrors)[0])?.focus();
@@ -50,34 +53,10 @@ const Signup = () => {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const responseText = await response.text();
-      let data = {};
-
-      if (responseText) {
-        try {
-          data = JSON.parse(responseText);
-        } catch {
-          data = {
-            error: "Invalid server response",
-          };
-        }
-      }
-
-      if (!response.ok) {
-        setErrors(data.errors || {});
-        throw new Error(data.error || "Registration failed");
-      }
+      const data = await register(value);
 
       const token = data?.token;
-      const userInfo = data?.user || { email: data?.email || email };
+      const userInfo = data.user;
 
       if (token && typeof token === "string") {
         localStorage.setItem("token", token);
@@ -91,7 +70,9 @@ const Signup = () => {
       setMessage(data.message || "Registration successful");
       setMessageType("success");
 
+      dispatch(closeAuth());
       setFormData({
+        UserName: "",
         email: "",
         password: "",
       });
@@ -102,6 +83,7 @@ const Signup = () => {
         }),
       );
     } catch (err) {
+      setErrors({ UserName: err.errors?.UserName, email: err.errors?.Email, password: err.errors?.Password });
       const message =
         err instanceof Error ? err.message : "Something went wrong";
       setMessage(message);
@@ -116,7 +98,6 @@ const Signup = () => {
     <>
       <div className="signup-overlay font">
         <div className="display-image-card">
-          <img src="" alt="" />
         </div>
         <div className="signup-panel">
           <CloseButton label="Close signup" onClick={() => dispatch(closeAuth())} />
@@ -124,6 +105,10 @@ const Signup = () => {
             <h1 className="signup-title font">SignUp</h1>
 
             <form onSubmit={handleSubmit} noValidate>
+              <input className="signup-input" name="UserName" aria-label="User name" autoComplete="username"
+                placeholder="User name" value={formData.UserName} maxLength={100} required
+                aria-invalid={Boolean(errors.UserName)} aria-describedby={errors.UserName ? "signup-name-error" : undefined} onChange={handleChange} />
+              {errors.UserName && <p id="signup-name-error" className="signup-field-error" role="alert">{errors.UserName}</p>}
               <input
                 className="signup-input"
                 type="email"

@@ -1,24 +1,17 @@
 const jwt = require("jsonwebtoken");
-require("dotenv").config();
-
-const generateSessionToken = (user) => {
-  const token = jwt.sign(
-    {
-      id: user.id,
-      email: user.email,
-    },
-    process.env.JWT_SECRET,
-    {
-      expiresIn: process.env.JWT_EXPIRES_IN,
-    },
-  );
+function publicUser(user) {
   return {
-    token,
-    user: {
-      id: user.id,
-      email: user.email,
-    },
+    User_ID: user.User_ID,
+    UserName: user.UserName,
+    Email: user.Email,
+    Profile_Image: user.Profile_Image,
   };
-};
-
-module.exports = { generateSessionToken };
+}
+function generateSessionToken(user) {
+  const token = jwt.sign({ User_ID: user.User_ID }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRES_IN || "7d",
+    algorithm: "HS256",
+  });
+  return { token, user: publicUser(user) };
+}
+module.exports = { generateSessionToken, publicUser };

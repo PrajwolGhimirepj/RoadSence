@@ -20,7 +20,7 @@
 
   z-index: 1;
 }
-span {
+.actionsContainer span {
   height: 100%;
 }
 

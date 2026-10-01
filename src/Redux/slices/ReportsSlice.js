@@ -1,0 +1,17 @@
+import { createSlice } from "@reduxjs/toolkit";
+const reportsSlice = createSlice({
+  name: "reports",
+  initialState: { items: [], loaded: false, error: "" },
+  reducers: {
+    reportsLoaded(state, action) { state.items = action.payload; state.loaded = true; state.error = ""; },
+    reportsFailed(state, action) { state.error = action.payload; },
+    reportSaved(state, action) {
+      const index = state.items.findIndex((item) => item.Report_ID === action.payload.Report_ID);
+      if (index < 0) state.items.unshift(action.payload);
+      else state.items[index] = action.payload;
+    },
+    reportDeleted(state, action) { state.items = state.items.filter((item) => item.Report_ID !== action.payload); },
+  },
+});
+export const { reportsLoaded, reportsFailed, reportSaved, reportDeleted } = reportsSlice.actions;
+export default reportsSlice.reducer;

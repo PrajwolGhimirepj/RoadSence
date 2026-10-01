@@ -6,6 +6,7 @@ import { setNotification } from "../../Redux/slices/NotificationSlice";
 import { setUserinfo } from "../../Redux/slices/auth/authSlice";
 import "../Signup/Signup.css";
 import { validateCredentials } from "../../../shared/credentials.mjs";
+import { login } from "../../../server/Reports/client/api.mjs";
 import CloseButton from "../../Components/CloseButton/CloseButton";
 
 const Login = () => {
@@ -47,32 +48,10 @@ const Login = () => {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const responseText = await response.text();
-      let data = {};
-
-      if (responseText) {
-        try {
-          data = JSON.parse(responseText);
-        } catch {
-          data = { error: "Invalid server response" };
-        }
-      }
-
-      if (!response.ok) {
-        setErrors(data.errors || {});
-        throw new Error(data.error || "Login failed");
-      }
+      const data = await login({ Email: email, Password: password });
 
       const token = data?.token;
-      const userInfo = data?.user || { email: data?.email || email };
+      const userInfo = data.user;
 
       if (token) {
         localStorage.setItem("token", token);
@@ -88,6 +67,7 @@ const Login = () => {
       );
       dispatch(closeAuth());
     } catch (err) {
+      setErrors({ UserName: err.errors?.UserName, email: err.errors?.Email, password: err.errors?.Password });
       const errorMessage =
         err instanceof Error ? err.message : "Something went wrong";
       setMessage(errorMessage);
@@ -100,7 +80,6 @@ const Login = () => {
   return (
     <div className="signup-overlay font">
       <div className="display-image-card">
-        <img src="" alt="" />
       </div>
       <div className="signup-panel">
         <CloseButton label="Close login" onClick={() => dispatch(closeAuth())} />

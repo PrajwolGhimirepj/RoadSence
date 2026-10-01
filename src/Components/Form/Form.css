@@ -339,3 +339,8 @@
 .rfi-btn-submit:active {
   transform: scale(0.97);
 }
+.rfi-fields { border: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.rfi-coordinates { display: flex; gap: 12px; }
+.rfi-coordinates label { flex: 1; min-width: 0; font-size: 13px; }
+.rfi-coordinates input { width: 100%; margin-top: 5px; border: 1px solid #ddd; border-radius: 8px; padding: 8px; background: #f5f5f5; }
+.rfi-actions button:disabled { opacity: .6; cursor: wait; }

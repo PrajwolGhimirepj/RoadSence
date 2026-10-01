@@ -12,18 +12,15 @@ const authSlice = createSlice({
   reducers: {
     setAuthPopup: (state, action) => {
       state.authPopup = action.payload;
-      console.log(state.authPopup);
     },
     clearAuthPopup: (state) => {
       state.authPopup = "";
     },
     setRenderAuth: (state) => {
       state.renderAuth = !state.renderAuth;
-      console.log(state.renderAuth);
     },
     setUserinfo: (state, action) => {
       state.userinfo = action.payload;
-      console.log(state.userinfo);
     },
   },
 });

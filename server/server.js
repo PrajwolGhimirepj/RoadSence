@@ -1,30 +1,31 @@
 const express = require("express");
 const cors = require("cors");
-
-const { registerUser } = require("./Authentication/userRegistration");
-const { loginUser } = require("./Authentication/userLogin");
-const { updateName } = require("./Authentication/update");
-const userInfo = require("./Authentication/UserInfo");
-const verifyToken = require("./Authentication/verifyToken");
-
+const { setupDatabase } = require("./Database/setup");
+const routes = require("./Reports/routes");
 const app = express();
-const PORT = process.env.PORT || 5000;
-
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-app.post("/api/register", registerUser);
-app.post("/api/login", loginUser);
-app.post("/api/upload", updateName);
-
-// Protected Route
-app.get("/api/profile", verifyToken, userInfo);
-
+app.use((req, res, next) => {
+  if (req.path === "/api/images" && req.method === "POST") return next();
+  return express.json({ limit: "64kb" })(req, res, next);
+});
+app.use("/api", routes);
+app.use("/api", (req, res) => res.status(404).json({ error: "API route not found" }));
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if ([2601, 2627].includes(error.number)) return res.status(409).json({ error: "Email already registered", errors: { Email: "Email already registered" } });
+  if (error.number === 547) return res.status(400).json({ error: "The user or report data is no longer valid. Please sign in again." });
+  if (error.type === "entity.too.large") return res.status(413).json({ error: "The uploaded image or request is too large." });
+  if (error.type === "entity.parse.failed") return res.status(400).json({ error: "Invalid JSON request" });
+  console.error("API request failed:", error.message);
+  return res.status(503).json({ error: "The service is unavailable. Please try again." });
+});
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+  if (!process.env.JWT_SECRET) throw new Error("Set JWT_SECRET in server/.env before starting the server.");
+  setupDatabase().then(() => {
+    app.listen(process.env.PORT || 5000, () => console.log(`Server running on port ${process.env.PORT || 5000}`));
+  }).catch((error) => {
+    console.error("Server startup failed:", error.message);
+    process.exitCode = 1;
   });
 }
-
 module.exports = app;
