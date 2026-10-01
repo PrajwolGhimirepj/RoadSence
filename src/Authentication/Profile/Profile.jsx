@@ -5,7 +5,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { openProfile, closeProfile } from "../../Redux/slices/ActionsSlice";
 import { setUserinfo } from "../../Redux/slices/auth/authSlice";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
-import CloseButton from "../../Components/CloseButton/CloseButton";
+import StaffTools from "../../Dashboards/StaffTools";
+import ReportStatus from "../../Dashboards/ReportStatus";
 import {
   updateProfile,
   persistImage,
@@ -264,6 +265,7 @@ export default function Profile({ onLogin }) {
                       {report.Severity} severity · #{report.Report_ID}
                     </span>
                     <p>{report.Description}</p>
+                    <ReportStatus report={report} />
                     <small>
                       {report.Latitude.toFixed(6)},{" "}
                       {report.Longitude.toFixed(6)}
@@ -273,6 +275,7 @@ export default function Profile({ onLogin }) {
               ))
             )}
           </div>
+          {user && <StaffTools key={user.User_ID} user={user} />}
         </>
       )}
     </div>

@@ -39,7 +39,7 @@ const scMarkerIcon = new L.Icon({
 });
 const baseLayers = {
   street: {
-    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    url: "https://tile.openstreetmap.de/{z}/{x}/{y}.png",
     attribution:
       '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors',
   },

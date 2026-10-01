@@ -1,0 +1,121 @@
+// Browser contract checks use fixture API responses: no real accounts, reports or emails.
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const os = require("node:os");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+
+(async () => {
+  const { createServer } = await import("vite");
+  const vite = await createServer({ root: path.resolve(__dirname, "../.."), server: { host: "127.0.0.1", port: 0 } });
+  await vite.listen();
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["geolocation"], geolocation: { latitude: 27.7172, longitude: 85.324 } });
+    await context.addInitScript(() => localStorage.setItem("token", "browser-fixture-token"));
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    let user = { User_ID: 1, UserName: "Existing Driver", Email: "driver@example.com", Profile_Image: null, Role: "citizen" };
+    let reports = [
+      { Report_ID: 10, User_ID: 1, Latitude: 27.7172, Longitude: 85.324, Description: "Original report", Severity: "High", Condition_Type: "Pothole", Image_Link: null, Status: "Pending", Revision: 0, Created_At: "2026-09-30T10:00:00Z", Reviewed_At: null },
+      { Report_ID: 11, User_ID: 2, Latitude: 27.7173, Longitude: 85.324, Description: "Nearby report", Severity: "Low", Condition_Type: "Pothole", Image_Link: null, Status: "Pending", Revision: 0, Created_At: null, Reviewed_At: null },
+    ];
+    let accounts = [{ ...user, Role: "admin", Report_Count: 1 }, { User_ID: 2, UserName: "Other Driver", Email: "other@example.com", Role: "citizen", Report_Count: 1 }];
+    let denyQueue = false;
+    let deletions = 0;
+    await page.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.hostname !== "127.0.0.1") return route.abort();
+      if (!url.pathname.startsWith("/api/")) return route.continue();
+      const method = route.request().method();
+      const send = (data, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
+      if (url.pathname === "/api/profile") {
+        if (method === "PUT") user = { ...user, ...route.request().postDataJSON() };
+        return send(user);
+      }
+      if (url.pathname === "/api/reports") return send(reports);
+      if (url.pathname === "/api/reports/pending") {
+        if (denyQueue) return send({ error: "You do not have access to this feature." }, 403);
+        return send(reports.filter((r) => r.Status === "Pending").map((r) => ({ ...r, Reporter_Name: "Fixture driver", Nearby_Count: 1 })));
+      }
+      if (/\/api\/reports\/\d+\/status$/.test(url.pathname)) {
+        assert.equal(method, "PATCH");
+        assert.equal(route.request().headers().authorization, "Bearer browser-fixture-token");
+        const id = Number(url.pathname.split("/")[3]);
+        const body = route.request().postDataJSON();
+        const report = reports.find((r) => r.Report_ID === id);
+        assert.equal(body.Revision, report.Revision);
+        Object.assign(report, { Status: body.Status, Revision: report.Revision + 1, Reviewed_At: "2026-10-01T10:00:00Z" });
+        return send(report);
+      }
+      if (url.pathname === "/api/admin/users") return send(accounts);
+      if (url.pathname === "/api/admin/users/2" && method === "DELETE") {
+        deletions += 1;
+        accounts = accounts.filter((u) => u.User_ID !== 2);
+        reports = reports.filter((r) => r.User_ID !== 2);
+        return route.fulfill({ status: 204 });
+      }
+      return send({ error: "Unexpected fixture route" }, 404);
+    });
+    await page.goto(vite.resolvedUrls.local[0]);
+    await page.getByRole("button", { name: "Logout", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Open profile" }).click();
+    await page.getByText("Original report", { exact: true }).waitFor();
+    assert.equal(await page.locator(".staff-tools").count(), 0);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.getByRole("textbox", { name: "User name", exact: true }).fill("Updated Driver");
+    await page.getByRole("button", { name: "Save profile", exact: true }).click();
+    await page.locator(".profile-name").filter({ hasText: "Updated Driver" }).waitFor();
+    assert.equal(user.UserName, "Updated Driver");
+
+    user.Role = "personnel";
+    await page.reload();
+    await page.getByRole("button", { name: "Logout", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Open profile" }).click();
+    await page.getByText("Review reports", { exact: true }).click();
+    const queue = page.getByRole("region", { name: "Report review queue" });
+    await queue.getByText("Original report", { exact: true }).waitFor();
+    assert.equal(await page.getByText("Manage accounts", { exact: true }).count(), 0);
+    const first = queue.locator("article").filter({ hasText: "Original report" });
+    await first.getByText("1 other report(s) of this condition within 100 m.", { exact: true }).waitFor();
+    await first.getByRole("button", { name: "Verify", exact: true }).click();
+    await page.locator(".profile-report").getByText("Verified by road personnel", { exact: true }).waitFor();
+    await queue.getByRole("heading", { name: "Report review queue (1)", exact: true }).waitFor();
+    await queue.getByRole("button", { name: "Reject", exact: true }).click();
+    await queue.getByText("No reports waiting for review.", { exact: true }).waitFor();
+    denyQueue = true;
+    await queue.getByRole("button", { name: "Refresh", exact: true }).click();
+    await queue.getByRole("alert").filter({ hasText: "You do not have access" }).waitFor();
+    assert.equal(await queue.getByText("No reports waiting for review.", { exact: true }).count(), 0);
+    denyQueue = false;
+
+    user.Role = "admin";
+    await page.reload();
+    await page.getByRole("button", { name: "Logout", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Open profile" }).click();
+    await page.getByText("Manage accounts", { exact: true }).click();
+    const panel = page.getByRole("region", { name: "Account management" });
+    await panel.getByText("Other Driver", { exact: true }).waitFor();
+    assert.equal(await panel.getByRole("button", { name: "Delete account", exact: true }).count(), 1);
+    await panel.getByRole("button", { name: "Delete account", exact: true }).click();
+    assert.equal(deletions, 0);
+    await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+    assert.equal(deletions, 0);
+    await panel.getByRole("button", { name: "Delete account", exact: true }).click();
+    await panel.getByRole("button", { name: "Confirm deletion", exact: true }).click();
+    await panel.getByRole("heading", { name: "Accounts (1)", exact: true }).waitFor();
+    assert.equal(deletions, 1);
+    assert.equal(await page.locator(".custom-popcard-icon").count(), 1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const box = await page.locator(".profile-card").boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= 390, "Staff tools should fit the mobile profile");
+    await page.screenshot({ path: path.join(os.tmpdir(), "roadsence-staff-mobile.png") });
+    assert.deepEqual(errors, []);
+    console.log("Browser checks passed: existing profile editing, role visibility, verify/reject, API errors, deletion confirmation, Redux map sync and mobile fit.");
+  } finally {
+    if (browser) await browser.close();
+    await vite.close();
+  }
+})().catch((error) => { console.error(error); process.exitCode = 1; });

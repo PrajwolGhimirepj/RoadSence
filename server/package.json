@@ -7,7 +7,11 @@
     "test": "node --test Authentication/*.test.js Reports/*.test.js",
     "start": "node server.js",
     "db:setup": "node Database/setup.js",
-    "test:integration": "node --test Reports/integration.js"
+    "db:seed-test": "node Database/seed-test-accounts.js",
+    "user:role": "node Database/set-role.js",
+    "test:integration": "node --test Reports/integration.js",
+    "test:staff": "node --test Reports/staff.integration.js",
+    "test:accounts": "node --test Authentication/accounts.integration.js"
   },
   "keywords": [],
   "author": "",
@@ -21,6 +25,7 @@
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
     "mssql": "^12.7.0",
-    "mysql2": "^3.23.0"
+    "mysql2": "^3.23.0",
+    "nodemailer": "^10.0.13"
   }
 }

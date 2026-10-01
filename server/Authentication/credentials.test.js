@@ -37,7 +37,9 @@ test("User schema requires a name and exposes only safe profile fields in sessio
   assert.equal(value.Email, "a@example.com");
   process.env.JWT_SECRET = "unit-test-secret-not-for-production";
   const session = generateSessionToken({ User_ID: 7, ...value });
-  assert.deepEqual(Object.keys(session.user).sort(), ["Email", "Profile_Image", "UserName", "User_ID"]);
+  assert.deepEqual(Object.keys(session.user).sort(), ["Email", "Permission_Level", "Profile_Image", "Role", "UserName", "User_ID"]);
+  assert.equal(session.user.Permission_Level, 0);
+  assert.equal(session.user.Role, "citizen");
   assert.equal(jwt.verify(session.token, process.env.JWT_SECRET).User_ID, 7);
 });
 

@@ -19,7 +19,7 @@ async function listReports(req, res) {
   const mine = Boolean(req.user);
   if (mine) request.input("User_ID", sql.Int, req.user.User_ID);
   const result =
-    await request.query(`SELECT Report_ID, User_ID, Latitude, Longitude, Description, Severity, Condition_Type, Image_Link
+    await request.query(`SELECT Report_ID, User_ID, Latitude, Longitude, Description, Severity, Condition_Type, Image_Link, Status, Created_At, Reviewed_At, Revision
     FROM dbo.Reports ${mine ? "WHERE User_ID = @User_ID" : ""} ORDER BY Report_ID DESC`);
   return res.json(result.recordset);
 }
@@ -41,12 +41,13 @@ async function saveReport(req, res) {
     .input("Condition_Type", sql.NVarChar(50), value.Condition_Type)
     .input("Image_Link", sql.NVarChar(2048), value.Image_Link);
   const output =
-    "INSERTED.Report_ID, INSERTED.User_ID, INSERTED.Latitude, INSERTED.Longitude, INSERTED.Description, INSERTED.Severity, INSERTED.Condition_Type, INSERTED.Image_Link";
+    "INSERTED.Report_ID, INSERTED.User_ID, INSERTED.Latitude, INSERTED.Longitude, INSERTED.Description, INSERTED.Severity, INSERTED.Condition_Type, INSERTED.Image_Link, INSERTED.Status, INSERTED.Created_At, INSERTED.Reviewed_At, INSERTED.Revision";
   if (id) request.input("Report_ID", sql.Int, id);
   const result = await request.query(
     id
       ? `UPDATE dbo.Reports SET Latitude = @Latitude, Longitude = @Longitude, Description = @Description,
-       Severity = @Severity, Condition_Type = @Condition_Type, Image_Link = @Image_Link
+       Severity = @Severity, Condition_Type = @Condition_Type, Image_Link = @Image_Link,
+       Status = 'Pending', Reviewed_At = NULL, Reviewed_By = NULL, Revision = Revision + 1
        OUTPUT ${output} WHERE Report_ID = @Report_ID AND User_ID = @User_ID`
       : `INSERT INTO dbo.Reports (User_ID, Latitude, Longitude, Description, Severity, Condition_Type, Image_Link)
        OUTPUT ${output} VALUES (@User_ID, @Latitude, @Longitude, @Description, @Severity, @Condition_Type, @Image_Link)`,
@@ -74,4 +75,4 @@ async function deleteReport(req, res) {
       .json({ error: "Report not found or you do not own it." });
   return res.status(204).end();
 }
-module.exports = { listReports, saveReport, deleteReport };
+module.exports = { listReports, saveReport, deleteReport, reportID };

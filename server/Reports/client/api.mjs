@@ -37,6 +37,11 @@ export const updateReport = (id, body, token) =>
   request(`/reports/${id}`, { method: "PUT", body, token });
 export const deleteReport = (id, token) =>
   request(`/reports/${id}`, { method: "DELETE", token });
+export const getPendingReports = (token, signal) => request("/reports/pending", { token, signal });
+export const reviewReport = (id, body, token) =>
+  request(`/reports/${id}/status`, { method: "PATCH", body, token });
+export const getUsers = (token, signal) => request("/admin/users", { token, signal });
+export const deleteUser = (id, token) => request(`/admin/users/${id}`, { method: "DELETE", token });
 export async function persistImage(image, token, purpose = "report") {
   if (!image?.startsWith("data:")) return image || null;
   const data = await request("/images", {

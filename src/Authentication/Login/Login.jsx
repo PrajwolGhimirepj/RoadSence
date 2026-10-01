@@ -23,6 +23,7 @@ const Login = () => {
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [accountType, setAccountType] = useState("citizen");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -48,7 +49,7 @@ const Login = () => {
     setIsSubmitting(true);
 
     try {
-      const data = await login({ Email: email, Password: password });
+      const data = await login({ Email: email, Password: password, AccountType: accountType });
 
       const token = data?.token;
       const userInfo = data.user;
@@ -117,6 +118,24 @@ const Login = () => {
               required
             />
             {errors.password && <p id="login-password-error" className="signup-field-error" role="alert">{errors.password}</p>}
+
+            <fieldset className="login-account-types" disabled={isSubmitting}>
+              <legend>Account type</legend>
+              {[ ["admin", "Login as admin"], ["personnel", "Login as personnel"] ].map(([type, label]) => (
+                <label key={type}>
+                  <input
+                    type="checkbox"
+                    checked={accountType === type}
+                    onChange={(event) => {
+                      setAccountType(event.target.checked ? type : "citizen");
+                      setMessage("");
+                    }}
+                  />
+                  {label}
+                </label>
+              ))}
+              <p>Leave both unchecked to log in as a regular user.</p>
+            </fieldset>
 
             <p className="signup-login-text">
               Need an account?{" "}

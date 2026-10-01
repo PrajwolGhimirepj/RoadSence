@@ -114,6 +114,41 @@
   color: #111111;
 }
 
+.login-account-types {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+  color: #333333;
+  font-size: 14px;
+}
+
+.login-account-types legend {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.login-account-types label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.login-account-types input {
+  width: 18px;
+  height: 18px;
+  accent-color: #b0271e;
+}
+
+.login-account-types p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #555555;
+}
+
 .signup-login-link {
   padding: 0;
   border: 0;

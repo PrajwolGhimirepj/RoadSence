@@ -17,12 +17,14 @@ Double-click the map to create a report. Sign up with a user name, email and pas
 
 | Table | Columns |
 | --- | --- |
-| `dbo.[User]` | `User_ID` (identity PK), `UserName`, `Email` (unique), `Password` (bcrypt hash), `Profile_Image` (nullable) |
-| `dbo.Reports` | `Report_ID` (identity PK), `User_ID` (FK to User), `Latitude`, `Longitude`, `Description`, `Severity`, `Condition_Type`, `Image_Link` (nullable) |
+| `dbo.Users` | `User_ID` (identity PK), `UserName`, `Email` (unique), `Password` (bcrypt hash), `Profile_Image` (nullable), `Role`, computed `Permission_Level` (0 user, 1 personnel, 2 admin) |
+| `dbo.Admin` | `User_ID` (PK/FK to Users), `Permission_Level` (constrained to 2) |
+| `dbo.Personnel` | `User_ID` (PK/FK to Users), `Permission_Level` (constrained to 1) |
+| `dbo.Reports` | `Report_ID` (identity PK), `User_ID` (FK to Users), `Latitude`, `Longitude`, `Description`, `Severity`, `Condition_Type`, `Image_Link` (nullable), review status and timestamps |
 
 Coordinates are `DECIMAL(9,6)` with range constraints. Description is limited to 2,000 characters; user names to 100; image links to 2,048. Severity is Low, Moderate or High. Condition types are Pothole, Road Block, Flooding, Land Slide, Construction and Other.
 
-When the User table is first created, setup copies existing `dbo.users` IDs, normalized emails and password hashes. Legacy emails become initial user names, which users can edit. Setup leaves the old table intact and can be run repeatedly without resetting profiles or reports. Existing sessions using the old ID format need a new login.
+When the Users table is first created, setup copies existing `dbo.[User]` IDs, names, normalized emails and password hashes. Setup leaves the old table intact and can be run repeatedly without resetting profiles or reports. Existing sessions using the old ID format need a new login. Staff migrations add roles, permission levels and separate staff membership tables. Email, password hash and profile stay in Users; Admin and Personnel link to that shared identity, avoiding duplicate credentials and preserving report ownership.
 
 SQL is the source of truth. The old automatic `users.json` fallback has been removed so user IDs cannot diverge from report foreign keys. The existing JSON file and browser `roadConditions` data are left untouched; they are not automatically imported because browser reports have no verified owner. Those reports can be resubmitted after login.
 
@@ -56,7 +58,7 @@ Request and response field names match the schema exactly. Password is accepted 
 | Method | Route | Behavior |
 | --- | --- | --- |
 | POST | `/api/register` | `UserName`, `Email`, `Password`, optional `Profile_Image`; returns token and user |
-| POST | `/api/login` | `Email`, `Password`; returns token and user |
+| POST | `/api/login` | `Email`, `Password`, `AccountType` (`citizen` default, `personnel`, or `admin`); returns token and user including `Role` and `Permission_Level`; mismatched account types are rejected |
 | GET / PUT | `/api/profile` | Read/update the signed-in user's `UserName`, `Email`, `Profile_Image` |
 | GET | `/api/reports` | Public report list |
 | GET | `/api/reports/mine` | Signed-in user's reports |
@@ -73,6 +75,8 @@ npm run lint
 npm run build
 npm test --prefix server
 npm run test:integration --prefix server
+npm run test:staff --prefix server
+npm run test:accounts --prefix server
 ```
 
 The integration check uses the configured SQL database and Cloudinary account, creates uniquely named test users, reports and an image, verifies persistence and ownership through HTTP, and removes its test records and Cloudinary asset afterward. Unit tests mock Cloudinary and do not require its credentials.
@@ -80,3 +84,19 @@ The integration check uses the configured SQL database and Cloudinary account, c
 For the optional browser check, run `node server/Reports/browser-check.js` with Playwright installed (or `PLAYWRIGHT_MODULE` pointing to its module). It starts isolated API/Vite servers, checks signup, report validation/CRUD, profile editing, reload persistence and mobile profile layout, then removes its test data.
 
 For production, serve the Vite build and proxy `/api` to Express. Keep database credentials and JWT secrets exclusively on the server.
+
+## Staff review and administration
+
+See [the selective Dikshya integration](docs/dikshya-integration.md) for staff roles, report review, nearby report detection, account management, optional emails and setup commands.
+
+For the requested local testing accounts, run `npm run db:seed-test --prefix server`. It runs the migrations and creates missing accounts with bcrypt passwords. Rerunning preserves existing passwords and profiles, and a conflicting role rolls back the seed. This command is disabled when `NODE_ENV=production`; normal startup does not recreate test accounts.
+
+| Login email | Testing password | Checkbox | Permission |
+| --- | --- | --- | --- |
+| `admin@gmail.com` | `admin@gmail.com4545` | Login as admin | 2 |
+| `personal1@gmail.com` | `personal4545` | Login as personnel | 1 |
+| `personal2@gmail.com` | `personal4545` | Login as personnel | 1 |
+
+Only one checkbox can be selected. Leave both unchecked for a regular user (permission 0). After login, open your profile: personnel can verify/reject reports under **Review reports**; admins also have **Manage accounts**. The server checks the current database role, permission and staff membership on protected requests. Signup and profile updates cannot assign privileges. Use `npm run user:role --prefix server -- <email> <citizen|personnel|admin>` to change roles and membership atomically.
+
+The optional `node server/Authentication/accounts.browser-check.js` checks these seeded accounts through the real API, including checkbox selection, mobile layout, login failures, dashboard visibility and reload persistence. It uses the same `PLAYWRIGHT_MODULE` setting as the other browser checks.

@@ -2,6 +2,7 @@ import { Marker, Popup } from "react-leaflet";
 import L from "leaflet";
 import "./PopCard.css";
 import cone from "../Map/ConditionsIcons/cone.png";
+import ReportStatus from "../../Dashboards/ReportStatus";
 const icon = L.divIcon({
   className: "custom-popcard-icon",
   html: `<div class="popcard-marker-icon"><img src="${cone}" alt="marker" /></div>`,
@@ -11,10 +12,6 @@ const icon = L.divIcon({
 });
 export default function PopCard({
   condition,
-  canEdit,
-  deleting,
-  onEdit,
-  onDelete,
 }) {
   return (
     <Marker
@@ -40,6 +37,7 @@ export default function PopCard({
                 {condition.Severity} severity · Report #{condition.Report_ID}
               </p>
               <p className="popcard-description">{condition.Description}</p>
+              <ReportStatus report={condition} />
               <p>
                 {condition.Latitude.toFixed(6)},{" "}
                 {condition.Longitude.toFixed(6)}

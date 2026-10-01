@@ -11,7 +11,8 @@ const reportsSlice = createSlice({
       else state.items[index] = action.payload;
     },
     reportDeleted(state, action) { state.items = state.items.filter((item) => item.Report_ID !== action.payload); },
+    reportsByUserDeleted(state, action) { state.items = state.items.filter((item) => item.User_ID !== action.payload); },
   },
 });
-export const { reportsLoaded, reportsFailed, reportSaved, reportDeleted } = reportsSlice.actions;
+export const { reportsLoaded, reportsFailed, reportSaved, reportDeleted, reportsByUserDeleted } = reportsSlice.actions;
 export default reportsSlice.reducer;

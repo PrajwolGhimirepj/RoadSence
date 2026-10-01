@@ -5,6 +5,8 @@ function publicUser(user) {
     UserName: user.UserName,
     Email: user.Email,
     Profile_Image: user.Profile_Image,
+    Role: user.Role || "citizen",
+    Permission_Level: user.Permission_Level ?? 0,
   };
 }
 function generateSessionToken(user) {

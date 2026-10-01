@@ -1,0 +1,19 @@
+import "./Dashboards.css";
+
+const labels = {
+  Pending: "Waiting for review",
+  Verified: "Verified by road personnel",
+  Rejected: "Rejected by road personnel",
+};
+export default function ReportStatus({ report }) {
+  if (!labels[report.Status]) return null;
+  return (
+    <div className="report-review-meta">
+      <span className={`report-review-status report-review-${report.Status.toLowerCase()}`}>
+        {labels[report.Status]}
+      </span>
+      {report.Created_At && <small>Submitted {new Date(report.Created_At).toLocaleString()}</small>}
+      {report.Reviewed_At && <small>Reviewed {new Date(report.Reviewed_At).toLocaleString()}</small>}
+    </div>
+  );
+}

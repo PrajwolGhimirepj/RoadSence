@@ -16,7 +16,7 @@ async function registerUser(req, res) {
     .input("Password", sql.VarChar(255), password)
     .input("Profile_Image", sql.NVarChar(2048), value.Profile_Image)
     .query(`INSERT INTO dbo.Users (UserName, Email, Password, Profile_Image)
-      OUTPUT INSERTED.User_ID, INSERTED.UserName, INSERTED.Email, INSERTED.Profile_Image
+      OUTPUT INSERTED.User_ID, INSERTED.UserName, INSERTED.Email, INSERTED.Profile_Image, INSERTED.Role, INSERTED.Permission_Level
       VALUES (@UserName, @Email, @Password, @Profile_Image)`);
   return res.status(201).json(generateSessionToken(result.recordset[0]));
 }

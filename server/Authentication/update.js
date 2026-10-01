@@ -13,7 +13,7 @@ async function updateProfile(req, res) {
     .input("Email", sql.VarChar(254), value.Email)
     .input("Profile_Image", sql.NVarChar(2048), value.Profile_Image)
     .query(`UPDATE dbo.Users SET UserName = @UserName, Email = @Email, Profile_Image = @Profile_Image
-      OUTPUT INSERTED.User_ID, INSERTED.UserName, INSERTED.Email, INSERTED.Profile_Image
+      OUTPUT INSERTED.User_ID, INSERTED.UserName, INSERTED.Email, INSERTED.Profile_Image, INSERTED.Role, INSERTED.Permission_Level
       WHERE User_ID = @User_ID`);
   if (!result.recordset[0])
     return res.status(404).json({ error: "User not found" });

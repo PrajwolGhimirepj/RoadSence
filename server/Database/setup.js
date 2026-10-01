@@ -6,11 +6,13 @@ async function setupDatabase() {
   await pool
     .request()
     .batch(await fs.readFile(path.join(__dirname, "schema.sql"), "utf8"));
+  await pool.request().batch(await fs.readFile(path.join(__dirname, "staff.sql"), "utf8"));
+  await pool.request().batch(await fs.readFile(path.join(__dirname, "accounts.sql"), "utf8"));
 }
 if (require.main === module) {
   setupDatabase()
     .then(async () => {
-      console.log("User and Reports tables are ready.");
+      console.log("Users, Reports, Admin and Personnel tables are ready.");
       await (await getPool()).close();
     })
     .catch((error) => {

@@ -6,7 +6,7 @@ async function userInfo(req, res) {
     .request()
     .input("User_ID", sql.Int, req.user.User_ID)
     .query(
-      "SELECT User_ID, UserName, Email, Profile_Image FROM dbo.Users WHERE User_ID = @User_ID",
+      "SELECT User_ID, UserName, Email, Profile_Image, Role, Permission_Level FROM dbo.Users WHERE User_ID = @User_ID",
     );
   if (!result.recordset[0])
     return res.status(404).json({ error: "User not found" });
