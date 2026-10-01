@@ -211,3 +211,7 @@
     }
   }
 }
+.profile-reports-box {
+  min-height: 0;
+  overflow-y: auto;
+}

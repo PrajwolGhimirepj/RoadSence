@@ -27,7 +27,7 @@ async function loginUser(req, res) {
       .request()
       .input("email", sql.VarChar(255), email)
       .query(
-        "SELECT TOP 1 id, email, password FROM users WHERE email = @email",
+        "SELECT TOP 1 id, email, password,role FROM users WHERE email = @email",
       );
 
     const user = result.recordset[0];

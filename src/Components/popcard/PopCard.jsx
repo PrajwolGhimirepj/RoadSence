@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from "react"; // ← added useEffect
+import React, { useRef, useEffect } from "react";
 import { Marker, Popup } from "react-leaflet";
 import L from "leaflet";
 import "./PopCard.css";
@@ -6,11 +6,13 @@ import "./PopCard.css";
 import roadImg from "./Road.jpg";
 import cone from "../Map/ConditionsIcons/cone.png";
 
+// Edit and Delete still use localStorage, so they are hidden until moved to the API
+const SHOW_ACTIONS = false;
+
 const PopCard = ({
   image = roadImg,
   imageAlt = "Pothole on road",
   date = "Jun 2, Monday",
-  time = "6:07 AM",
   badgeImg = cone,
   condition,
   onEdit,
@@ -18,7 +20,6 @@ const PopCard = ({
 }) => {
   const markerRef = useRef(null);
 
-  // ← useEffect BEFORE any early return
   useEffect(() => {
     if (document.querySelector("[data-popcard]")) return;
     const style = document.createElement("style");
@@ -57,9 +58,11 @@ const PopCard = ({
     Array.isArray(condition.images) && condition.images.length
       ? condition.images[0]
       : image;
-  const summary = Array.isArray(condition.conditions)
-    ? condition.conditions.join(", ")
-    : condition.condition;
+
+  const statusText =
+    condition.status === "Verified"
+      ? "Official: verified by road personnel"
+      : `Status: ${condition.status || "Pending"}`;
 
   return (
     <Marker
@@ -82,32 +85,35 @@ const PopCard = ({
             </div>
             <div className="popcard-info">
               <p className="popcard-date">{condition.name || date}</p>
-              <p className="popcard-time">
-                {" "}
-                {(condition.submittedDate || condition.submittedTime) && (
-                  <p className="popcard-meta">
-                    {condition.submittedDate || ""}
-                    {condition.submittedDate && condition.submittedTime
-                      ? " • "
-                      : ""}
-                    {condition.submittedTime || ""}
-                  </p>
-                )}
-              </p>
+
+              {(condition.submittedDate || condition.submittedTime) && (
+                <p className="popcard-meta">
+                  {condition.submittedDate || ""}
+                  {condition.submittedDate && condition.submittedTime
+                    ? " • "
+                    : ""}
+                  {condition.submittedTime || ""}
+                </p>
+              )}
 
               {condition.description ? (
                 <p className="popcard-description">{condition.description}</p>
               ) : null}
+
+              <p className="popcard-meta">{statusText}</p>
             </div>
           </div>
-          <div className="popcard-actions">
-            <button type="button" onClick={() => onEdit?.(condition.id)}>
-              Edit
-            </button>
-            <button type="button" onClick={() => onDelete?.(condition.id)}>
-              Delete
-            </button>
-          </div>
+
+          {SHOW_ACTIONS && (
+            <div className="popcard-actions">
+              <button type="button" onClick={() => onEdit?.(condition.id)}>
+                Edit
+              </button>
+              <button type="button" onClick={() => onDelete?.(condition.id)}>
+                Delete
+              </button>
+            </div>
+          )}
         </div>
       </Popup>
     </Marker>

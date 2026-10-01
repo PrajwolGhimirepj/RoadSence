@@ -14,7 +14,7 @@ import "./Map.css";
 import { useSelector, useDispatch } from "react-redux";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
 import PoppCard from "../popcard/PopCard";
-
+   
 // import mapIconImg from "./ConditionsIcons/gps.png";
 import mapIconImg from "./ConditionsIcons/output.gif";
 // import mapIconImg from "./ConditionsIcons/PurpleOne.png";
@@ -26,7 +26,19 @@ const scMarkerIcon = new L.Icon({
   iconAnchor: [50, 50],
   popupAnchor: [0, -20],
 });
-
+const toMarker = (r) => ({
+  id: r.id,
+  latitude: Number(r.latitude),
+  longitude: Number(r.longitude),
+  conditions: String(r.conditions).split(", "),
+  severity: r.severity,
+  description: r.description,
+  status: r.status,
+  name: r.conditions,
+  submittedDate: new Date(r.created_at).toLocaleDateString(),
+  submittedTime: new Date(r.created_at).toLocaleTimeString(),
+  images: [],
+});
 // Recenter when location updates
 const RecenterMap = ({ location }) => {
   const map = useMap();
@@ -58,7 +70,8 @@ const LocationMarker = ({ setUserLocation, onMapDoubleClick, onMouseMove }) => {
 const Map = ({ handleCartClose }) => {
   const recenter = useSelector((state) => state.Actions.recenter);
   const dispatch = useDispatch();
-
+const user = useSelector((state) => state.auth.userinfo);
+   const reportsVersion = useSelector((state) => state.Actions.reportsVersion);
   const [savedMapInfo, setSavedMapInfo] = useState(null);
   const [error, setError] = useState(null);
 
@@ -155,21 +168,23 @@ const Map = ({ handleCartClose }) => {
   }, []);
 
   // Load persisted condition markers
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem("roadConditions");
-      if (raw) setConditions(JSON.parse(raw));
-    } catch (e) {
-      console.error("Failed to load road conditions:", e);
-      dispatch(
-        setNotification({
-          message: "Failed to load road conditions",
-          type: "error",
-        }),
-      );
-    }
-  }, []);
+useEffect(() => {
+  const token = localStorage.getItem("token");
+  const url = token ? "/api/reports" : "/api/reports/public";
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
+  fetch(url, { headers })
+    .then((res) => {
+      if (!res.ok) throw new Error("Failed to load reports");
+      return res.json();
+    })
+    .then((rows) => setConditions(rows.map(toMarker)))
+    .catch(() =>
+      dispatch(
+        setNotification({ message: "Failed to load road conditions", type: "error" }),
+      ),
+    );
+}, [user,reportsVersion,dispatch]);
   const handleMapClick = (latlng) => {
     setTempLocation(latlng);
     setShowConditionForm(true);
@@ -179,7 +194,7 @@ const Map = ({ handleCartClose }) => {
     setCursorPos(point);
   };
 
-  const handleSaveCondition = (data) => {
+  const handleSaveCondition = async (data) => {
     const newData = {
       ...data,
       name:
@@ -225,33 +240,31 @@ const Map = ({ handleCartClose }) => {
         );
       }
       setEditingCondition(null);
-    } else {
-      const entry = {
-        id: Date.now(),
-        ...newData,
-        createdAt: new Date().toISOString(),
-      };
-      const next = [...conditions, entry];
-      setConditions(next);
-      try {
-        localStorage.setItem("roadConditions", JSON.stringify(next));
-        dispatch(
-          setNotification({
-            message: "Condition reported successfully",
-            type: "success",
-          }),
-        );
-      } catch (e) {
-        console.error("Failed to persist road conditions:", e);
-        dispatch(
-          setNotification({
-            message: "Unable to save condition",
-            type: "error",
-          }),
-        );
-      }
-    }
-
+   } else {
+  const token = localStorage.getItem("token");
+  try {
+    const res = await fetch("/api/reports", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        latitude: newData.latitude,
+        longitude: newData.longitude,
+        conditions: newData.condition,
+        severity: newData.severity,
+        description: newData.description,
+      }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || body.message || "Failed to save report");
+    setConditions((prev) => [...prev, toMarker(body)]);
+    dispatch(setNotification({ message: "Condition reported successfully", type: "success" }));
+  } catch (e) {
+    dispatch(setNotification({ message: e.message, type: "error" }));
+  }
+}
     setShowConditionForm(false);
     setTempLocation(null);
   };

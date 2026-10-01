@@ -45,12 +45,13 @@ async function registerUser(req, res) {
       .input("email", sql.VarChar(255), email)
       .input("password", sql.VarChar(255), hashedPassword)
       .query(
-        "INSERT INTO users (email, password) OUTPUT INSERTED.id, INSERTED.email VALUES (@email, @password)",
+        "INSERT INTO users (email, password) OUTPUT INSERTED.id, INSERTED.email,INSERTED.role VALUES (@email, @password)",
       );
 
     const user = result.recordset[0];
 
     const sessionData = generateSessionToken(user);
+    
     return res.status(201).json(sessionData);
   } catch (err) {
     console.warn("SQL registration failed, using fallback store:", err.message);

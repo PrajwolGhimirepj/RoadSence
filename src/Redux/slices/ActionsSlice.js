@@ -3,6 +3,7 @@ import { createSlice } from "@reduxjs/toolkit";
 const initialState = {
   recenter: false,
   authMode: null,
+  reportsVersion: 0,
 };
 
 const actionSlice = createSlice({
@@ -21,9 +22,17 @@ const actionSlice = createSlice({
     closeAuth: (state) => {
       state.authMode = null;
     },
+    refreshReports: (state) => {
+      state.reportsVersion += 1;
+    },
   },
 });
 
-export const { callRecenter, callSignup, callLogin, closeAuth } =
-  actionSlice.actions;
+export const {
+  callRecenter,
+  callSignup,
+  callLogin,
+  closeAuth,
+  refreshReports,
+} = actionSlice.actions;
 export default actionSlice.reducer;

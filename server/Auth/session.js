@@ -6,6 +6,7 @@ const generateSessionToken = (user) => {
     {
       id: user.id,
       email: user.email,
+      role:user.role
     },
     process.env.JWT_SECRET,
     {
@@ -17,6 +18,7 @@ const generateSessionToken = (user) => {
     user: {
       id: user.id,
       email: user.email,
+      role:user.role
     },
   };
 };

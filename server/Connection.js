@@ -1,5 +1,7 @@
+require("dotenv").config({ path: __dirname + "/.env" });
+
+
 const sql = require("mssql");
-require("dotenv").config();
 
 const config = {
   user: process.env.DB_USER,

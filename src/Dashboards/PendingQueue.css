@@ -1,0 +1,123 @@
+.pq-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.pq-refresh {
+  border: none;
+  background: #fff;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 10px 12px;
+}
+
+.pq-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
+}
+
+.pq-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.pq-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.pq-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: #fff;
+}
+
+/* Severity colors: change them here only */
+.sev-low {
+  background: #2f80ed;
+}
+.sev-moderate {
+  background: #f2c200;
+  color: #1a1a1a;
+}
+.sev-high {
+  background: #e53935;
+}
+
+.pq-desc {
+  margin: 8px 0 4px;
+  font-size: 13px;
+  color: #333;
+}
+
+.pq-meta {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: #777;
+}
+
+.pq-dup {
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b26a00;
+}
+
+.pq-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pq-btn {
+  flex: 1;
+  border-radius: 8px;
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pq-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pq-verify {
+  border: none;
+  background: #2e9e5b;
+  color: #fff;
+}
+
+.pq-reject {
+  border: 1px solid #e53935;
+  background: #fff;
+  color: #e53935;
+}
+
+.pq-empty {
+  text-align: center;
+  font-size: 13px;
+  color: #666;
+  padding: 24px 0;
+}

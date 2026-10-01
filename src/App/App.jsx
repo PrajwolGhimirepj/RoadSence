@@ -10,12 +10,14 @@ import Login from "../Authentication/Login/Login";
 import Actions from "../Actions/Actions";
 import Profile from "../Authentication/Profile/Profile";
 import Notifications from "../Notifications/Notifications";
+
 import { setUserinfo } from "../Redux/slices/auth/authSlice";
 import { callLogin } from "../Redux/slices/ActionsSlice";
 
 const App = () => {
   const dispatch = useDispatch();
   const authMode = useSelector((state) => state.Actions.authMode);
+  const user = useSelector((state) => state.auth.userinfo);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -72,6 +74,8 @@ const App = () => {
             {authMode === "login" ? <Login /> : <Signup />}
           </div>
         ) : null}
+
+       
 
         {/* Main MapComponent */}
         <div className="app-container">
