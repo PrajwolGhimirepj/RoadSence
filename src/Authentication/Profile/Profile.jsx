@@ -1,3 +1,5 @@
+
+
 import "./Profile.css";
 import avatarImg from "./Assets/Default.jpg";
 import { useRef } from "react";
@@ -7,11 +9,7 @@ import PendingQueue from "../../Dashboards/PendingQueue";
 import AdminPanel from "../../Dashboards/AdminPanel";
 import MyReports from "../../Dashboards/MyReports";
 
-export default function Profile({
-  name = "DefaultName",
-  email = "defaultemail@gmail.com",
-  onLogin,
-}) {
+export default function Profile({ onLogin }) {
   const user = useSelector((state) => state.auth.userinfo);
   const dispatch = useDispatch();
   const proRef = useRef(null);
@@ -33,11 +31,17 @@ export default function Profile({
     dispatch(setUserinfo(null));
   };
 
+  // Guests see "Guest"; logged in users see their name (or the part of
+  // their email before the @) and their email.
+  const displayName = user
+    ? user.name || user.username || user.email?.split("@")[0] || "Account"
+    : "Guest";
+
   const isPersonnel = user?.role === "personnel";
   const isAdmin = user?.role === "admin";
   const isCitizen = user?.role === "citizen";
 
-  let sectionTitle = "REPORTS";
+  let sectionTitle = "VERIFIED REPORTS";
   if (isPersonnel) sectionTitle = "PENDING REPORTS";
   if (isAdmin) sectionTitle = "ACCOUNTS";
   if (isCitizen) sectionTitle = "MY REPORTS";
@@ -54,10 +58,10 @@ export default function Profile({
           />
 
           <div className="profile-user-text">
-            <span className="profile-name">
-              {user?.name || user?.username || name}
-            </span>
-            <span className="profile-email">{user?.email || email}</span>
+            <span className="profile-name">{displayName}</span>
+            {user?.email && (
+              <span className="profile-email">{user.email}</span>
+            )}
           </div>
         </div>
 
@@ -79,6 +83,12 @@ export default function Profile({
         {isPersonnel && <PendingQueue />}
         {isAdmin && <AdminPanel />}
         {isCitizen && <MyReports />}
+        {!user && (
+          <p className="profile-guest-note">
+            You are browsing as a guest and can see verified road reports.
+            Log in to report a problem and see community reports.
+          </p>
+        )}
       </div>
 
       <div className="profile-footer">

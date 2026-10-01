@@ -1,15 +1,17 @@
+
+
 import "./Actions.css";
 
 import Recenter from "./images/cursor.png";
-import user from "./images/user.png";
 
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { callRecenter } from "../Redux/slices/ActionsSlice";
 import { callSignup } from "../Redux/slices/ActionsSlice";
 import { setNotification } from "../Redux/slices/NotificationSlice";
 
 const Controls = () => {
   const Dispatch = useDispatch();
+  const user = useSelector((state) => state.auth.userinfo);
 
   const handelRecenter = () => {
     Dispatch(callRecenter());
@@ -20,20 +22,11 @@ const Controls = () => {
     <>
       <div className="actionsContainer font ">
         <div className="rightAction">
-          {/* <img className="reCenter" title="View Profile" src={user} alt="" /> */}
-          <button className="close" onClick={() => Dispatch(callSignup())}>
-            Signup
-          </button>
-          <button
-            className="close"
-            onClick={() =>
-              Dispatch(
-                setNotification("This is a simple Push Notification Test."),
-              )
-            }
-          >
-            test
-          </button>
+          {!user && (
+            <button className="close" onClick={() => Dispatch(callSignup())}>
+              Signup
+            </button>
+          )}
           <img
             onClick={() => handelRecenter()}
             title="Recenter"

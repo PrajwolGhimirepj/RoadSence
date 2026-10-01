@@ -140,3 +140,99 @@
   line-height: 1.5;
   color: #222222;
 }
+/* ---------- Close (X) button ---------- */
+.signup-card {
+  position: relative;
+}
+
+.signup-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #555555;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.signup-close:hover {
+  background: #f2f2f2;
+  color: #111111;
+}
+
+/* ---------- Password field with show/hide ---------- */
+.pw-field {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.pw-field .signup-input {
+  margin-bottom: 0;
+  padding-right: 48px;
+}
+
+.pw-toggle {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  height: 48px; /* matches the input height */
+  width: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: #777777;
+  cursor: pointer;
+}
+
+.pw-toggle:hover {
+  color: #111111;
+}
+
+.pw-caps {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b0271e;
+}
+
+/* ---------- Remember email ---------- */
+.signup-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 18px;
+  font-size: 14px;
+  color: #333333;
+  cursor: pointer;
+  user-select: none;
+}
+
+.signup-remember input {
+  accent-color: #b0271e;
+  cursor: pointer;
+}
+
+/* ---------- Error text ---------- */
+.signup-error {
+  color: #b0271e;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 520px) {
+  .signup-card {
+    padding: 44px 24px 28px;
+  }
+
+  .signup-title {
+    margin-bottom: 28px;
+    font-size: 28px;
+  }
+}

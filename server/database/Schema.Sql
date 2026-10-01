@@ -4,7 +4,11 @@ ADD role VARCHAR(20) NOT NULL
     CONSTRAINT DF_Users_role DEFAULT 'citizen'
     CONSTRAINT CK_Users_role CHECK (role IN ('citizen', 'personnel', 'admin'));
 GO
-
+ALTER TABLE Users
+ADD created_at DATETIME2 NOT NULL
+    CONSTRAINT DF_Users_created_at DEFAULT SYSDATETIME(),
+    report_blocked_until DATETIME2 NULL;
+GO
 -- 2. Reports table
 CREATE TABLE Reports (
     id               INT IDENTITY(1,1) PRIMARY KEY,

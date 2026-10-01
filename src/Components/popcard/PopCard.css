@@ -155,3 +155,116 @@
 .leaflet-container .popcard-popup-container .leaflet-popup-tip-container {
   display: none !important;
 }
+
+/* ── Marker: ring color shows severity, green means official ── */
+.popcard-marker-icon {
+  position: relative;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #999;
+  padding: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.popcard-marker-icon.ring-low {
+  border-color: #2f80ed;
+}
+.popcard-marker-icon.ring-moderate {
+  border-color: #f2c200;
+}
+.popcard-marker-icon.ring-high {
+  border-color: #e53935;
+}
+.popcard-marker-icon.ring-official {
+  border-color: #2e9e5b;
+}
+.popcard-marker-icon img.marker-badge {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 18px;
+  height: 18px;
+}
+
+/* ── Popup chips ── */
+.popcard-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+.popcard-sev,
+.popcard-status {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: #fff;
+}
+.popcard-sev.sev-low {
+  background: #2f80ed;
+}
+.popcard-sev.sev-moderate {
+  background: #f2c200;
+  color: #1a1a1a;
+}
+.popcard-sev.sev-high {
+  background: #e53935;
+}
+.status-official {
+  background: #2e9e5b;
+}
+.status-pending {
+  background: #8a8a8a;
+}
+.popcard-description {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #333;
+}
+.popcard-meta {
+  margin: 0;
+  font-size: 12px;
+  color: #888;
+}
+/* ── Community markers: dashed ring, slightly faded ── */
+.popcard-marker-icon.ring-community {
+  border-style: dashed;
+  opacity: 0.85;
+}
+
+/* ── Reporter count chip ── */
+.popcard-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: #fff;
+  background: #555;
+}
+
+/* ── Tier tag at the bottom of the popup ── */
+.popcard-tag {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+.tag-official {
+  background: #e3f5ea;
+  color: #1f7a45;
+}
+.tag-mine {
+  background: #fff3cd;
+  color: #8a6500;
+}
+.tag-community {
+  background: #ececec;
+  color: #555;
+}
+.tag-pending {
+  background: #e8f0fe;
+  color: #1a56b0;
+}

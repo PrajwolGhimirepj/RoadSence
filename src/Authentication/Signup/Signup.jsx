@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 
 import { callLogin, closeAuth } from "../../Redux/slices/ActionsSlice";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
 import { setUserinfo } from "../../Redux/slices/auth/authSlice";
+import PasswordInput from "../PasswordInput";
 import "./Signup.css";
 
 const Signup = () => {
@@ -15,7 +16,23 @@ const Signup = () => {
   });
 
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const emailRef = useRef(null);
+
+  useEffect(() => {
+    emailRef.current?.focus();
+  }, []);
+
+  // Escape closes the popup
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") dispatch(closeAuth());
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dispatch]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -31,6 +48,9 @@ const Signup = () => {
 
     setIsSubmitting(true);
     setMessage("");
+    setIsError(false);
+
+    const payload = { ...formData, email: formData.email.trim() };
 
     try {
       const response = await fetch("/api/register", {
@@ -38,7 +58,7 @@ const Signup = () => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       const responseText = await response.text();
@@ -59,7 +79,7 @@ const Signup = () => {
       }
 
       const token = data?.token || responseText;
-      const userInfo = data?.user || { email: data?.email || formData.email };
+      const userInfo = data?.user || { email: data?.email || payload.email };
 
       if (token && typeof token === "string") {
         localStorage.setItem("token", token);
@@ -70,22 +90,27 @@ const Signup = () => {
         localStorage.setItem("userinfo", JSON.stringify(userInfo));
       }
 
-      setMessage(data.message || "Registration successful");
+      // Pre-fill the login box with this email next time
+      try {
+        localStorage.setItem("rememberedEmail", payload.email);
+      } catch {
+        // storage unavailable, ignore
+      }
 
-      setFormData({
-        email: "",
-        password: "",
-      });
       dispatch(
         setNotification({
           message: data.message || "Registration successful",
           type: "success",
         }),
       );
+
+      // Registered and logged in, so close the popup
+      dispatch(closeAuth());
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Something went wrong";
       setMessage(message);
+      setIsError(true);
       dispatch(setNotification({ message, type: "error" }));
     } finally {
       setIsSubmitting(false);
@@ -93,26 +118,44 @@ const Signup = () => {
   };
 
   return (
-    <div className="signup-overlay font">
-      <div className="signup-card">
+    <div
+      className="signup-overlay font"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) dispatch(closeAuth());
+      }}
+    >
+      <div className="signup-card" role="dialog" aria-modal="true" aria-label="Create account">
+        <button
+          type="button"
+          className="signup-close"
+          aria-label="Close"
+          title="Close"
+          onClick={() => dispatch(closeAuth())}
+        >
+          ×
+        </button>
+
         <h1 className="signup-title font">CREATE ACCOUNT</h1>
 
         <form onSubmit={handleSubmit}>
           <input
+            ref={emailRef}
             className="signup-input"
             type="email"
             name="email"
             placeholder="Email Address"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             value={formData.email}
             onChange={handleChange}
             required
           />
 
-          <input
-            className="signup-input"
-            type="password"
+          <PasswordInput
             name="password"
             placeholder="Password"
+            autoComplete="new-password"
             value={formData.password}
             onChange={handleChange}
             required
@@ -135,7 +178,7 @@ const Signup = () => {
               className="signup-btn signup-btn-cancel"
               onClick={() => dispatch(closeAuth())}
             >
-              {isSubmitting ? "Cancelling..." : "Cancel"}
+              Cancel
             </button>
 
             <button
@@ -147,7 +190,11 @@ const Signup = () => {
             </button>
           </div>
         </form>
-        {message && <p className="signup-message">{message}</p>}
+        {message && (
+          <p className={`signup-message${isError ? " signup-error" : ""}`}>
+            {message}
+          </p>
+        )}
         <p className="signup-notice">
           Only a Road Sence account holder is allowed to report a problem. This
           helps protect the integrity of submitted reports.

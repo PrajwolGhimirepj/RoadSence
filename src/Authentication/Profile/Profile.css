@@ -215,3 +215,10 @@
   min-height: 0;
   overflow-y: auto;
 }
+.profile-guest-note {
+  margin: 0;
+  padding: 24px 20px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #444444;
+}

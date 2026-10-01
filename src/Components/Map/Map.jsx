@@ -14,10 +14,10 @@ import "./Map.css";
 import { useSelector, useDispatch } from "react-redux";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
 import PoppCard from "../popcard/PopCard";
-   
+
 // import mapIconImg from "./ConditionsIcons/gps.png";
 import mapIconImg from "./ConditionsIcons/output.gif";
-// import mapIconImg from "./ConditionsIcons/PurpleOne.png";
+import { refreshReports } from "../../Redux/slices/ActionsSlice";
 
 const scMarkerIcon = new L.Icon({
   iconUrl: mapIconImg,
@@ -34,6 +34,8 @@ const toMarker = (r) => ({
   severity: r.severity,
   description: r.description,
   status: r.status,
+  isMine: Boolean(r.is_mine),
+  reporterCount: Number(r.reporter_count) || 1,
   name: r.conditions,
   submittedDate: new Date(r.created_at).toLocaleDateString(),
   submittedTime: new Date(r.created_at).toLocaleTimeString(),
@@ -70,8 +72,8 @@ const LocationMarker = ({ setUserLocation, onMapDoubleClick, onMouseMove }) => {
 const Map = ({ handleCartClose }) => {
   const recenter = useSelector((state) => state.Actions.recenter);
   const dispatch = useDispatch();
-const user = useSelector((state) => state.auth.userinfo);
-   const reportsVersion = useSelector((state) => state.Actions.reportsVersion);
+  const user = useSelector((state) => state.auth.userinfo);
+  const reportsVersion = useSelector((state) => state.Actions.reportsVersion);
   const [savedMapInfo, setSavedMapInfo] = useState(null);
   const [error, setError] = useState(null);
 
@@ -168,23 +170,27 @@ const user = useSelector((state) => state.auth.userinfo);
   }, []);
 
   // Load persisted condition markers
-useEffect(() => {
-  const token = localStorage.getItem("token");
-  const url = token ? "/api/reports" : "/api/reports/public";
-  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    const url = token ? "/api/reports" : "/api/reports/public";
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
-  fetch(url, { headers })
-    .then((res) => {
-      if (!res.ok) throw new Error("Failed to load reports");
-      return res.json();
-    })
-    .then((rows) => setConditions(rows.map(toMarker)))
-    .catch(() =>
-      dispatch(
-        setNotification({ message: "Failed to load road conditions", type: "error" }),
-      ),
-    );
-}, [user,reportsVersion,dispatch]);
+    fetch(url, { headers })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load reports");
+        return res.json();
+      })
+      .then((rows) => setConditions(rows.map(toMarker)))
+      .catch(() =>
+        dispatch(
+          setNotification({
+            message: "Failed to load road conditions",
+            type: "error",
+          }),
+        ),
+      );
+  }, [user, reportsVersion, dispatch]);
+
   const handleMapClick = (latlng) => {
     setTempLocation(latlng);
     setShowConditionForm(true);
@@ -240,31 +246,41 @@ useEffect(() => {
         );
       }
       setEditingCondition(null);
-   } else {
-  const token = localStorage.getItem("token");
-  try {
-    const res = await fetch("/api/reports", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        latitude: newData.latitude,
-        longitude: newData.longitude,
-        conditions: newData.condition,
-        severity: newData.severity,
-        description: newData.description,
-      }),
-    });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || body.message || "Failed to save report");
-    setConditions((prev) => [...prev, toMarker(body)]);
-    dispatch(setNotification({ message: "Condition reported successfully", type: "success" }));
-  } catch (e) {
-    dispatch(setNotification({ message: e.message, type: "error" }));
-  }
-}
+    } else {
+      const token = localStorage.getItem("token");
+      try {
+        const res = await fetch("/api/reports", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            latitude: newData.latitude,
+            longitude: newData.longitude,
+            conditions: newData.condition,
+            severity: newData.severity,
+            description: newData.description,
+          }),
+        });
+        const body = await res.json();
+        if (!res.ok)
+          throw new Error(body.error || body.message || "Failed to save report");
+
+        dispatch(
+          setNotification({
+            message: body.master_report_id
+              ? `Already reported nearby. Your report was linked to #${body.master_report_id}.`
+              : "Condition reported successfully",
+            type: "success",
+          }),
+        );
+        // Reload from the server so a duplicate never draws a second marker
+        dispatch(refreshReports());
+      } catch (e) {
+        dispatch(setNotification({ message: e.message, type: "error" }));
+      }
+    }
     setShowConditionForm(false);
     setTempLocation(null);
   };
@@ -377,6 +393,7 @@ useEffect(() => {
                 <PoppCard
                   key={c.id}
                   condition={c}
+                  viewerRole={user?.role}
                   onEdit={(id) => handleEditCondition(id)}
                   onDelete={(id) => handleDeleteCondition(id)}
                 />
@@ -400,7 +417,6 @@ useEffect(() => {
                 initialData={editingCondition}
               />
             )}
-            <img src="cone" alt="" />
           </div>
         </div>
       </div>
