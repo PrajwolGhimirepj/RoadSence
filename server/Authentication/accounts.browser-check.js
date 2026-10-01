@@ -50,6 +50,8 @@ const app = require("../server");
       await page.getByRole("button", { name: "Login", exact: true }).click();
       assert.equal((await failed).status(), 401);
       await page.locator(".signup-message-error").waitFor();
+      assert.equal(await page.getByLabel("Password", { exact: true }).inputValue(), "");
+      await page.getByLabel("Password", { exact: true }).fill(password);
       const checkbox = role === "admin" ? admin : personnel;
       await checkbox.focus();
       await page.keyboard.press("Space");

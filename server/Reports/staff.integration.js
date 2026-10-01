@@ -120,10 +120,10 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
       1,
     );
     assert.ok(
-      (await request("/reports")).data.some(
+      (await request("/reports", { token: owner.token })).data.some(
         (r) => r.Report_ID === report.Report_ID,
       ),
-      "Pending reports must stay publicly visible as on main",
+      "Pending reports must be immediately visible to their owner",
     );
     const path = `/reports/${report.Report_ID}/status`;
     assert.equal(

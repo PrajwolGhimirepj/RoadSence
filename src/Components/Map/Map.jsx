@@ -19,6 +19,7 @@ import { setNotification } from "../../Redux/slices/NotificationSlice";
 import { callLogin } from "../../Redux/slices/ActionsSlice";
 import {
   reportsLoaded,
+  reportsLoading,
   reportsFailed,
   reportSaved,
   reportDeleted,
@@ -114,13 +115,16 @@ export default function Map() {
 
   useEffect(() => {
     const controller = new AbortController();
-    getReports(controller.signal)
-      .then((items) => dispatch(reportsLoaded(items)))
+    dispatch(reportsLoading());
+    getReports(controller.signal, user ? localStorage.getItem("token") : null)
+      .then((items) => {
+        if (!controller.signal.aborted) dispatch(reportsLoaded(items));
+      })
       .catch((error) => {
         if (error.name !== "AbortError") dispatch(reportsFailed(error.message));
       });
     return () => controller.abort();
-  }, [dispatch, reload]);
+  }, [dispatch, reload, user]);
 
   function selectLocation(coordinates) {
     if (!user) {
@@ -141,6 +145,7 @@ export default function Map() {
       ? await updateReport(draft.Report_ID, data, token)
       : await createReport(data, token);
     dispatch(reportSaved(saved));
+    setReload((value) => value + 1);
     dispatch(
       setNotification({
         message: draft.Report_ID ? "Report updated" : "Report submitted",
@@ -200,6 +205,8 @@ export default function Map() {
               <PopCard
                 key={report.Report_ID}
                 condition={report}
+                viewerRole={user?.Role}
+                isMine={user?.User_ID === report.User_ID}
                 canEdit={user?.User_ID === report.User_ID}
                 deleting={deleting === report.Report_ID}
                 onEdit={() => setDraft(report)}

@@ -11,6 +11,7 @@
     "user:role": "node Database/set-role.js",
     "test:integration": "node --test Reports/integration.js",
     "test:staff": "node --test Reports/staff.integration.js",
+    "test:protection": "node --test Reports/protection.integration.js",
     "test:accounts": "node --test Authentication/accounts.integration.js"
   },
   "keywords": [],

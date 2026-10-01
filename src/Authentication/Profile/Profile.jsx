@@ -7,6 +7,7 @@ import { setUserinfo } from "../../Redux/slices/auth/authSlice";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
 import StaffTools from "../../Dashboards/StaffTools";
 import ReportStatus from "../../Dashboards/ReportStatus";
+import ReportBlockNotice from "../../Dashboards/ReportBlockNotice";
 import {
   updateProfile,
   persistImage,
@@ -189,7 +190,7 @@ export default function Profile({ onLogin }) {
   const reports = useSelector((state) => state.reports);
   const dispatch = useDispatch();
   const myReports = reports.items.filter(
-    (report) => report.User_ID === user?.User_ID,
+    (report) => report.User_ID === user?.User_ID && report.Status !== "Rejected",
   );
   return (
     <div className={`profile-card ${isOpen ? "profile-expanded" : ""}`}>
@@ -239,11 +240,12 @@ export default function Profile({ onLogin }) {
       {isOpen && (
         <>
           <h2 className="profile-section-title">
-            My reports {user ? `(${myReports.length})` : ""}
+            {user ? `My reports (${myReports.length})` : "Verified reports"}
           </h2>
           <div className="profile-reports-box">
+            {user && <ReportBlockNotice key={user.User_ID} />}
             {!user ? (
-              <p>Log in to view your reports.</p>
+              <p className="profile-guest-note">You are browsing as a guest and can see verified road reports. Log in to report a problem and see community reports.</p>
             ) : reports.error ? (
               <p role="alert">{reports.error} Use Retry on the map.</p>
             ) : !reports.loaded ? (

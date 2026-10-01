@@ -12,7 +12,10 @@ async function request(path, { method = "GET", body, token, signal } = {}) {
   if (response.status === 204) return null;
   const data = await response
     .json()
-    .catch(() => ({ error: "Invalid server response" }));
+    .catch((error) => {
+      if (error.name === "AbortError") throw error;
+      throw new Error("Invalid server response");
+    });
   if (!response.ok) {
     const error = new Error(data.error || "Request failed");
     error.status = response.status;
@@ -28,7 +31,12 @@ export const getProfile = (token, signal) =>
   request("/profile", { token, signal });
 export const updateProfile = (body, token) =>
   request("/profile", { method: "PUT", body, token });
-export const getReports = (signal) => request("/reports", { signal });
+export const getReports = async (signal, token) => {
+  const reports = await request("/reports", { signal, token });
+  if (!Array.isArray(reports)) throw new Error("Invalid report list. Please retry.");
+  return reports;
+};
+export const getReportBlockStatus = (token, signal) => request("/reports/block-status", { token, signal });
 export const getMyReports = (token, signal) =>
   request("/reports/mine", { token, signal });
 export const createReport = (body, token) =>

@@ -246,3 +246,74 @@
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
   }
 }
+
+/* ---------- Password field with show/hide ---------- */
+.pw-field {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.pw-field .signup-input {
+  margin-bottom: 0;
+  padding-right: 48px;
+}
+
+.pw-toggle {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  height: 48px; /* matches the input height */
+  width: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: #777777;
+  cursor: pointer;
+}
+
+.pw-toggle:hover {
+  color: #111111;
+}
+
+.pw-caps {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b0271e;
+}
+
+/* ---------- Remember email ---------- */
+.signup-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 18px;
+  font-size: 14px;
+  color: #333333;
+  cursor: pointer;
+  user-select: none;
+}
+
+.signup-remember input {
+  accent-color: #b0271e;
+  cursor: pointer;
+}
+
+/* ---------- Error text ---------- */
+.signup-error {
+  color: #b0271e;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 520px) {
+  .signup-card {
+    padding: 44px 24px 28px;
+  }
+
+  .signup-title {
+    margin-bottom: 28px;
+    font-size: 28px;
+  }
+}

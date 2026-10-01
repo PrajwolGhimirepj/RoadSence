@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 
 import { callLogin, closeAuth, closeProfile } from "../../Redux/slices/ActionsSlice";
@@ -7,10 +7,23 @@ import { setUserinfo } from "../../Redux/slices/auth/authSlice";
 import "./Signup.css";
 import { validateUser } from "../../../shared/schema.mjs";
 import { register } from "../../../server/Reports/client/api.mjs";
+import PasswordInput from "../PasswordInput";
+import { rememberEmail } from "../rememberEmail";
 import CloseButton from "../../Components/CloseButton/CloseButton";
 
 const Signup = () => {
   const dispatch = useDispatch();
+  const firstInput = useRef(null);
+  const passwordInput = useRef(null);
+
+  useEffect(() => {
+    firstInput.current?.focus();
+    const onKey = (event) => {
+      if (event.key === "Escape") dispatch(closeAuth());
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dispatch]);
 
   useEffect(() => {
     dispatch(closeProfile());
@@ -67,6 +80,7 @@ const Signup = () => {
         localStorage.setItem("userinfo", JSON.stringify(userInfo));
       }
 
+      rememberEmail(value.Email);
       setMessage(data.message || "Registration successful");
       setMessageType("success");
 
@@ -96,16 +110,18 @@ const Signup = () => {
 
   return (
     <>
-      <div className="signup-overlay font">
+      <div className="signup-overlay font" onMouseDown={(event) => {
+        if (event.target === event.currentTarget) dispatch(closeAuth());
+      }}>
         <div className="display-image-card">
         </div>
-        <div className="signup-panel">
+        <div className="signup-panel" role="dialog" aria-modal="true" aria-label="Signup">
           <CloseButton label="Close signup" onClick={() => dispatch(closeAuth())} />
           <div className="signup-card">
             <h1 className="signup-title font">SignUp</h1>
 
             <form onSubmit={handleSubmit} noValidate>
-              <input className="signup-input" name="UserName" aria-label="User name" autoComplete="username"
+              <input ref={firstInput} className="signup-input" name="UserName" aria-label="User name" autoComplete="username"
                 placeholder="User name" value={formData.UserName} maxLength={100} required
                 aria-invalid={Boolean(errors.UserName)} aria-describedby={errors.UserName ? "signup-name-error" : undefined} onChange={handleChange} />
               {errors.UserName && <p id="signup-name-error" className="signup-field-error" role="alert">{errors.UserName}</p>}
@@ -115,6 +131,8 @@ const Signup = () => {
                 name="email"
                 aria-label="Email address"
                 autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email ? "signup-email-error" : undefined}
                 placeholder="Email Address"
@@ -124,9 +142,8 @@ const Signup = () => {
               />
               {errors.email && <p id="signup-email-error" className="signup-field-error" role="alert">{errors.email}</p>}
 
-              <input
-                className="signup-input"
-                type="password"
+              <PasswordInput
+                ref={passwordInput}
                 name="password"
                 aria-label="Password"
                 autoComplete="new-password"
@@ -158,7 +175,7 @@ const Signup = () => {
                   className="signup-btn signup-btn-cancel"
                   onClick={() => dispatch(closeAuth())}
                 >
-                  {isSubmitting ? "Cancelling..." : "Cancel"}
+                  Cancel
                 </button>
 
                 <button

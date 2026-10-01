@@ -60,8 +60,9 @@ Request and response field names match the schema exactly. Password is accepted 
 | POST | `/api/register` | `UserName`, `Email`, `Password`, optional `Profile_Image`; returns token and user |
 | POST | `/api/login` | `Email`, `Password`, `AccountType` (`citizen` default, `personnel`, or `admin`); returns token and user including `Role` and `Permission_Level`; mismatched account types are rejected |
 | GET / PUT | `/api/profile` | Read/update the signed-in user's `UserName`, `Email`, `Profile_Image` |
-| GET | `/api/reports` | Public report list |
+| GET | `/api/reports` | Verified reports for guests; optional bearer token also includes own/recent community reports (all non-rejected reports for staff) |
 | GET | `/api/reports/mine` | Signed-in user's reports |
+| GET | `/api/reports/block-status` | Signed-in user's reporting pause and remaining seconds |
 | POST | `/api/reports` | Create a report; user ID comes from the token |
 | PUT / DELETE | `/api/reports/:id` | Owner-only update/delete |
 | POST | `/api/images` | Authenticated Cloudinary upload using `{ "image": "data:image/png;base64,...", "purpose": "profile" }`; purpose is `profile` or `report` (default); returns `Image_Link` and `Public_ID` |
@@ -77,6 +78,7 @@ npm test --prefix server
 npm run test:integration --prefix server
 npm run test:staff --prefix server
 npm run test:accounts --prefix server
+npm run test:protection --prefix server
 ```
 
 The integration check uses the configured SQL database and Cloudinary account, creates uniquely named test users, reports and an image, verifies persistence and ownership through HTTP, and removes its test records and Cloudinary asset afterward. Unit tests mock Cloudinary and do not require its credentials.
@@ -88,6 +90,8 @@ For production, serve the Vite build and proxy `/api` to Express. Keep database 
 ## Staff review and administration
 
 See [the selective Dikshya integration](docs/dikshya-integration.md) for staff roles, report review, nearby report detection, account management, optional emails and setup commands.
+
+The [latest-commit integration](docs/dikshya-latest-integration.md) adds condition/status icons, 48-hour community visibility, authentication improvements and reporting limits. Its additive migration runs automatically at API startup. Rejected reports are deleted as on main, while submission counts survive deletion for rate-limit enforcement.
 
 For the requested local testing accounts, run `npm run db:seed-test --prefix server`. It runs the migrations and creates missing accounts with bcrypt passwords. Rerunning preserves existing passwords and profiles, and a conflicting role rolls back the seed. This command is disabled when `NODE_ENV=production`; normal startup does not recreate test accounts.
 

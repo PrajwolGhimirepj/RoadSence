@@ -164,7 +164,7 @@ test("SQL-backed signup, login, profile, report CRUD, image persistence and owne
     assert.equal(created.data.User_ID, owner.user.User_ID);
     const id = created.data.Report_ID;
     assert.ok(
-      (await request("/reports")).data.some(
+      (await request("/reports", { token: owner.token })).data.some(
         (report) => report.Report_ID === id,
       ),
     );

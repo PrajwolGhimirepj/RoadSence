@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 
 import { callSignup, closeAuth, closeProfile } from "../../Redux/slices/ActionsSlice";
@@ -7,19 +7,34 @@ import { setUserinfo } from "../../Redux/slices/auth/authSlice";
 import "../Signup/Signup.css";
 import { validateCredentials } from "../../../shared/credentials.mjs";
 import { login } from "../../../server/Reports/client/api.mjs";
+import PasswordInput from "../PasswordInput";
+import { readRememberedEmail, rememberEmail } from "../rememberEmail";
 import CloseButton from "../../Components/CloseButton/CloseButton";
 
 const Login = () => {
   const dispatch = useDispatch();
+  const firstInput = useRef(null);
+  const passwordInput = useRef(null);
+
+  useEffect(() => {
+    if (readRememberedEmail()) passwordInput.current?.focus();
+    else firstInput.current?.focus();
+    const onKey = (event) => {
+      if (event.key === "Escape") dispatch(closeAuth());
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dispatch]);
 
   useEffect(() => {
     dispatch(closeProfile());
   }, [dispatch]);
 
-  const [formData, setFormData] = useState({
-    email: "",
+  const [formData, setFormData] = useState(() => ({
+    email: readRememberedEmail(),
     password: "",
-  });
+  }));
+  const [remember, setRemember] = useState(true);
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -58,6 +73,7 @@ const Login = () => {
         localStorage.setItem("token", token);
       }
 
+      rememberEmail(email, remember);
       dispatch(setUserinfo(userInfo));
       localStorage.setItem("userinfo", JSON.stringify(userInfo));
       dispatch(
@@ -72,6 +88,8 @@ const Login = () => {
       const errorMessage =
         err instanceof Error ? err.message : "Something went wrong";
       setMessage(errorMessage);
+      setFormData((previous) => ({ ...previous, password: "" }));
+      passwordInput.current?.focus();
       dispatch(setNotification({ message: errorMessage, type: "error" }));
     } finally {
       setIsSubmitting(false);
@@ -79,10 +97,12 @@ const Login = () => {
   };
 
   return (
-    <div className="signup-overlay font">
+    <div className="signup-overlay font" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) dispatch(closeAuth());
+    }}>
       <div className="display-image-card">
       </div>
-      <div className="signup-panel">
+      <div className="signup-panel" role="dialog" aria-modal="true" aria-label="Login">
         <CloseButton label="Close login" onClick={() => dispatch(closeAuth())} />
         <div className="signup-card">
           <h1 className="signup-title font">LOGIN</h1>
@@ -93,7 +113,10 @@ const Login = () => {
               type="email"
               name="email"
               aria-label="Email address"
-              autoComplete="email"
+              ref={firstInput}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? "login-email-error" : undefined}
               placeholder="Email Address"
@@ -103,9 +126,8 @@ const Login = () => {
             />
             {errors.email && <p id="login-email-error" className="signup-field-error" role="alert">{errors.email}</p>}
 
-            <input
-              className="signup-input"
-              type="password"
+            <PasswordInput
+              ref={passwordInput}
               name="password"
               aria-label="Password"
               autoComplete="current-password"
@@ -118,6 +140,11 @@ const Login = () => {
               required
             />
             {errors.password && <p id="login-password-error" className="signup-field-error" role="alert">{errors.password}</p>}
+
+            <label className="signup-remember">
+              <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+              Remember my email
+            </label>
 
             <fieldset className="login-account-types" disabled={isSubmitting}>
               <legend>Account type</legend>

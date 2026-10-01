@@ -3,16 +3,26 @@ import L from "leaflet";
 import "./PopCard.css";
 import cone from "../Map/ConditionsIcons/cone.png";
 import ReportStatus from "../../Dashboards/ReportStatus";
-const icon = L.divIcon({
-  className: "custom-popcard-icon",
-  html: `<div class="popcard-marker-icon"><img src="${cone}" alt="marker" /></div>`,
-  iconSize: [48, 48],
-  iconAnchor: [24, 48],
-  popupAnchor: [0, -52],
-});
-export default function PopCard({
-  condition,
-}) {
+const iconFiles = import.meta.glob("../Map/ConditionsIcons/*.png", { eager: true, import: "default" });
+const getIcon = (name) => iconFiles[`../Map/ConditionsIcons/${name}.png`] || cone;
+const ICONS = { Pothole: "pothole", "Road Block": "roadblock", Flooding: "flooding", "Land Slide": "landslide", Construction: "construction", Other: "other" };
+const TIER_TEXT = {
+  official: "Official report: verified by road personnel",
+  mine: "Your report: waiting for review",
+  community: "Community report: not yet verified",
+  pending: "Waiting for personnel review",
+};
+export default function PopCard({ condition, viewerRole, isMine }) {
+  const tier = condition.Status === "Verified" ? "official" : isMine ? "mine" : viewerRole === "citizen" ? "community" : "pending";
+  const severity = ["Low", "Moderate", "High"].includes(condition.Severity) ? condition.Severity.toLowerCase() : "low";
+  const mainIcon = getIcon(ICONS[condition.Condition_Type] || "other");
+  const badge = tier === "official" ? "verified" : tier === "community" ? "community" : null;
+  const ring = tier === "official" ? "ring-official" : `ring-${severity}${tier === "community" ? " ring-community" : ""}`;
+  const icon = L.divIcon({
+    className: "custom-popcard-icon",
+    html: `<div class="popcard-marker-icon ${ring}"><img src="${mainIcon}" alt="marker" />${badge ? `<img class="marker-badge" src="${getIcon(badge)}" alt="" />` : ""}</div>`,
+    iconSize: [48, 48], iconAnchor: [24, 48], popupAnchor: [0, -52],
+  });
   return (
     <Marker
       position={[condition.Latitude, condition.Longitude]}
@@ -33,27 +43,21 @@ export default function PopCard({
             )}
             <div className="popcard-info">
               <p className="popcard-date">{condition.Condition_Type}</p>
-              <p>
-                {condition.Severity} severity · Report #{condition.Report_ID}
-              </p>
+              <div className="popcard-chips">
+                <span className={`popcard-sev sev-${severity}`}>{condition.Severity}</span>
+                {condition.Reporter_Count > 1 && <span className="popcard-count">Nearby reports by {condition.Reporter_Count} people</span>}
+              </div>
+              <p className="popcard-meta">Report #{condition.Report_ID}</p>
               <p className="popcard-description">{condition.Description}</p>
               <ReportStatus report={condition} />
+              <span className={`popcard-tag tag-${tier}`}>{TIER_TEXT[tier]}</span>
               <p>
                 {condition.Latitude.toFixed(6)},{" "}
                 {condition.Longitude.toFixed(6)}
               </p>
             </div>
           </div>
-          {/* {canEdit && (
-            <div className="popcard-actions">
-              <button type="button" onClick={onEdit} disabled={deleting}>
-                Edit
-              </button>
-              <button type="button" onClick={onDelete} disabled={deleting}>
-                {deleting ? "Deleting…" : "Delete"}
-              </button>
-            </div>
-          )} */}
+
         </div>
       </Popup>
     </Marker>

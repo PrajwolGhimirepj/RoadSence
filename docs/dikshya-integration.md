@@ -1,5 +1,7 @@
 # Selective integration from Dikshya
 
+For current report visibility, authentication controls and submission limits, see [the latest commit integration](dikshya-latest-integration.md). Main's later rejection fix deletes rejected reports; the retention/visibility descriptions below describe the original integration only.
+
 Source: `Dikshya` at `5882101`. Destination baseline: `main` at `3a4b2be`.
 This is a feature port, not a wholesale Git merge. Dikshya's worktree and its uncommitted changes are untouched.
 
