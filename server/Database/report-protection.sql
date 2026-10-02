@@ -18,7 +18,7 @@ BEGIN
     CREATE INDEX IX_Report_Submissions_User_Date
         ON dbo.Report_Submissions(User_ID, Created_At);
     INSERT INTO dbo.Report_Submissions(User_ID, Created_At)
-        SELECT User_ID, Created_At FROM dbo.Reports
+        SELECT User_ID, CONVERT(DATETIME2, SWITCHOFFSET(CONVERT(DATETIMEOFFSET, Created_At), '+00:00')) FROM dbo.Reports
         WHERE Created_At > DATEADD(DAY, -1, SYSUTCDATETIME());
 END;
 COMMIT TRANSACTION;

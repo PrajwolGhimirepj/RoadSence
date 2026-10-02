@@ -75,6 +75,13 @@
   flex-direction: column;
   gap: 20px;
 }
+.add-report-action {
+  border: none;
+  background: #c0392b;
+  color: #fff;
+}
+.add-report-action:disabled { opacity: .7; cursor: wait; }
+.add-report-action:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
 .terrainToggle {
   border: none;
   color: #000;

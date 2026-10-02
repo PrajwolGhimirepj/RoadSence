@@ -57,7 +57,8 @@ async function reviewReport(req, res) {
     .input("Status", sql.VarChar(10), Status)
     .input("Revision", sql.Int, Revision)
     .input("Reviewer", sql.Int, req.user.User_ID).query(`UPDATE dbo.Reports
-      SET Status = @Status, Reviewed_By = @Reviewer, Reviewed_At = SYSUTCDATETIME(), Revision = Revision + 1
+      SET Status = @Status, Reviewed_By = @Reviewer,
+        Reviewed_At = SWITCHOFFSET(SYSDATETIMEOFFSET(), '+05:45'), Revision = Revision + 1
       OUTPUT INSERTED.Report_ID, INSERTED.User_ID, INSERTED.Latitude, INSERTED.Longitude,
         INSERTED.Description, INSERTED.Severity, INSERTED.Condition_Type, INSERTED.Image_Link,
         INSERTED.Status, INSERTED.Created_At, INSERTED.Reviewed_At, INSERTED.Revision

@@ -1,4 +1,5 @@
 import "./Dashboards.css";
+import { formatReportTime } from "../../shared/report-time.mjs";
 
 const labels = {
   Pending: "Waiting for review",
@@ -15,10 +16,10 @@ export default function ReportStatus({ report }) {
         {labels[report.Status]}
       </span>
       {report.Created_At && (
-        <small>Submitted {new Date(report.Created_At).toLocaleString()}</small>
+        <small>Submitted {formatReportTime(report.Created_At)}</small>
       )}
       {report.Reviewed_At && (
-        <small>Reviewed {new Date(report.Reviewed_At).toLocaleString()}</small>
+        <small>Reviewed {formatReportTime(report.Reviewed_At)}</small>
       )}
     </div>
   );

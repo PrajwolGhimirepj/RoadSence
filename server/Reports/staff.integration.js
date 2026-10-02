@@ -167,6 +167,12 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
     assert.equal(reviewed.status, 200, JSON.stringify(reviewed.data));
     assert.equal(reviewed.data.Status, "Verified");
     assert.ok(reviewed.data.Reviewed_At);
+    const storedTimes = (await pool.request().input("id", sql.Int, report.Report_ID).query(`
+      SELECT DATEPART(TZOFFSET, Created_At) AS Created_Offset,
+        DATEPART(TZOFFSET, Reviewed_At) AS Reviewed_Offset
+      FROM dbo.Reports WHERE Report_ID = @id`)).recordset[0];
+    assert.equal(storedTimes.Created_Offset, 345);
+    assert.equal(storedTimes.Reviewed_Offset, 345);
     assert.equal(reviewed.data.Image_Link, body.Image_Link);
     assert.equal(
       (

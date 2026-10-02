@@ -16,7 +16,7 @@ import PopCard from "../popcard/PopCard";
 import { locateUser } from "./locateUser";
 import mapIconImg from "./ConditionsIcons/output.gif";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
-import { callLogin } from "../../Redux/slices/ActionsSlice";
+import { callLogin, setReportLocationMode } from "../../Redux/slices/ActionsSlice";
 import {
   reportsLoaded,
   reportsLoading,
@@ -63,8 +63,11 @@ function RecenterMap({ location }) {
   }, [location, map]);
   return null;
 }
-function LocationMarker({ onSelect }) {
+function LocationMarker({ onSelect, selecting }) {
   useMapEvents({
+    click(event) {
+      if (selecting) onSelect([event.latlng.lat, event.latlng.lng]);
+    },
     dblclick(event) {
       onSelect([event.latlng.lat, event.latlng.lng]);
     },
@@ -81,6 +84,7 @@ export default function Map() {
   const [draft, setDraft] = useState(null);
   const [reload, setReload] = useState(0);
   const [deleting, setDeleting] = useState(null);
+  const reportLocationMode = useSelector((state) => state.Actions.reportLocationMode);
   const baseLayer = baseLayers[terrainMode] || baseLayers.street;
 
   useEffect(
@@ -121,12 +125,41 @@ export default function Map() {
         if (!controller.signal.aborted) dispatch(reportsLoaded(items));
       })
       .catch((error) => {
-        if (error.name !== "AbortError") dispatch(reportsFailed(error.message));
+        if (error.name !== "AbortError") {
+          dispatch(reportsFailed(error.message));
+          dispatch(setNotification({
+            message: `${error.message} Refresh the page to retry loading reports.`,
+            type: "error",
+          }));
+        }
       });
     return () => controller.abort();
   }, [dispatch, reload, user]);
 
+  useEffect(() => {
+    if (reportLocationMode !== "locating" || !user) return;
+    dispatch(setNotification({ message: "Finding your location…", type: "info" }));
+    let settled = false;
+    return locateUser(navigator.geolocation, (position) => {
+      if (settled) return;
+      settled = true;
+      const { latitude, longitude, accuracy } = position.coords;
+      setUserLocation({ coordinates: [latitude, longitude], accuracy });
+      setDraft({ Latitude: latitude, Longitude: longitude });
+      dispatch(setReportLocationMode("idle"));
+    }, () => {
+      if (settled) return;
+      settled = true;
+      dispatch(setReportLocationMode("selecting"));
+      dispatch(setNotification({
+        message: "Your location is unavailable. Tap the map where the road issue is.",
+        type: "info",
+      }));
+    });
+  }, [reportLocationMode, user, dispatch]);
+
   function selectLocation(coordinates) {
+    if (draft) return;
     if (!user) {
       dispatch(callLogin());
       dispatch(
@@ -137,6 +170,7 @@ export default function Map() {
       );
       return;
     }
+    dispatch(setReportLocationMode("idle"));
     setDraft({ Latitude: coordinates[0], Longitude: coordinates[1] });
   }
   async function saveReport(data) {
@@ -171,20 +205,6 @@ export default function Map() {
     <div className="map-controls font">
       <div className="map-container font">
         <div className="map-wrapper">
-          <div className="map-report-status" role="status">
-            {reports.error ? (
-              <>
-                {reports.error}{" "}
-                <button onClick={() => setReload((value) => value + 1)}>
-                  Retry
-                </button>
-              </>
-            ) : !reports.loaded ? (
-              "Loading reports…"
-            ) : (
-              "Double-click the map to report a road issue."
-            )}
-          </div>
           <MapContainer
             center={defaultCenter}
             zoom={17}
@@ -213,7 +233,7 @@ export default function Map() {
                 onDelete={() => removeReport(report.Report_ID)}
               />
             ))}
-            <LocationMarker onSelect={selectLocation} />
+            <LocationMarker onSelect={selectLocation} selecting={reportLocationMode !== "idle"} />
             <RecenterMap location={userLocation} />
           </MapContainer>
           {draft && user && (

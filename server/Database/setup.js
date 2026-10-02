@@ -1,20 +1,22 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { getPool } = require("../Connection");
+const { getSetupPool } = require("./bootstrap");
 async function setupDatabase() {
-  const pool = await getPool();
+  const pool = await getSetupPool();
   await pool
     .request()
     .batch(await fs.readFile(path.join(__dirname, "schema.sql"), "utf8"));
   await pool.request().batch(await fs.readFile(path.join(__dirname, "staff.sql"), "utf8"));
   await pool.request().batch(await fs.readFile(path.join(__dirname, "accounts.sql"), "utf8"));
   await pool.request().batch(await fs.readFile(path.join(__dirname, "report-protection.sql"), "utf8"));
+  await pool.request().batch(await fs.readFile(path.join(__dirname, "report-time.sql"), "utf8"));
   await pool.request().batch(await fs.readFile(path.join(__dirname, "signup-otp.sql"), "utf8"));
 }
 if (require.main === module) {
   setupDatabase()
     .then(async () => {
-      console.log("Users, Reports, Admin and Personnel tables are ready.");
+      console.log("Database and all application tables are ready.");
       await (await getPool()).close();
     })
     .catch((error) => {

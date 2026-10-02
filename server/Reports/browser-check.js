@@ -46,7 +46,7 @@ const mailer = require("../Mail/mailer");
   try {
     await page.goto(vite.resolvedUrls.local[0]);
     await page
-      .getByText("Double-click the map to report a road issue.")
+      .getByRole("button", { name: "Add report", exact: true })
       .waitFor();
     await page.getByRole("button", { name: "Signup", exact: true }).click();
     await page

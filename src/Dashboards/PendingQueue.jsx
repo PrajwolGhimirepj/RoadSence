@@ -7,6 +7,7 @@ import {
 import { reportDeleted, reportSaved } from "../Redux/slices/ReportsSlice";
 import { setNotification } from "../Redux/slices/NotificationSlice";
 import useDashboard from "./useDashboard";
+import { formatReportTime } from "../../shared/report-time.mjs";
 
 export default function PendingQueue() {
   const { items, error, loading, refresh, token } =
@@ -92,7 +93,7 @@ export default function PendingQueue() {
             {Number(report.Longitude).toFixed(6)}
           </p>
           {report.Created_At && (
-            <small>{new Date(report.Created_At).toLocaleString()}</small>
+            <small>{formatReportTime(report.Created_At)}</small>
           )}
           {report.Nearby_Count > 0 && (
             <p className="staff-nearby">

@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node --test Authentication/*.test.js Reports/*.test.js",
+    "test": "node --test Authentication/*.test.js Reports/*.test.js Database/*.test.js",
     "start": "node server.js",
     "mail:check": "node Mail/check.js",
     "db:setup": "node Database/setup.js",
@@ -12,6 +12,7 @@
     "user:role": "node Database/set-role.js",
     "test:integration": "node --test Reports/integration.js",
     "test:staff": "node --test Reports/staff.integration.js",
+    "test:time": "node --test Reports/time.integration.js",
     "test:protection": "node --test Reports/protection.integration.js",
     "test:accounts": "node --test Authentication/accounts.integration.js",
     "test:signup": "node --test Authentication/signup.integration.js"

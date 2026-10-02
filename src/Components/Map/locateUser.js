@@ -29,11 +29,15 @@ export function locateUser(geolocation, onPosition, onError) {
       if (!active) return;
       const { latitude, longitude, accuracy } = position.coords;
       if (
-        !Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
-        !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
-        !Number.isFinite(accuracy) || accuracy < 0 ||
+        !Number.isFinite(latitude) ||
+        Math.abs(latitude) > 90 ||
+        !Number.isFinite(longitude) ||
+        Math.abs(longitude) > 180 ||
+        !Number.isFinite(accuracy) ||
+        accuracy < 0 ||
         accuracy >= bestAccuracy
-      ) return;
+      )
+        return;
 
       bestAccuracy = accuracy;
       onPosition(position);

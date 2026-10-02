@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useDispatch } from "react-redux";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
 import "./Form.css";
+import ReportLocationPicker from "./ReportLocationPicker";
 
 import {
   CONDITIONS,
@@ -13,6 +14,7 @@ import { persistImage } from "../../../server/Reports/client/api.mjs";
 import { readImage } from "../../../server/Reports/client/images.mjs";
 
 export default function Form({ onCancel, onSubmit, initialData }) {
+  const [coordinates, setCoordinates] = useState([initialData.Latitude, initialData.Longitude]);
   const [images, setImages] = useState(
     initialData?.Image_Link ? [initialData.Image_Link] : [],
   );
@@ -146,8 +148,8 @@ export default function Form({ onCancel, onSubmit, initialData }) {
     if (saving || reading) return;
     const image = images[0] || null;
     const { value, errors } = validateReport({
-      Latitude: initialData.Latitude,
-      Longitude: initialData.Longitude,
+      Latitude: coordinates[0],
+      Longitude: coordinates[1],
       Description: description,
       Severity: severity,
       Condition_Type: conditionType,
@@ -186,16 +188,7 @@ export default function Form({ onCancel, onSubmit, initialData }) {
           <h2 className="rfi-title" id="report-title">
             {initialData.Report_ID ? "Edit report" : "Report a road issue"}
           </h2>
-          {/* <div className="rfi-coordinates">
-            <label>
-              Latitude
-              <input value={initialData.Latitude.toFixed(6)} readOnly />
-            </label>
-            <label>
-              Longitude
-              <input value={initialData.Longitude.toFixed(6)} readOnly />
-            </label>
-          </div> */}
+          <ReportLocationPicker coordinates={coordinates} onChange={setCoordinates} disabled={saving || reading} />
           <fieldset className="rfi-fields" disabled={saving || reading}>
             {/* Photo Zone */}
             <div

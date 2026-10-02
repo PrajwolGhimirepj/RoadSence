@@ -5,11 +5,12 @@ React/Vite road-condition map with an Express API and SQL Server storage.
 ## Run locally
 
 1. Run `npm install` at the project root and `npm install --prefix server`.
-2. Configure `server/.env` using `server/.env.example`. The SQL Server database named by `DB_NAME` must already exist, and its login needs permission to create tables. Set a long random `JWT_SECRET`.
-3. Run `npm run db:setup --prefix server` to create/migrate the tables, or run `npm start --prefix server`, which also performs this setup before listening on port 5000.
-4. In another terminal, run `npm run dev`. Vite proxies `/api` to port 5000.
+2. Configure `server/.env` using `server/.env.example`. SQL Server must be running. Setup creates the database named by `DB_NAME` if it is missing; the SQL login needs permission to create databases for that first setup, plus permission to create/alter the application tables. If database creation is restricted, have an administrator create it first. Set a long random `JWT_SECRET`.
+3. Run `npm run dev` from the project root. It starts the API and Vite together. The API automatically creates the missing database and all required tables before listening on port 5000. Vite proxies `/api` to port 5000. No manual SQL scripts are needed.
 
-Double-click the map to create a report. Sign up with a user name, email and password, then enter the verification code sent to your email. Each report has one condition type, severity, description, map coordinates and an optional image. Owners can edit/delete their reports from map popups. Open the avatar to edit your user name, email and profile image, and view your reports.
+For separate terminals, use `npm start --prefix server` for the API and `npm run dev:client` for Vite. To prepare only the database, use `npm run db:setup --prefix server`. Stop the combined development command with Ctrl+C to stop both servers.
+
+Use **Add report** to open a report at your current location after logging in. If location access is unavailable, tap the map to choose a spot; you can also choose manually while GPS is loading. Double-clicking the map still opens a report at that spot. Check and adjust the pin in the form before submitting; nothing is saved until **Submit report**. Sign up with a user name, email and password, then enter the verification code sent to your email. Each report has one condition type, severity, description, map coordinates and an optional image. Owners can edit/delete their reports from map popups. Open the avatar to edit your user name, email and profile image, and view your reports.
 
 ## Email notifications
 
@@ -25,7 +26,7 @@ The additive `server/Database/signup-otp.sql` migration runs at API startup (or 
 
 ## Database and migration
 
-`server/Database/schema.sql` creates these SQL Server tables:
+`server/Database/setup.js` creates the configured database when missing, then runs `schema.sql` and all subsequent migrations to create these SQL Server tables. Existing databases are reused without requiring database creation permissions:
 
 | Table | Columns |
 | --- | --- |
@@ -35,6 +36,8 @@ The additive `server/Database/signup-otp.sql` migration runs at API startup (or 
 | `dbo.Reports` | `Report_ID` (identity PK), `User_ID` (FK to Users), `Latitude`, `Longitude`, `Description`, `Severity`, `Condition_Type`, `Image_Link` (nullable), review status and timestamps |
 
 Coordinates are `DECIMAL(9,6)` with range constraints. Description is limited to 2,000 characters; user names to 100; image links to 2,048. Severity is Low, Moderate or High. Condition types are Pothole, Road Block, Flooding, Land Slide, Construction and Other.
+
+Report submission and review timestamps use `DATETIMEOFFSET` with Nepal's `+05:45` offset. The `report-time.sql` startup migration converts existing UTC timestamps without changing their instant and preserves unknown dates as NULL. API timestamps remain ISO UTC strings; the UI displays them in `Asia/Kathmandu` with `Today` and `Yesterday` labels based on Nepal's calendar day and an `NPT` suffix. Submission rate-limit records remain in UTC. Run `npm run test:time --prefix server` to verify the migration against isolated SQL fixture tables.
 
 When the Users table is first created, setup copies existing `dbo.[User]` IDs, names, normalized emails and password hashes. Setup leaves the old table intact and can be run repeatedly without resetting profiles or reports. Existing sessions using the old ID format need a new login. Staff migrations add roles, permission levels and separate staff membership tables. Email, password hash and profile stay in Users; Admin and Personnel link to that shared identity, avoiding duplicate credentials and preserving report ownership.
 

@@ -2,6 +2,7 @@ import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
   recenter: false,
+  reportLocationMode: "idle",
   terrainMode: "street",
   authMode: null,
   isProfileOpen: false,
@@ -23,6 +24,9 @@ const actionSlice = createSlice({
     callRecenter: (state) => {
       state.recenter = !state.recenter;
     },
+    setReportLocationMode: (state, action) => {
+      state.reportLocationMode = action.payload;
+    },
     callSignup: (state) => {
       state.authMode = state.authMode === "signup" ? null : "signup";
     },
@@ -35,6 +39,6 @@ const actionSlice = createSlice({
   },
 });
 
-export const { callRecenter, callSignup, callLogin, closeAuth, toggleTerrain, openProfile, closeProfile } =
+export const { callRecenter, setReportLocationMode, callSignup, callLogin, closeAuth, toggleTerrain, openProfile, closeProfile } =
   actionSlice.actions;
 export default actionSlice.reducer;
