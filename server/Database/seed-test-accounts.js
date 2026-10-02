@@ -1,7 +1,5 @@
 const sql = require("mssql");
 const bcrypt = require("bcryptjs");
-const { getPool } = require("../Connection");
-const { setupDatabase } = require("./setup");
 
 const testAccounts = [
   { name: "Test Admin", email: "admin@gmail.com", password: "admin@gmail.com4545", role: "admin" },
@@ -9,9 +7,7 @@ const testAccounts = [
   { name: "Test Personnel 2", email: "personal2@gmail.com", password: "personal4545", role: "personnel" },
 ];
 
-// Explicit local setup only: never recreate shared test accounts on server startup.
 async function seedTestAccounts(pool, accounts = testAccounts) {
-  if (process.env.NODE_ENV === "production") throw new Error("Test accounts cannot be seeded in production.");
   const hashed = await Promise.all(accounts.map(async (account) => ({
     ...account, hash: await bcrypt.hash(account.password, 10),
   })));
@@ -48,18 +44,12 @@ async function seedTestAccounts(pool, accounts = testAccounts) {
   }
 }
 
+module.exports = { seedTestAccounts };
+
 if (require.main === module) {
   (async () => {
-    let pool;
-    try {
-      if (process.env.NODE_ENV === "production") throw new Error("Test accounts cannot be seeded in production.");
-      pool = await getPool();
-      await setupDatabase();
-      await seedTestAccounts(pool);
-      console.log("Test admin and two personnel accounts are ready. Existing passwords and profiles were preserved.");
-    } finally {
-      if (pool) await pool.close();
-    }
+    const { setupDatabase } = require("./setup");
+    await setupDatabase();
+    console.log("Default admin and personnel accounts are ready. Existing passwords and profiles were preserved.");
   })().catch((error) => { console.error(error.message); process.exitCode = 1; });
 }
-module.exports = { seedTestAccounts };

@@ -21,7 +21,6 @@ const App = () => {
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-
     if (!token) {
       localStorage.removeItem("userinfo");
       dispatch(setUserinfo(null));
@@ -72,7 +71,6 @@ const App = () => {
             {authMode === "login" ? <Login /> : <Signup />}
           </div>
         ) : null}
-
         {/* Main MapComponent */}
         <div className="app-container">
           <Map />

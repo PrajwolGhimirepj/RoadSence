@@ -4,8 +4,9 @@ import {
   getPendingReports,
   reviewReport,
 } from "../../server/Reports/client/api.mjs";
-import { reportDeleted, reportSaved } from "../Redux/slices/ReportsSlice";
+import { reportSaved } from "../Redux/slices/ReportsSlice";
 import { setNotification } from "../Redux/slices/NotificationSlice";
+import "./PendingQueue.css";
 import useDashboard from "./useDashboard";
 import { formatReportTime } from "../../shared/report-time.mjs";
 
@@ -26,23 +27,8 @@ export default function PendingQueue() {
         token,
       );
       if (localStorage.getItem("token") !== token) return;
-      if (saved === null) {
-        dispatch(reportDeleted(report.Report_ID));
-        dispatch(
-          setNotification({
-            message: `Report #${report.Report_ID} rejected`,
-            type: "success",
-          }),
-        );
-      } else {
-        dispatch(reportSaved(saved));
-        dispatch(
-          setNotification({
-            message: `Report #${saved.Report_ID} ${Status.toLowerCase()}`,
-            type: "success",
-          }),
-        );
-      }
+      dispatch(reportSaved(saved));
+      dispatch(setNotification({ message: `Report group #${saved.Report_ID} ${Status.toLowerCase()}`, type: "success" }));
       refresh();
     } catch (err) {
       setActionError(err.message);
@@ -64,8 +50,7 @@ export default function PendingQueue() {
         </button>
       </div>
       <p>
-        Review each report on its own evidence. Nearby matches are suggestions,
-        not confirmed duplicates.
+        Reports sharing a condition within 100 metres are handled together. Review all linked evidence before deciding on the group.
       </p>
       {loading && <p role="status">Loading reports…</p>}
       {(error || actionError) && (
@@ -75,7 +60,7 @@ export default function PendingQueue() {
       )}
       {items?.length === 0 && <p>No reports waiting for review.</p>}
       {items?.map((report) => (
-        <article className="staff-card" key={report.Report_ID}>
+        <article className="staff-card pq-card" key={report.Report_ID}>
           <strong>
             #{report.Report_ID} · {report.Condition_Type}
           </strong>
@@ -95,26 +80,37 @@ export default function PendingQueue() {
           {report.Created_At && (
             <small>{formatReportTime(report.Created_At)}</small>
           )}
-          {report.Nearby_Count > 0 && (
-            <p className="staff-nearby">
-              {report.Nearby_Count} other report(s) of this condition within 100
-              m.
-            </p>
+          {report.Duplicate_Count > 0 && (
+            <details className="pq-dup">
+              <summary>{report.Duplicate_Count} linked report(s) - review evidence</summary>
+              {report.Duplicates.map((duplicate) => (
+                <article className="staff-card" key={duplicate.Report_ID}>
+                  <strong>#{duplicate.Report_ID} - {duplicate.Condition_Type}</strong>
+                  <p>{duplicate.Reporter_Name} - {duplicate.Severity}</p>
+                  <p>{duplicate.Description}</p>
+                  <small>{formatReportTime(duplicate.Created_At)}</small>
+                  <p>{Number(duplicate.Latitude).toFixed(6)}, {Number(duplicate.Longitude).toFixed(6)}</p>
+                  {duplicate.Image_Link && <a href={duplicate.Image_Link} target="_blank" rel="noreferrer"><img src={duplicate.Image_Link} alt="Linked report evidence" /></a>}
+                </article>
+              ))}
+            </details>
           )}
           <div className="staff-buttons">
             <button
               type="button"
               disabled={busy !== null}
+              className="pq-btn pq-verify"
               onClick={() => decide(report, "Verified")}
             >
-              Verify
+              Verify group
             </button>
             <button
               type="button"
               disabled={busy !== null}
+              className="pq-btn pq-reject"
               onClick={() => decide(report, "Rejected")}
             >
-              Reject
+              Reject group
             </button>
             {busy === report.Report_ID && <span role="status">Saving…</span>}
           </div>

@@ -82,7 +82,7 @@ export default function Map() {
   const reports = useSelector((state) => state.reports);
   const [userLocation, setUserLocation] = useState(null);
   const [draft, setDraft] = useState(null);
-  const [reload, setReload] = useState(0);
+
   const [deleting, setDeleting] = useState(null);
   const reportLocationMode = useSelector((state) => state.Actions.reportLocationMode);
   const baseLayer = baseLayers[terrainMode] || baseLayers.street;
@@ -134,7 +134,7 @@ export default function Map() {
         }
       });
     return () => controller.abort();
-  }, [dispatch, reload, user]);
+  }, [dispatch, user, reports.version]);
 
   useEffect(() => {
     if (reportLocationMode !== "locating" || !user) return;
@@ -179,7 +179,6 @@ export default function Map() {
       ? await updateReport(draft.Report_ID, data, token)
       : await createReport(data, token);
     dispatch(reportSaved(saved));
-    setReload((value) => value + 1);
     dispatch(
       setNotification({
         message: draft.Report_ID ? "Report updated" : "Report submitted",
@@ -226,7 +225,7 @@ export default function Map() {
                 key={report.Report_ID}
                 condition={report}
                 viewerRole={user?.Role}
-                isMine={user?.User_ID === report.User_ID}
+                isMine={Boolean(report.Is_Mine) || user?.User_ID === report.User_ID}
                 canEdit={user?.User_ID === report.User_ID}
                 deleting={deleting === report.Report_ID}
                 onEdit={() => setDraft(report)}

@@ -1,6 +1,10 @@
 const sql = require("mssql");
 const { getPool } = require("../Connection");
 async function userInfo(req, res) {
+  if (req.user.Store === "json") {
+    const user = await require("./userStore").findUser("User_ID", req.user.User_ID);
+    return user ? res.json(require("./session").publicUser(user)) : res.status(404).json({ error: "User not found" });
+  }
   const pool = await getPool();
   const result = await pool
     .request()

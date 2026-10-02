@@ -1,6 +1,7 @@
 const sql = require("mssql");
 const { getPool } = require("../Connection");
 const { createProtectedReport } = require("./protection");
+const { groupTransaction, attachReport, DETACH_REPORT } = require("./groups");
 function reportID(req, res) {
   const id = Number(req.params.id);
   if (
@@ -29,18 +30,19 @@ async function listReports(req, res) {
     if (!account.recordset[0]) return res.status(401).json({ error: "Please log in again." });
     staff = ["admin", "personnel"].includes(account.recordset[0].Role) && Boolean(account.recordset[0].StaffMember);
   }
-  const visibility = mine ? "AND r.User_ID = @User_ID" : staff ? ""
-    : "AND (r.Status = 'Verified' OR r.User_ID = @User_ID OR r.Created_At > DATEADD(HOUR, -48, SYSUTCDATETIME()))";
+  const visibility = mine ? "AND r.User_ID = @User_ID" : !userID ? "AND r.Status = 'Verified'"
+    : staff ? "" : `AND (r.Status = 'Verified' OR r.User_ID = @User_ID
+      OR r.Created_At > DATEADD(HOUR, -48, SYSUTCDATETIME())
+      OR EXISTS (SELECT 1 FROM dbo.Reports d WHERE d.Master_Report_ID = r.Report_ID
+        AND (d.User_ID = @User_ID OR d.Created_At > DATEADD(HOUR, -48, SYSUTCDATETIME()))))`;
   const result = await request.query(`SELECT r.Report_ID, r.User_ID, r.Latitude, r.Longitude,
-      r.Description, r.Severity, r.Condition_Type, r.Image_Link, r.Status, r.Created_At, r.Reviewed_At, r.Revision,
-      CASE WHEN r.User_ID = @User_ID THEN 1 ELSE 0 END AS Is_Mine,
+      r.Description, r.Severity, r.Condition_Type, r.Image_Link, r.Status, r.Created_At, r.Reviewed_At, r.Revision, r.Master_Report_ID,
+      CASE WHEN r.User_ID = @User_ID OR EXISTS (SELECT 1 FROM dbo.Reports d
+        WHERE d.Master_Report_ID = r.Report_ID AND d.User_ID = @User_ID) THEN 1 ELSE 0 END AS Is_Mine,
       (SELECT COUNT(DISTINCT nearby.User_ID) FROM dbo.Reports nearby
-        WHERE nearby.Status <> 'Rejected' AND nearby.Condition_Type = r.Condition_Type
-          AND geography::Point(nearby.Latitude, nearby.Longitude, 4326)
-            .STDistance(geography::Point(r.Latitude, r.Longitude, 4326)) <= 100
-          AND (nearby.Report_ID = r.Report_ID OR nearby.Status = 'Verified' OR nearby.User_ID = @User_ID
-            OR nearby.Created_At > DATEADD(HOUR, -48, SYSUTCDATETIME()))) AS Reporter_Count
-    FROM dbo.Reports r WHERE r.Status <> 'Rejected' ${visibility} ORDER BY r.Report_ID DESC`);
+        WHERE nearby.Report_ID = COALESCE(r.Master_Report_ID, r.Report_ID)
+          OR nearby.Master_Report_ID = COALESCE(r.Master_Report_ID, r.Report_ID)) AS Reporter_Count
+    FROM dbo.Reports r WHERE ${mine ? "1 = 1" : "r.Status <> 'Rejected' AND r.Master_Report_ID IS NULL"} ${visibility} ORDER BY r.Report_ID DESC`);
   return res.json(result.recordset);
 }
 async function saveReport(req, res) {
@@ -57,43 +59,54 @@ async function saveReport(req, res) {
     .input("Longitude", sql.Decimal(9, 6), value.Longitude)
     .input("Description", sql.NVarChar(2000), value.Description)
     .input("Severity", sql.NVarChar(20), value.Severity)
-    .input("Condition_Type", sql.NVarChar(50), value.Condition_Type)
+    .input("Condition_Type", sql.NVarChar(255), value.Condition_Type)
     .input("Image_Link", sql.NVarChar(2048), value.Image_Link);
   const output =
-    "INSERTED.Report_ID, INSERTED.User_ID, INSERTED.Latitude, INSERTED.Longitude, INSERTED.Description, INSERTED.Severity, INSERTED.Condition_Type, INSERTED.Image_Link, INSERTED.Status, INSERTED.Created_At, INSERTED.Reviewed_At, INSERTED.Revision";
+    "INSERTED.Report_ID, INSERTED.User_ID, INSERTED.Latitude, INSERTED.Longitude, INSERTED.Description, INSERTED.Severity, INSERTED.Condition_Type, INSERTED.Image_Link, INSERTED.Status, INSERTED.Created_At, INSERTED.Reviewed_At, INSERTED.Revision, INSERTED.Master_Report_ID";
   if (!id) {
     return createProtectedReport(pool, req, res, async (request) => {
       const result = await bindReport(request).query(`INSERT INTO dbo.Reports
         (User_ID, Latitude, Longitude, Description, Severity, Condition_Type, Image_Link)
         OUTPUT ${output} VALUES (@User_ID, @Latitude, @Longitude, @Description, @Severity, @Condition_Type, @Image_Link)`);
-      return result.recordset[0];
+      return attachReport(request, result.recordset[0]);
     });
   }
-  const request = bindReport(pool.request()).input("Report_ID", sql.Int, id);
-  const result = await request.query(
+  const saved = await groupTransaction(pool, async (tx) => {
+    const request = bindReport(new sql.Request(tx)).input("Report_ID", sql.Int, id);
+    const owned = await request.query("SELECT Report_ID FROM dbo.Reports WHERE Report_ID = @Report_ID AND User_ID = @User_ID");
+    if (!owned.recordset[0]) return null;
+    await request.query(DETACH_REPORT);
+    const result = await request.query(
     `UPDATE dbo.Reports SET Latitude = @Latitude, Longitude = @Longitude, Description = @Description,
        Severity = @Severity, Condition_Type = @Condition_Type, Image_Link = @Image_Link,
        Status = 'Pending', Reviewed_At = NULL, Reviewed_By = NULL, Revision = Revision + 1
        OUTPUT ${output} WHERE Report_ID = @Report_ID AND User_ID = @User_ID`,
   );
-  if (!result.recordset[0])
+    return attachReport(request, result.recordset[0]);
+  });
+  if (!saved)
     return res
       .status(404)
       .json({ error: "Report not found or you do not own it." });
-  return res.json(result.recordset[0]);
+  return res.json(saved);
 }
 async function deleteReport(req, res) {
   const id = reportID(req, res);
   if (id === null) return;
   const pool = await getPool();
-  const result = await pool
-    .request()
+  const deleted = await groupTransaction(pool, async (tx) => {
+    const request = new sql.Request(tx)
     .input("Report_ID", sql.Int, id)
-    .input("User_ID", sql.Int, req.user.User_ID)
-    .query(
+    .input("User_ID", sql.Int, req.user.User_ID);
+    const owned = await request.query("SELECT Report_ID FROM dbo.Reports WHERE Report_ID = @Report_ID AND User_ID = @User_ID");
+    if (!owned.recordset[0]) return false;
+    await request.query(DETACH_REPORT);
+    await request.query(
       "DELETE FROM dbo.Reports WHERE Report_ID = @Report_ID AND User_ID = @User_ID",
     );
-  if (!result.rowsAffected[0])
+    return true;
+  });
+  if (!deleted)
     return res
       .status(404)
       .json({ error: "Report not found or you do not own it." });

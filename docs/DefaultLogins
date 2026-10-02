@@ -1,4 +1,12 @@
-admin@gmail.com and password as  admin@gmail.com4545
-personal1@gmail.com 
-personal2@gmail.com 
-personal4545 as password.
+Default accounts created automatically during database setup:
+
+npm install
+npm install --prefix server
+npm run dev
+
+Email Password Role
+admin@gmail.com admin@gmail.com4545 Admin
+personal1@gmail.com personal4545 Personnel
+personal2@gmail.com personal4545 Personnel
+
+Passwords are stored as bcrypt hashes. Setup preserves existing passwords and profiles. These credentials are provisioned in production; change the passwords or remove the accounts before exposing the service publicly.

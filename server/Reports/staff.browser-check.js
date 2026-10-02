@@ -22,6 +22,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       { Report_ID: 10, User_ID: 1, Latitude: 27.7172, Longitude: 85.324, Description: "Original report", Severity: "High", Condition_Type: "Pothole", Image_Link: null, Status: "Pending", Revision: 0, Created_At: "2026-09-30T10:00:00Z", Reviewed_At: null },
       { Report_ID: 11, User_ID: 2, Latitude: 27.7173, Longitude: 85.324, Description: "Nearby report", Severity: "Low", Condition_Type: "Pothole", Image_Link: null, Status: "Pending", Revision: 0, Created_At: null, Reviewed_At: null },
     ];
+    reports.push({ ...reports[0], Report_ID: 12, User_ID: 2, Description: "Linked evidence", Master_Report_ID: 10 });
     let accounts = [{ ...user, Role: "admin", Report_Count: 1 }, { User_ID: 2, UserName: "Other Driver", Email: "other@example.com", Role: "citizen", Report_Count: 1 }];
     let denyQueue = false;
     let deletions = 0;
@@ -35,10 +36,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
         if (method === "PUT") user = { ...user, ...route.request().postDataJSON() };
         return send(user);
       }
-      if (url.pathname === "/api/reports") return send(reports);
+      if (url.pathname === "/api/reports") return send(reports.filter((r) => !r.Master_Report_ID && r.Status !== "Rejected"));
+      if (url.pathname === "/api/reports/mine") return send(reports.filter((r) => r.User_ID === user.User_ID));
+      if (url.pathname === "/api/reports/block-status") return send({ blocked: false, seconds_left: 0 });
       if (url.pathname === "/api/reports/pending") {
         if (denyQueue) return send({ error: "You do not have access to this feature." }, 403);
-        return send(reports.filter((r) => r.Status === "Pending").map((r) => ({ ...r, Reporter_Name: "Fixture driver", Nearby_Count: 1 })));
+        return send(reports.filter((r) => r.Status === "Pending" && !r.Master_Report_ID).map((r) => ({ ...r, Reporter_Name: "Fixture driver", Duplicate_Count: reports.filter((d) => d.Master_Report_ID === r.Report_ID).length, Duplicates: reports.filter((d) => d.Master_Report_ID === r.Report_ID) })));
       }
       if (/\/api\/reports\/\d+\/status$/.test(url.pathname)) {
         assert.equal(method, "PATCH");
@@ -47,7 +50,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
         const body = route.request().postDataJSON();
         const report = reports.find((r) => r.Report_ID === id);
         assert.equal(body.Revision, report.Revision);
-        Object.assign(report, { Status: body.Status, Revision: report.Revision + 1, Reviewed_At: "2026-10-01T10:00:00Z" });
+        for (const report of reports.filter((r) => r.Report_ID === id || r.Master_Report_ID === id)) Object.assign(report, { Status: body.Status, Revision: report.Revision + 1, Reviewed_At: "2026-10-01T10:00:00Z" });
         return send(report);
       }
       if (url.pathname === "/api/admin/users") return send(accounts);
@@ -64,7 +67,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await page.getByRole("button", { name: "Open profile" }).click();
     await page.getByText("Original report", { exact: true }).waitFor();
     assert.equal(await page.locator(".staff-tools").count(), 0);
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.getByRole("button", { name: "Edit profile", exact: true }).click();
     await page.getByRole("textbox", { name: "User name", exact: true }).fill("Updated Driver");
     await page.getByRole("button", { name: "Save profile", exact: true }).click();
     await page.locator(".profile-name").filter({ hasText: "Updated Driver" }).waitFor();
@@ -74,17 +77,21 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await page.reload();
     await page.getByRole("button", { name: "Logout", exact: true }).waitFor();
     await page.getByRole("button", { name: "Open profile" }).click();
-    await page.getByText("Review reports", { exact: true }).click();
+    await page.getByRole("button", { name: "Pending reports", exact: true }).click();
     const queue = page.getByRole("region", { name: "Report review queue" });
     await queue.getByText("Original report", { exact: true }).waitFor();
-    assert.equal(await page.getByText("Manage accounts", { exact: true }).count(), 0);
-    const first = queue.locator("article").filter({ hasText: "Original report" });
-    await first.getByText("1 other report(s) of this condition within 100 m.", { exact: true }).waitFor();
-    await first.getByRole("button", { name: "Verify", exact: true }).click();
-    await page.locator(".profile-report").getByText("Verified by road personnel", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Accounts", exact: true }).count(), 0);
+    const first = queue.locator(":scope > article").filter({ hasText: "Original report" });
+    await first.getByText("1 linked report(s) - review evidence", { exact: true }).click();
+    await first.getByText("Linked evidence", { exact: true }).waitFor();
+    await first.getByRole("button", { name: "Verify group", exact: true }).click();
+    await page.locator(".ring-official").waitFor();
     await queue.getByRole("heading", { name: "Report review queue (1)", exact: true }).waitFor();
-    await queue.getByRole("button", { name: "Reject", exact: true }).click();
+    await queue.getByRole("button", { name: "Reject group", exact: true }).click();
     await queue.getByText("No reports waiting for review.", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "My reports", exact: true }).click();
+    await page.getByRole("region", { name: "My reports" }).getByText("Verified by road personnel", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Pending reports", exact: true }).click();
     denyQueue = true;
     await queue.getByRole("button", { name: "Refresh", exact: true }).click();
     await queue.getByRole("alert").filter({ hasText: "You do not have access" }).waitFor();
@@ -95,7 +102,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await page.reload();
     await page.getByRole("button", { name: "Logout", exact: true }).waitFor();
     await page.getByRole("button", { name: "Open profile" }).click();
-    await page.getByText("Manage accounts", { exact: true }).click();
+    await page.getByRole("button", { name: "Accounts", exact: true }).click();
     const panel = page.getByRole("region", { name: "Account management" });
     await panel.getByText("Other Driver", { exact: true }).waitFor();
     assert.equal(await panel.getByRole("button", { name: "Delete account", exact: true }).count(), 1);

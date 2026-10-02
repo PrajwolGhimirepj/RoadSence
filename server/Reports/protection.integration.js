@@ -54,7 +54,8 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
     const before = await blockedUntil();
     assert.equal((await request("/reports", owner.token, body)).status, 429);
     assert.equal(await blockedUntil(), before, "Retrying never extends an active block");
-    assert.equal((await request(`/reports/${first.Report_ID}/status`, staff.token, { Status: "Rejected", Revision: 0 }, "PATCH")).status, 204);
+    const group = (await request("/reports/pending", staff.token)).data.find((r) => r.Report_ID === first.Report_ID);
+    assert.equal((await request(`/reports/${first.Report_ID}/status`, staff.token, { Status: "Rejected", Revision: group.Revision }, "PATCH")).status, 200);
     const second = submissions.filter((r) => r.status === 201)[1].data;
     assert.equal((await request(`/reports/${second.Report_ID}`, owner.token, undefined, "DELETE")).status, 204);
     assert.equal((await request("/reports", owner.token, body)).status, 429);
@@ -106,7 +107,7 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
     assert.equal((await request("/reports", other.token, body)).status, 201);
 
     // Isolate visibility fixtures, retaining the submission ledger.
-    for (const user of users) await pool.request().input("id", sql.Int, user.user.User_ID).query("DELETE FROM dbo.Reports WHERE User_ID = @id");
+    for (const user of users) await pool.request().input("id", sql.Int, user.user.User_ID).query("UPDATE dbo.Reports SET Master_Report_ID = NULL WHERE Master_Report_ID IN (SELECT Report_ID FROM dbo.Reports WHERE User_ID = @id); DELETE FROM dbo.Reports WHERE User_ID = @id");
     async function fixture(Status, age, user = owner, condition = "Pothole") {
       return (await pool.request().input("id", sql.Int, user.user.User_ID).input("status", sql.VarChar(10), Status)
         .input("age", sql.Int, age).input("condition", sql.NVarChar(50), condition).query(`
@@ -124,11 +125,11 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
     const rows = async (token) => (await request("/reports", token)).data;
     const guests = await rows();
     assert.ok(guests.some((r) => r.Report_ID === verified));
-    assert.equal(guests.find((r) => r.Report_ID === recent).Reporter_Count, 2, "Guests see recent community reports and nearby counts");
+    assert.ok(!guests.some((r) => r.Report_ID === recent), "Guests only see verified reports");
     assert.ok(guests.every((r) => !r.Is_Mine));
     assert.ok(!guests.some((r) => [old, unknown, rejected].includes(r.Report_ID)));
     const community = await rows(other.token);
-    assert.equal(community.find((r) => r.Report_ID === recent).Reporter_Count, 2, "Count distinct nearby people of the same condition");
+    assert.equal(community.find((r) => r.Report_ID === recent).Reporter_Count, 1, "Unlinked historical reports count only their own reporter");
     assert.ok(!community.some((r) => [old, unknown, rejected].includes(r.Report_ID)));
     for (const token of [owner.token, staff.token]) {
       const reports = await rows(token);
@@ -136,12 +137,13 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
       assert.ok(!reports.some((r) => r.Report_ID === rejected));
     }
     const mine = (await request("/reports/mine", owner.token)).data;
-    assert.equal(mine.length, 4);
+    assert.equal(mine.length, 5);
     assert.ok(mine.every((r) => r.User_ID === owner.user.User_ID));
     await setAccountRole(pool, staff.user.Email, "citizen");
     assert.ok(!(await rows(staff.token)).some((r) => r.Report_ID === old), "Staff visibility is revoked immediately");
   } finally {
     for (const Email of emails) await pool.request().input("Email", sql.VarChar(254), Email).query(`
+      UPDATE dbo.Reports SET Master_Report_ID = NULL WHERE Master_Report_ID IN (SELECT r.Report_ID FROM dbo.Reports r JOIN dbo.Users u ON r.User_ID = u.User_ID WHERE u.Email = @Email);
       DELETE FROM dbo.Reports WHERE User_ID IN (SELECT User_ID FROM dbo.Users WHERE Email = @Email);
       DELETE FROM dbo.Users WHERE Email = @Email;`);
     await new Promise((resolve) => server.close(resolve));

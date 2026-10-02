@@ -118,7 +118,7 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
     const queue = await request("/reports/pending", { token: staff.token });
     assert.equal(queue.status, 200, JSON.stringify(queue.data));
     assert.equal(
-      queue.data.find((r) => r.Report_ID === report.Report_ID).Nearby_Count,
+      queue.data.find((r) => r.Report_ID === report.Report_ID).Duplicate_Count,
       1,
     );
     assert.ok(
@@ -162,7 +162,7 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
     const reviewed = await request(path, {
       method: "PATCH",
       token: staff.token,
-      body: { Status: "Verified", Revision: 0 },
+      body: { Status: "Verified", Revision: queue.data.find((r) => r.Report_ID === report.Report_ID).Revision },
     });
     assert.equal(reviewed.status, 200, JSON.stringify(reviewed.data));
     assert.equal(reviewed.data.Status, "Verified");
@@ -187,7 +187,7 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
     const edited = await request(`/reports/${report.Report_ID}`, {
       method: "PUT",
       token: owner.token,
-      body: { ...body, Description: "Owner changed evidence" },
+      body: { ...body, Description: "Owner changed evidence", Latitude: body.Latitude + 1 },
     });
     assert.equal(edited.status, 200);
     assert.equal(edited.data.Status, "Pending");
@@ -210,7 +210,7 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
           body: { Status: "Rejected", Revision: edited.data.Revision },
         })
       ).status,
-      204,
+      200,
     );
     const publicRows = (await request("/reports")).data;
     assert.ok(
@@ -222,9 +222,9 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
       await request("/reports/mine", { token: owner.token })
     ).data.find((r) => r.Report_ID === report.Report_ID);
     assert.equal(
-      persisted,
-      undefined,
-      "Rejected reports must be deleted from the reporter's view",
+      persisted.Status,
+      "Rejected",
+      "Rejected reports remain in the reporter history",
     );
     // Revoking a role must invalidate staff access even with the same token.
     await role(staff, "citizen");
@@ -237,7 +237,7 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
     assert.equal(accounts.status, 200);
     assert.equal(
       accounts.data.find((u) => u.User_ID === owner.user.User_ID).Report_Count,
-      0,
+      1,
     );
     assert.ok(accounts.data.every((u) => u.Password === undefined));
     assert.equal(
@@ -285,7 +285,7 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
     );
     assert.equal(
       (await request("/reports/mine", { token: owner.token })).data.length,
-      0,
+      1,
     );
     assert.equal(
       (

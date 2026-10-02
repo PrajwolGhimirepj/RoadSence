@@ -14,6 +14,21 @@ test("staff logins enforce account type, membership and permission levels; seedi
   const registerFixture = signupFixture(t);
   await setupDatabase();
   const pool = await getPool();
+  const defaultAccounts = await pool.request().query(`
+    SELECT u.Email, u.Role,
+      CASE WHEN u.Role = 'admin' AND EXISTS
+        (SELECT 1 FROM dbo.Admin a WHERE a.User_ID = u.User_ID) THEN 1
+        WHEN u.Role = 'personnel' AND EXISTS
+        (SELECT 1 FROM dbo.Personnel p WHERE p.User_ID = u.User_ID) THEN 1
+        ELSE 0 END AS HasMembership
+    FROM dbo.Users u
+    WHERE u.Email IN ('admin@gmail.com', 'personal1@gmail.com', 'personal2@gmail.com')
+    ORDER BY u.Email`);
+  assert.deepEqual(defaultAccounts.recordset, [
+    { Email: "admin@gmail.com", Role: "admin", HasMembership: 1 },
+    { Email: "personal1@gmail.com", Role: "personnel", HasMembership: 1 },
+    { Email: "personal2@gmail.com", Role: "personnel", HasMembership: 1 },
+  ]);
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}/api`;

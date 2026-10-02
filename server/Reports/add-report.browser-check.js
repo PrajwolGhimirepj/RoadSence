@@ -60,12 +60,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     assert.equal(saved.length, 0, "Opening a report must not submit it");
     async function fillAndSubmit(description) {
       await form.getByRole("button", { name: "Pothole", exact: true }).click();
+      await form.getByRole("button", { name: "Flooding", exact: true }).click();
       await form.getByRole("button", { name: "High", exact: true }).click();
       await form.getByLabel("Description:", { exact: true }).fill(description);
       await form.getByRole("button", { name: "Submit report", exact: true }).click();
       await form.waitFor({ state: "hidden" });
     }
     await fillAndSubmit("Current location fixture");
+    assert.equal(saved[0].Condition_Type, "Pothole, Flooding");
     assert.equal(saved[0].Latitude, 27.7172);
     assert.equal(saved[0].Longitude, 85.324);
 

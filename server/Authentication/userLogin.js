@@ -2,6 +2,7 @@ const sql = require("mssql");
 const bcrypt = require("bcryptjs");
 const { getPool } = require("../Connection");
 const { generateSessionToken } = require("./session");
+const { isFallback } = require("./storage");
 async function loginUser(req, res) {
   const accountType = req.body?.AccountType ?? "citizen";
   if (!["citizen", "personnel", "admin"].includes(accountType))
@@ -18,6 +19,12 @@ async function loginUser(req, res) {
         error: Object.values(errors)[0],
         errors: { Email: errors.email, Password: errors.password },
       });
+  if (isFallback()) {
+    const user = await require("./userStore").findUser("Email", email);
+    if (accountType !== "citizen" || !user || !(await bcrypt.compare(password, user.Password)))
+      return res.status(401).json({ error: "Invalid credentials" });
+    return res.json(generateSessionToken(user));
+  }
   const pool = await getPool();
   const result = await pool
     .request()

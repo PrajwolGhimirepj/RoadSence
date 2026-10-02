@@ -1,6 +1,14 @@
 .staff-tools {
   margin-top: 18px;
 }
+.dashboard-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0; }
+.dashboard-tabs button { border: 1px solid #ddd; border-radius: 999px; padding: 8px 12px; background: #fff; cursor: pointer; }
+.dashboard-tabs button[aria-current] { background: #254d39; color: white; border-color: #254d39; }
+.account-dashboard .pq-card { background: white; }
+.account-dashboard .pq-verify { background: #2e9e5b; color: white; border: 0; }
+.account-dashboard .pq-reject { color: #bf2929; border-color: #bf2929; }
+.account-dashboard .ap-card { flex-wrap: wrap; }
+.account-dashboard .ap-info { flex: 1; }
 .staff-tools details {
   border-top: 1px solid #ddd;
   padding: 12px 0;

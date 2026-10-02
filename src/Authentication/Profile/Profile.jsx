@@ -5,9 +5,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { openProfile, closeProfile } from "../../Redux/slices/ActionsSlice";
 import { setUserinfo } from "../../Redux/slices/auth/authSlice";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
-import StaffTools from "../../Dashboards/StaffTools";
-import ReportStatus from "../../Dashboards/ReportStatus";
-import ReportBlockNotice from "../../Dashboards/ReportBlockNotice";
+import AccountDashboard from "../../Dashboards/AccountDashboard";
 import {
   updateProfile,
   persistImage,
@@ -193,12 +191,7 @@ export default function Profile({ onLogin }) {
   const user = useSelector((state) => state.auth.userinfo);
   const isOpen = useSelector((state) => state.Actions.isProfileOpen);
   const [editing, setEditing] = useState(false);
-  const reports = useSelector((state) => state.reports);
   const dispatch = useDispatch();
-  const myReports = reports.items.filter(
-    (report) =>
-      report.User_ID === user?.User_ID && report.Status !== "Rejected",
-  );
   return (
     <div className={`profile-card ${isOpen ? "profile-expanded" : ""}`}>
       {/* Row-1 */}
@@ -301,52 +294,12 @@ export default function Profile({ onLogin }) {
         </button>
       )}
 
-      {/* Reports Section (Currently commented out) */}
       {isOpen && (
-        <>
-          <h2 className="profile-section-title">
-            {user ? `My reports (${myReports.length})` : "Verified reports"}
-          </h2>
-          <div className="profile-reports-box">
-            {user && <ReportBlockNotice key={user.User_ID} />}
-            {!user ? (
-              <p className="profile-guest-note">
-                You are browsing as a guest and can see verified road reports.
-                Log in to report a problem and see community reports.
-              </p>
-            ) : reports.error ? (
-              <p role="alert">{reports.error} Use Retry on the map.</p>
-            ) : !reports.loaded ? (
-              <p>Loading reports…</p>
-            ) : myReports.length === 0 ? (
-              <p>No reports yet. Double-click the map to add one.</p>
-            ) : (
-              myReports.map((report) => (
-                <article className="profile-report" key={report.Report_ID}>
-                  {report.Image_Link && (
-                    <img
-                      src={report.Image_Link}
-                      alt="Reported road condition"
-                    />
-                  )}
-                  <div>
-                    <strong>{report.Condition_Type}</strong>
-                    <span>
-                      {report.Severity} severity · #{report.Report_ID}
-                    </span>
-                    <p>{report.Description}</p>
-                    <ReportStatus report={report} />
-                    <small>
-                      {report.Latitude.toFixed(6)},{" "}
-                      {report.Longitude.toFixed(6)}
-                    </small>
-                  </div>
-                </article>
-              ))
-            )}
-          </div>
-          {user && <StaffTools key={user.User_ID} user={user} />}
-        </>
+        <div className="profile-reports-box">
+          {user ? <AccountDashboard key={`${user.Account_Store || "sql"}:${user.User_ID}:${user.Role}`} user={user} /> : (
+            <p className="profile-guest-note">You are browsing verified road reports. Log in to report a problem and see community reports.</p>
+          )}
+        </div>
       )}
     </div>
   );

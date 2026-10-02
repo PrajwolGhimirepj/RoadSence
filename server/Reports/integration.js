@@ -136,8 +136,8 @@ test("SQL-backed signup, login, profile, report CRUD, image persistence and owne
     );
     const body = {
       User_ID: stranger.user.User_ID,
-      Latitude: 27.7172,
-      Longitude: 85.324,
+      Latitude: -61.7172,
+      Longitude: -153.324,
       Description: "Integration test pothole",
       Severity: "High",
       Condition_Type: "Pothole",

@@ -3,6 +3,7 @@ import L from "leaflet";
 import "./PopCard.css";
 import cone from "../Map/ConditionsIcons/cone.png";
 import ReportStatus from "../../Dashboards/ReportStatus";
+import { reportConditions } from "../../../shared/schema.mjs";
 const iconFiles = import.meta.glob("../Map/ConditionsIcons/*.png", { eager: true, import: "default" });
 const getIcon = (name) => iconFiles[`../Map/ConditionsIcons/${name}.png`] || cone;
 const ICONS = { Pothole: "pothole", "Road Block": "roadblock", Flooding: "flooding", "Land Slide": "landslide", Construction: "construction", Other: "other" };
@@ -15,7 +16,7 @@ const TIER_TEXT = {
 export default function PopCard({ condition, viewerRole, isMine }) {
   const tier = condition.Status === "Verified" ? "official" : isMine ? "mine" : ["admin", "personnel"].includes(viewerRole) ? "pending" : "community";
   const severity = ["Low", "Moderate", "High"].includes(condition.Severity) ? condition.Severity.toLowerCase() : "low";
-  const mainIcon = getIcon(ICONS[condition.Condition_Type] || "other");
+  const mainIcon = getIcon(ICONS[reportConditions(condition.Condition_Type)[0]] || "other");
   const badge = tier === "official" ? "verified" : tier === "community" ? "community" : null;
   const ring = tier === "official" ? "ring-official" : `ring-${severity}${tier === "community" ? " ring-community" : ""}`;
   const icon = L.divIcon({
@@ -45,7 +46,7 @@ export default function PopCard({ condition, viewerRole, isMine }) {
               <p className="popcard-date">{condition.Condition_Type}</p>
               <div className="popcard-chips">
                 <span className={`popcard-sev sev-${severity}`}>{condition.Severity}</span>
-                {condition.Reporter_Count > 1 && <span className="popcard-count">Nearby reports by {condition.Reporter_Count} people</span>}
+                {condition.Reporter_Count > 1 && <span className="popcard-count">Reported by {condition.Reporter_Count} people</span>}
               </div>
               <p className="popcard-meta">Report #{condition.Report_ID}</p>
               <p className="popcard-description">{condition.Description}</p>

@@ -1,5 +1,8 @@
 import { validateCredentials } from "./credentials.mjs";
 export const CONDITIONS = ["Pothole", "Road Block", "Flooding", "Land Slide", "Construction", "Other"];
+export function reportConditions(value) {
+  return Array.isArray(value) ? value : typeof value === "string" ? value.split(",").map((item) => item.trim()) : [];
+}
 export const SEVERITIES = ["Low", "Moderate", "High"];
 export function validImageLink(value) {
   if (value === null || value === undefined || value === "") return true;
@@ -32,10 +35,11 @@ export function validateReport(values) {
   value.Description = typeof values?.Description === "string" ? values.Description.trim() : "";
   if (!value.Description || value.Description.length > 2000) errors.Description = "Describe the issue using 1–2000 characters.";
   value.Severity = values?.Severity;
-  value.Condition_Type = values?.Condition_Type;
+  const conditions = reportConditions(values?.Condition_Type);
+  value.Condition_Type = CONDITIONS.filter((condition) => conditions.includes(condition)).join(", ");
   value.Image_Link = values?.Image_Link || null;
   if (!SEVERITIES.includes(value.Severity)) errors.Severity = "Select a severity.";
-  if (!CONDITIONS.includes(value.Condition_Type)) errors.Condition_Type = "Select one condition type.";
+  if (!conditions.length || conditions.length > CONDITIONS.length || conditions.some((condition) => !CONDITIONS.includes(condition))) errors.Condition_Type = "Select one or more valid condition types.";
   if (!validImageLink(values?.Image_Link)) errors.Image_Link = "Enter a valid image URL.";
   return { value, errors };
 }

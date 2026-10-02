@@ -1,6 +1,7 @@
 const sql = require("mssql");
 const { getPool } = require("../Connection");
 const { reportID } = require("../Reports/controller");
+const { GROUP_LOCK } = require("../Reports/groups");
 
 async function listUsers(req, res) {
   const pool = await getPool();
@@ -21,6 +22,7 @@ async function deleteUser(req, res) {
   const result = await pool.request().input("User_ID", sql.Int, id).query(`
     SET XACT_ABORT ON;
     BEGIN TRANSACTION;
+    ${GROUP_LOCK}
     DECLARE @Role VARCHAR(20);
     SELECT @Role = Role FROM dbo.Users WITH (UPDLOCK, HOLDLOCK) WHERE User_ID = @User_ID;
     IF @Role IS NULL
@@ -31,6 +33,11 @@ async function deleteUser(req, res) {
     BEGIN
       COMMIT; SELECT 403 AS Code; RETURN;
     END;
+    UPDATE master SET Revision = Revision + 1 FROM dbo.Reports master
+      WHERE EXISTS (SELECT 1 FROM dbo.Reports child WHERE child.Master_Report_ID = master.Report_ID AND child.User_ID = @User_ID);
+    UPDATE child SET Master_Report_ID = NULL, Revision = child.Revision + 1
+      FROM dbo.Reports child JOIN dbo.Reports master ON child.Master_Report_ID = master.Report_ID
+      WHERE master.User_ID = @User_ID;
     DELETE FROM dbo.Reports WHERE User_ID = @User_ID;
     DELETE FROM dbo.Users WHERE User_ID = @User_ID;
     COMMIT;

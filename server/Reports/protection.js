@@ -1,5 +1,6 @@
 const sql = require("mssql");
 const { getPool } = require("../Connection");
+const { GROUP_LOCK } = require("./groups");
 
 const RULES = [
   { key: "burst", minutes: 5, limit: 10, newLimit: 5, hours: 2 },
@@ -57,6 +58,7 @@ async function createProtectedReport(pool, req, res, insert) {
   const tx = new sql.Transaction(pool);
   await tx.begin();
   try {
+    await new sql.Request(tx).query(GROUP_LOCK);
     const lock = await new sql.Request(tx)
       .input("Resource", sql.NVarChar(255), `report_submit_${req.user.User_ID}`)
       .query(`DECLARE @result INT;

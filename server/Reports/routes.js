@@ -10,6 +10,7 @@ const { listUsers, deleteUser } = require("../Admin/users");
 const { listReports, saveReport, deleteReport } = require("./controller");
 const { getBlockStatus } = require("./protection");
 const { uploadImage, uploadDirectory } = require("./images");
+const { isFallback } = require("../Authentication/storage");
 const router = express.Router();
 router.post("/register", registerUser);
 router.post("/register/otp", requestSignupOtp);
@@ -19,6 +20,8 @@ router.put("/profile", verifyToken, updateProfile);
 router.post("/images", verifyToken, express.json({ limit: "7mb" }), uploadImage);
 router.use("/images", express.static(uploadDirectory, { dotfiles: "deny", setHeaders: (res) => res.setHeader("X-Content-Type-Options", "nosniff") }));
 const reports = express.Router();
+router.use(["/reports", "/admin"], (req, res, next) => isFallback()
+  ? res.status(503).json({ error: "Reports and staff tools are temporarily unavailable. Please try again when the report service is restored." }) : next());
 reports.get("/", (req, res, next) => req.headers.authorization ? verifyToken(req, res, next) : next(), listReports);
 reports.get("/mine", verifyToken, listReports);
 reports.get("/block-status", verifyToken, getBlockStatus);

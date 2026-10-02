@@ -9,6 +9,7 @@ import {
   CONDITIONS,
   SEVERITIES,
   validateReport,
+  reportConditions,
 } from "../../../shared/schema.mjs";
 import { persistImage } from "../../../server/Reports/client/api.mjs";
 import { readImage } from "../../../server/Reports/client/images.mjs";
@@ -19,7 +20,7 @@ export default function Form({ onCancel, onSubmit, initialData }) {
     initialData?.Image_Link ? [initialData.Image_Link] : [],
   );
   const [conditionType, setConditionType] = useState(
-    initialData?.Condition_Type || "",
+    reportConditions(initialData?.Condition_Type),
   );
   const [severity, setSeverity] = useState(initialData?.Severity || "");
   const [description, setDescription] = useState(
@@ -328,14 +329,14 @@ export default function Form({ onCancel, onSubmit, initialData }) {
             />
             {/* Conditions — multi-select */}
             <div className="rfi-section">
-              <label className="rfi-label">Condition type (choose one):</label>
+              <label className="rfi-label">Condition types (choose all that apply):</label>
               <div className="rfi-chips">
                 {CONDITIONS.map((c) => (
                   <button
                     key={c}
-                    className={`rfi-chip ${conditionType === c ? "active" : ""}`}
-                    aria-pressed={conditionType === c}
-                    onClick={() => setConditionType(c)}
+                    className={`rfi-chip ${conditionType.includes(c) ? "active" : ""}`}
+                    aria-pressed={conditionType.includes(c)}
+                    onClick={() => setConditionType((previous) => previous.includes(c) ? previous.filter((item) => item !== c) : [...previous, c])}
                   >
                     {c}
                   </button>

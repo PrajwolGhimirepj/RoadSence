@@ -28,7 +28,7 @@ test("report validation accepts coordinate boundaries and strips client-owned ID
     assert.equal(value.Report_ID, undefined);
   }
 });
-test("invalid coordinates, condition arrays and unsupported severity are rejected", async () => {
+test("invalid coordinates, unknown conditions and unsupported severity are rejected", async () => {
   const { validateReport } = await import("../../shared/schema.mjs");
   for (const [field, values] of [
     [
@@ -38,13 +38,22 @@ test("invalid coordinates, condition arrays and unsupported severity are rejecte
     ["Longitude", [180.01, -180.01, [], {}]],
     ["Description", ["", "  ", "a".repeat(2001), 1]],
     ["Severity", [null, "Critical", ["High"]]],
-    ["Condition_Type", [null, "", ["Pothole", "Flooding"]]],
+    ["Condition_Type", [null, "", [], ["Pothole", "Invalid"], [1], "Pothole,", {}]],
   ])
     for (const value of values)
       assert.ok(
         validateReport({ ...valid, [field]: value }).errors[field],
         `${field}: ${value}`,
       );
+});
+test("multiple conditions normalize to a stable deduplicated list and legacy singles remain valid", async () => {
+  const { validateReport, CONDITIONS } = await import("../../shared/schema.mjs");
+  for (const Condition_Type of [["Flooding", "Pothole", "Pothole"], "Flooding, Pothole"]) {
+    const result = validateReport({ ...valid, Condition_Type });
+    assert.deepEqual(result.errors, {});
+    assert.equal(result.value.Condition_Type, "Pothole, Flooding");
+  }
+  assert.deepEqual(validateReport({ ...valid, Condition_Type: CONDITIONS }).errors, {});
 });
 test("image links accept uploaded paths or HTTP(S) URLs, rejecting unsafe or oversized values", async () => {
   const { validImageLink } = await import("../../shared/schema.mjs");

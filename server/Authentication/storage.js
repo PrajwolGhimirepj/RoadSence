@@ -1,0 +1,15 @@
+let fallback = false;
+function isFallback() { return process.env.AUTH_STORE === "json" || fallback; }
+async function initializeStorage(setupDatabase) {
+  if (isFallback()) return;
+  try {
+    await setupDatabase();
+  } catch (error) {
+    const connectionFailure = ["ESOCKET", "ETIMEOUT", "ELOGIN", "ECONNCLOSED", "ENOTOPEN", "EINSTLOOKUP"].includes(error.code)
+      || /Set DB_NAME|config.server.*required/.test(error.message);
+    if (process.env.ALLOW_JSON_FALLBACK === "false" || !connectionFailure) throw error;
+    fallback = true;
+    console.warn("SQL is unavailable. Using local JSON accounts; reports and staff tools are unavailable. Restart after restoring SQL to reconnect.");
+  }
+}
+module.exports = { isFallback, initializeStorage };

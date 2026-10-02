@@ -63,7 +63,7 @@ async function notifyReporter(pool, report) {
     from: { name: "RoadSence", address: process.env.MAIL_USER.trim() },
     to: email,
     subject: `RoadSence: report #${report.Report_ID} ${report.Status.toLowerCase()}`,
-    text: `Your ${report.Condition_Type} report #${report.Report_ID} has been ${report.Status.toLowerCase()} by road personnel.\n\nOpen RoadSence to see its review status.`,
+    text: `Your ${report.Condition_Type} report #${report.Report_ID} has been ${report.Status.toLowerCase()} by road personnel.${report.Master_Report_ID ? `\nIt was handled together with nearby report #${report.Master_Report_ID}.` : ""}\n\n${report.Status === "Rejected" ? "It is no longer shown on the map. You can see the decision in My reports." : "It is now shown as a verified road condition on the map."}`,
   });
 }
 async function sendSignupOtp(email, code) {

@@ -5,6 +5,10 @@ async function updateProfile(req, res) {
   const { value, errors } = validateUser(req.body);
   if (Object.keys(errors).length)
     return res.status(400).json({ error: Object.values(errors)[0], errors });
+  if (req.user.Store === "json") {
+    const user = await require("./userStore").updateUser(req.user.User_ID, value);
+    return user ? res.json(require("./session").publicUser(user)) : res.status(404).json({ error: "User not found" });
+  }
   const pool = await getPool();
   const result = await pool
     .request()

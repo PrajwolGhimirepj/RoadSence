@@ -1,5 +1,7 @@
 # Latest Dikshya feature integration
 
+Historical notes: [the remaining-feature integration](dikshya-full-integration.md) now adds grouped reports, multiple conditions, verified-only guest maps, retained rejections, role dashboards and JSON account fallback.
+
 Source: **5c5c2a305dc44e0b77c5fafbeeb51cd7c27554c0**, compared only with its parent. Applied to main at **9f2a0c6** without merging earlier branch commits or replacing main's schema/API.
 
 ## Behavior

@@ -8,13 +8,15 @@ React/Vite road-condition map with an Express API and SQL Server storage.
 2. Configure `server/.env` using `server/.env.example`. SQL Server must be running. Setup creates the database named by `DB_NAME` if it is missing; the SQL login needs permission to create databases for that first setup, plus permission to create/alter the application tables. If database creation is restricted, have an administrator create it first. Set a long random `JWT_SECRET`.
 3. Run `npm run dev` from the project root. It starts the API and Vite together. The API automatically creates the missing database and all required tables before listening on port 5000. Vite proxies `/api` to port 5000. No manual SQL scripts are needed.
 
+If SQL cannot connect at startup, JSON account fallback allows OTP signup, login and profile editing; reports and staff tools remain unavailable. Set `ALLOW_JSON_FALLBACK=false` to require SQL, or `AUTH_STORE=json` to explicitly use local accounts. See [fallback storage and recovery](docs/dikshya-full-integration.md#json-account-fallback).
+
 For separate terminals, use `npm start --prefix server` for the API and `npm run dev:client` for Vite. To prepare only the database, use `npm run db:setup --prefix server`. Stop the combined development command with Ctrl+C to stop both servers.
 
-Use **Add report** to open a report at your current location after logging in. If location access is unavailable, tap the map to choose a spot; you can also choose manually while GPS is loading. Double-clicking the map still opens a report at that spot. Check and adjust the pin in the form before submitting; nothing is saved until **Submit report**. Sign up with a user name, email and password, then enter the verification code sent to your email. Each report has one condition type, severity, description, map coordinates and an optional image. Owners can edit/delete their reports from map popups. Open the avatar to edit your user name, email and profile image, and view your reports.
+Use **Add report** to open a report at your current location after logging in. If location access is unavailable, tap the map to choose a spot; you can also choose manually while GPS is loading. Double-clicking the map still opens a report at that spot. Check and adjust the pin in the form before submitting; nothing is saved until **Submit report**. Sign up with a user name, email and password, then enter the verification code sent to your email. Each report has one or more condition types, severity, description, map coordinates and an optional image. Open the avatar to edit your user name, email and profile image, and view your reports.
 
 ## Email notifications
 
-Signup requires a six-digit email verification code before a user record or session is created. Codes expire after 10 minutes, allow five incorrect attempts, and can be resent after 60 seconds. A successful resend invalidates the previous code. SQL stores only keyed code hashes and enforces single use, including simultaneous signup requests. Requests are limited to five per email and 20 per connection IP per hour; the API uses the socket IP and does not trust client-supplied forwarding headers. Behind a proxy, that limit is shared by users of the proxy unless trusted proxy handling is explicitly configured. Old challenge records are removed on subsequent code requests. Existing accounts and explicit local test-account seeds are unaffected.
+Signup requires a six-digit email verification code before a user record or session is created. Codes expire after 10 minutes, allow five incorrect attempts, and can be resent after 60 seconds. A successful resend invalidates the previous code. SQL stores only keyed code hashes and enforces single use, including simultaneous signup requests. Requests are limited to five per email and 20 per connection IP per hour; the API uses the socket IP and does not trust client-supplied forwarding headers. Behind a proxy, that limit is shared by users of the proxy unless trusted proxy handling is explicitly configured. Old challenge records are removed on subsequent code requests. Existing accounts and automatically provisioned default staff accounts are unaffected.
 
 SMTP must be configured for new signups; delivery failures leave the account uncreated and show a retry message. Mail is also sent to the report owner after staff verify a pending report. Report submission and rejection/deletion do not send email. Reviews succeed even if email fails; failed review emails are not queued or retried.
 
@@ -26,7 +28,7 @@ The additive `server/Database/signup-otp.sql` migration runs at API startup (or 
 
 ## Database and migration
 
-`server/Database/setup.js` creates the configured database when missing, then runs `schema.sql` and all subsequent migrations to create these SQL Server tables. Existing databases are reused without requiring database creation permissions:
+`server/Database/setup.js` creates the configured database when missing, then runs `schema.sql` and all subsequent migrations to create these SQL Server tables. Setup also creates the default admin and two personnel accounts below, including their Admin/Personnel membership rows. Existing databases are reused without requiring database creation permissions:
 
 | Table | Columns |
 | --- | --- |
@@ -34,6 +36,14 @@ The additive `server/Database/signup-otp.sql` migration runs at API startup (or 
 | `dbo.Admin` | `User_ID` (PK/FK to Users), `Permission_Level` (constrained to 2) |
 | `dbo.Personnel` | `User_ID` (PK/FK to Users), `Permission_Level` (constrained to 1) |
 | `dbo.Reports` | `Report_ID` (identity PK), `User_ID` (FK to Users), `Latitude`, `Longitude`, `Description`, `Severity`, `Condition_Type`, `Image_Link` (nullable), review status and timestamps |
+
+| Default email | Default password | Role |
+| --- | --- | --- |
+| `admin@gmail.com` | `admin@gmail.com4545` | Admin |
+| `personal1@gmail.com` | `personal4545` | Personnel |
+| `personal2@gmail.com` | `personal4545` | Personnel |
+
+Passwords are stored as bcrypt hashes. Setup can be rerun safely: existing passwords and profiles are preserved, while missing accounts or staff membership rows are restored. A conflicting role causes setup to fail without changing any accounts. These known credentials are provisioned in production too; change the passwords or remove the accounts before exposing the service publicly. `npm run db:seed-test --prefix server` runs the same database setup and provisioning.
 
 Coordinates are `DECIMAL(9,6)` with range constraints. Description is limited to 2,000 characters; user names to 100; image links to 2,048. Severity is Low, Moderate or High. Condition types are Pothole, Road Block, Flooding, Land Slide, Construction and Other.
 
@@ -76,8 +86,8 @@ Request and response field names match the schema exactly. Password is accepted 
 | POST | `/api/register` | Same signup fields plus `Challenge_ID` and six-digit string `OTP`; verifies and consumes the code atomically with user creation; returns token and user |
 | POST | `/api/login` | `Email`, `Password`, `AccountType` (`citizen` default, `personnel`, or `admin`); returns token and user including `Role` and `Permission_Level`; mismatched account types are rejected |
 | GET / PUT | `/api/profile` | Read/update the signed-in user's `UserName`, `Email`, `Profile_Image` |
-| GET | `/api/reports` | Verified and recent (48-hour) community reports for everyone; optional bearer token also includes own older pending reports (all non-rejected reports for staff) |
-| GET | `/api/reports/mine` | Signed-in user's reports |
+| GET | `/api/reports` | One marker per group; guests see verified reports only. Signed-in citizens also see recent (48-hour) community groups and their own groups; staff see all non-rejected groups |
+| GET | `/api/reports/mine` | Signed-in user's individual reports, including linked reports and rejected history |
 | GET | `/api/reports/block-status` | Signed-in user's reporting pause and remaining seconds |
 | POST | `/api/reports` | Create a report; user ID comes from the token |
 | PUT / DELETE | `/api/reports/:id` | Owner-only update/delete |
@@ -93,6 +103,7 @@ npm run build
 npm test --prefix server
 npm run test:integration --prefix server
 npm run test:staff --prefix server
+npm run test:groups --prefix server
 npm run test:accounts --prefix server
 npm run test:signup --prefix server
 npm run test:protection --prefix server
@@ -108,9 +119,9 @@ For production, serve the Vite build and proxy `/api` to Express. Keep database 
 
 See [the selective Dikshya integration](docs/dikshya-integration.md) for staff roles, report review, nearby report detection, account management, optional emails and setup commands.
 
-The [latest-commit integration](docs/dikshya-latest-integration.md) adds condition/status icons, 48-hour community visibility, authentication improvements and reporting limits. Its additive migration runs automatically at API startup. Rejected reports are deleted as on main, while submission counts survive deletion for rate-limit enforcement.
+The [latest-commit integration](docs/dikshya-latest-integration.md) adds condition/status icons, 48-hour community visibility, authentication improvements and reporting limits. Its additive migration runs automatically at API startup. The [remaining-feature integration](docs/dikshya-full-integration.md) adds grouped reviews, multiple conditions, verified-only guest maps, retained rejection history, role dashboards and JSON account fallback. Submission counts survive rejection and deletion for rate-limit enforcement.
 
-For the requested local testing accounts, run `npm run db:seed-test --prefix server`. It runs the migrations and creates missing accounts with bcrypt passwords. Rerunning preserves existing passwords and profiles, and a conflicting role rolls back the seed. This command is disabled when `NODE_ENV=production`; normal startup does not recreate test accounts.
+Database setup creates these default accounts automatically after creating/updating the application tables. Passwords are stored as bcrypt hashes. Setup can be rerun safely: existing passwords and profiles are preserved, and a conflicting role causes the seed to fail without changing any accounts. These credentials are also provisioned in production; change their passwords or remove the accounts before exposing the service publicly. To run setup manually, use `npm run db:setup --prefix server` (or `npm run db:seed-test --prefix server`).
 
 | Login email | Testing password | Checkbox | Permission |
 | --- | --- | --- | --- |
@@ -118,6 +129,6 @@ For the requested local testing accounts, run `npm run db:seed-test --prefix ser
 | `personal1@gmail.com` | `personal4545` | Login as personnel | 1 |
 | `personal2@gmail.com` | `personal4545` | Login as personnel | 1 |
 
-Only one checkbox can be selected. Leave both unchecked for a regular user (permission 0). After login, open your profile: personnel can verify/reject reports under **Review reports**; admins also have **Manage accounts**. The server checks the current database role, permission and staff membership on protected requests. Signup and profile updates cannot assign privileges. Use `npm run user:role --prefix server -- <email> <citizen|personnel|admin>` to change roles and membership atomically.
+Only one checkbox can be selected. Leave both unchecked for a regular user (permission 0). After login, open your profile: personnel start on **Pending reports**; admins start on **Accounts** and can switch to **Pending reports**. Everyone can open **My reports**. The server checks the current database role, permission and staff membership on protected requests. Signup and profile updates cannot assign privileges. Use `npm run user:role --prefix server -- <email> <citizen|personnel|admin>` to change roles and membership atomically.
 
 The optional `node server/Authentication/accounts.browser-check.js` checks these seeded accounts through the real API, including checkbox selection, mobile layout, login failures, dashboard visibility and reload persistence. It uses the same `PLAYWRIGHT_MODULE` setting as the other browser checks.

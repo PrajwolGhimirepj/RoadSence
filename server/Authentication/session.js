@@ -7,10 +7,11 @@ function publicUser(user) {
     Profile_Image: user.Profile_Image,
     Role: user.Role || "citizen",
     Permission_Level: user.Permission_Level ?? 0,
+    ...(user.Account_Store === "json" ? { Account_Store: "json" } : {}),
   };
 }
 function generateSessionToken(user) {
-  const token = jwt.sign({ User_ID: user.User_ID }, process.env.JWT_SECRET, {
+  const token = jwt.sign({ User_ID: user.User_ID, ...(user.Account_Store === "json" ? { Store: "json" } : {}) }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || "7d",
     algorithm: "HS256",
   });

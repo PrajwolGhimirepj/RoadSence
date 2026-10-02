@@ -99,4 +99,4 @@ async function createVerifiedUser(pool, value, id, code) {
   return result.user;
 }
 
-module.exports = { issueChallenge, activateChallenge, createVerifiedUser };
+module.exports = { issueChallenge, activateChallenge, createVerifiedUser, codeHash };

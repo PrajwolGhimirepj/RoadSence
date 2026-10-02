@@ -1,5 +1,7 @@
 # Selective integration from Dikshya
 
+Historical notes: [the remaining-feature integration](dikshya-full-integration.md) supersedes the differences below, including grouping, guest visibility, rejection retention and dashboard layout.
+
 For current report visibility, authentication controls and submission limits, see [the latest commit integration](dikshya-latest-integration.md). Main's later rejection fix deletes rejected reports; the retention/visibility descriptions below describe the original integration only.
 
 Source: `Dikshya` at `5882101`. Destination baseline: `main` at `3a4b2be`.
@@ -37,7 +39,7 @@ npm run user:role --prefix server -- your-staff-email@example.com personnel
 npm run user:role --prefix server -- your-admin-email@example.com admin
 ```
 
-Choose the matching checkbox when logging in and open the profile to see the tools. Use `citizen` with the same command to revoke staff privileges. This command updates both role and membership in one transaction. No existing account is automatically promoted. For the explicitly requested testing accounts, run `npm run db:seed-test --prefix server`; the README lists their credentials. Startup itself does not seed passwords.
+Choose the matching checkbox when logging in and open the profile to see the tools. Use `citizen` with the same command to revoke staff privileges. This command updates both role and membership in one transaction. No existing account is automatically promoted. Database setup automatically creates the default admin and two personnel accounts listed in the README, without resetting existing passwords or profiles. These default credentials are provisioned in production too; change their passwords or remove them before exposing the service publicly.
 
 For optional review emails, set `MAIL_USER` and `MAIL_PASS` (Gmail app password) in `server/.env`, then restart the API. Leave either empty to disable mail. Delivery is best effort and has no background retry queue. No mail is sent by the integration checks.
 

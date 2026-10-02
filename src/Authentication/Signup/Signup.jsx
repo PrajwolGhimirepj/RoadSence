@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 
-import { callLogin, closeAuth, closeProfile } from "../../Redux/slices/ActionsSlice";
+import {
+  callLogin,
+  closeAuth,
+  closeProfile,
+} from "../../Redux/slices/ActionsSlice";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
 import { setUserinfo } from "../../Redux/slices/auth/authSlice";
 import "./Signup.css";
 import { validateUser } from "../../../shared/schema.mjs";
-import { register, requestSignupOtp } from "../../../server/Reports/client/api.mjs";
+import {
+  register,
+  requestSignupOtp,
+} from "../../../server/Reports/client/api.mjs";
 import PasswordInput from "../PasswordInput";
 import { rememberEmail } from "../rememberEmail";
 import CloseButton from "../../Components/CloseButton/CloseButton";
@@ -53,7 +60,8 @@ const Signup = () => {
 
   useEffect(() => {
     if (!retryAt) return;
-    const update = () => setRetrySeconds(Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)));
+    const update = () =>
+      setRetrySeconds(Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)));
     const timer = window.setInterval(update, 1000);
     return () => window.clearInterval(timer);
   }, [retryAt]);
@@ -77,10 +85,26 @@ const Signup = () => {
   const handleSubmit = async (e, resend = false) => {
     e.preventDefault();
 
-    if (isSubmitting || accountExists || ((!challenge || resend) && retrySeconds > 0)) return;
+    if (
+      isSubmitting ||
+      accountExists ||
+      ((!challenge || resend) && retrySeconds > 0)
+    )
+      return;
     setMessage("");
-    const { value, errors: schemaErrors } = validateUser({ UserName: formData.UserName, Email: formData.email, Password: formData.password }, { registration: true });
-    const fieldErrors = { ...(schemaErrors.UserName ? { UserName: schemaErrors.UserName } : {}), ...(schemaErrors.Email ? { email: schemaErrors.Email } : {}), ...(schemaErrors.Password ? { password: schemaErrors.Password } : {}) };
+    const { value, errors: schemaErrors } = validateUser(
+      {
+        UserName: formData.UserName,
+        Email: formData.email,
+        Password: formData.password,
+      },
+      { registration: true },
+    );
+    const fieldErrors = {
+      ...(schemaErrors.UserName ? { UserName: schemaErrors.UserName } : {}),
+      ...(schemaErrors.Email ? { email: schemaErrors.Email } : {}),
+      ...(schemaErrors.Password ? { password: schemaErrors.Password } : {}),
+    };
     setErrors(fieldErrors);
     if (Object.keys(fieldErrors).length) {
       e.currentTarget.elements?.namedItem(Object.keys(fieldErrors)[0])?.focus();
@@ -99,11 +123,17 @@ const Signup = () => {
         setChallenge(data.challenge_id);
         setOtp("");
         startCooldown(data.retry_after);
-        setMessage("Verification code sent. Check your inbox and spam folder. It expires in 10 minutes.");
+        setMessage(
+          "Verification code sent. Check your inbox and spam folder. It expires in 10 minutes.",
+        );
         setMessageType("success");
         return;
       }
-      const data = await register({ ...value, Challenge_ID: challenge, OTP: otp });
+      const data = await register({
+        ...value,
+        Challenge_ID: challenge,
+        OTP: otp,
+      });
 
       const token = data?.token;
       const userInfo = data.user;
@@ -139,7 +169,15 @@ const Signup = () => {
         setChallenge(null);
         setOtp("");
       }
-      setErrors({ UserName: err.errors?.UserName, email: err.status === 409 ? "This email already has an account. Use Login below." : err.errors?.Email, password: err.errors?.Password, OTP: err.errors?.OTP });
+      setErrors({
+        UserName: err.errors?.UserName,
+        email:
+          err.status === 409
+            ? "This email already has an account. Use Login below."
+            : err.errors?.Email,
+        password: err.errors?.Password,
+        OTP: err.errors?.OTP,
+      });
       if (err.retryAfter) startCooldown(err.retryAfter);
       const message =
         err instanceof Error ? err.message : "Something went wrong";
@@ -153,75 +191,181 @@ const Signup = () => {
 
   return (
     <>
-      <div className="signup-overlay font" onMouseDown={(event) => {
-        if (event.target === event.currentTarget) dispatch(closeAuth());
-      }}>
-        <div className="display-image-card">
-        </div>
-        <div className="signup-panel" role="dialog" aria-modal="true" aria-label="Signup">
-          <CloseButton label="Close signup" onClick={() => dispatch(closeAuth())} />
+      <div
+        className="signup-overlay font"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) dispatch(closeAuth());
+        }}
+      >
+        <div className="display-image-card"></div>
+        <div
+          className="signup-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Signup"
+        >
+          <CloseButton
+            label="Close signup"
+            onClick={() => dispatch(closeAuth())}
+          />
           <div className="signup-card">
-            <h1 className="signup-title font">{challenge ? "Verify email" : "SignUp"}</h1>
+            <h1 className="signup-title font">
+              {challenge ? "Verify email" : "SignUp"}
+            </h1>
 
             <form onSubmit={handleSubmit} noValidate>
-              <fieldset className="signup-details" disabled={isSubmitting} hidden={Boolean(challenge)}>
-              <input ref={firstInput} className="signup-input" name="UserName" aria-label="User name" autoComplete="username"
-                placeholder="User name" value={formData.UserName} maxLength={100} required
-                aria-invalid={Boolean(errors.UserName)} aria-describedby={errors.UserName ? "signup-name-error" : undefined} onChange={handleChange} />
-              {errors.UserName && <p id="signup-name-error" className="signup-field-error" role="alert">{errors.UserName}</p>}
-              <input
-                className="signup-input"
-                type="email"
-                name="email"
-                aria-label="Email address"
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                aria-invalid={Boolean(errors.email)}
-                aria-describedby={errors.email ? "signup-email-error" : undefined}
-                placeholder="Email Address"
-                value={formData.email}
-                onChange={handleChange}
-                required
-              />
-              {errors.email && <p id="signup-email-error" className="signup-field-error" role="alert">{errors.email}</p>}
+              <fieldset
+                className="signup-details"
+                disabled={isSubmitting}
+                hidden={Boolean(challenge)}
+              >
+                <input
+                  ref={firstInput}
+                  className="signup-input"
+                  name="UserName"
+                  aria-label="User name"
+                  autoComplete="username"
+                  placeholder="User name"
+                  value={formData.UserName}
+                  maxLength={100}
+                  required
+                  aria-invalid={Boolean(errors.UserName)}
+                  aria-describedby={
+                    errors.UserName ? "signup-name-error" : undefined
+                  }
+                  onChange={handleChange}
+                />
+                {errors.UserName && (
+                  <p
+                    id="signup-name-error"
+                    className="signup-field-error"
+                    role="alert"
+                  >
+                    {errors.UserName}
+                  </p>
+                )}
+                <input
+                  className="signup-input"
+                  type="email"
+                  name="email"
+                  aria-label="Email address"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={
+                    errors.email ? "signup-email-error" : undefined
+                  }
+                  placeholder="Email Address"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+                />
+                {errors.email && (
+                  <p
+                    id="signup-email-error"
+                    className="signup-field-error"
+                    role="alert"
+                  >
+                    {errors.email}
+                  </p>
+                )}
 
-              <PasswordInput
-                ref={passwordInput}
-                name="password"
-                aria-label="Password"
-                autoComplete="new-password"
-                minLength={8}
-                aria-invalid={Boolean(errors.password)}
-                aria-describedby={errors.password ? "signup-password-hint signup-password-error" : "signup-password-hint"}
-                placeholder="Password"
-                value={formData.password}
-                onChange={handleChange}
-                required
-              />
-              {errors.password && <p id="signup-password-error" className="signup-field-error" role="alert">{errors.password}</p>}
-              <p id="signup-password-hint" className="signup-password-hint">Use at least 8 characters.</p>
+                <PasswordInput
+                  ref={passwordInput}
+                  name="password"
+                  aria-label="Password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={
+                    errors.password
+                      ? "signup-password-hint signup-password-error"
+                      : "signup-password-hint"
+                  }
+                  placeholder="Password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+                />
+                {errors.password && (
+                  <p
+                    id="signup-password-error"
+                    className="signup-field-error"
+                    role="alert"
+                  >
+                    {errors.password}
+                  </p>
+                )}
+                <p id="signup-password-hint" className="signup-password-hint">
+                  Use at least 8 characters.
+                </p>
               </fieldset>
 
-              {challenge && <div>
-                <p className="signup-login-text">Enter the code sent to <strong>{formData.email.trim()}</strong>. Your account will be created after verification.</p>
-                <input ref={otpInput} className="signup-input" name="OTP" aria-label="Verification code"
-                  inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Six-digit code"
-                  value={otp} disabled={isSubmitting} aria-invalid={Boolean(errors.OTP)}
-                  aria-describedby={errors.OTP ? "signup-otp-error" : undefined}
-                  onChange={(event) => { setOtp(event.target.value.replace(/\D/g, "")); setErrors({}); setMessage(""); }} />
-                {errors.OTP && <p id="signup-otp-error" className="signup-field-error" role="alert">{errors.OTP}</p>}
-                <div className="signup-otp-actions">
-                  <button type="button" className="signup-login-link" disabled={isSubmitting || retrySeconds > 0}
-                    onClick={(event) => handleSubmit(event, true)}>
-                    {retrySeconds > 0 ? `Resend code in ${retrySeconds}s` : "Resend code"}
-                  </button>
-                  <button type="button" className="signup-login-link" disabled={isSubmitting}
-                    onClick={() => { setChallenge(null); setOtp(""); setErrors({}); setMessage(""); }}>
-                    Change details
-                  </button>
+              {challenge && (
+                <div>
+                  <p className="signup-login-text">
+                    Enter the code sent to{" "}
+                    <strong>{formData.email.trim()}</strong>. Your account will
+                    be created after verification.
+                  </p>
+                  <input
+                    ref={otpInput}
+                    className="signup-input"
+                    name="OTP"
+                    aria-label="Verification code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="Six-digit code"
+                    value={otp}
+                    disabled={isSubmitting}
+                    aria-invalid={Boolean(errors.OTP)}
+                    aria-describedby={
+                      errors.OTP ? "signup-otp-error" : undefined
+                    }
+                    onChange={(event) => {
+                      setOtp(event.target.value.replace(/\D/g, ""));
+                      setErrors({});
+                      setMessage("");
+                    }}
+                  />
+                  {errors.OTP && (
+                    <p
+                      id="signup-otp-error"
+                      className="signup-field-error"
+                      role="alert"
+                    >
+                      {errors.OTP}
+                    </p>
+                  )}
+                  <div className="signup-otp-actions">
+                    <button
+                      type="button"
+                      className="signup-login-link"
+                      disabled={isSubmitting || retrySeconds > 0}
+                      onClick={(event) => handleSubmit(event, true)}
+                    >
+                      {retrySeconds > 0
+                        ? `Resend code in ${retrySeconds}s`
+                        : "Resend code"}
+                    </button>
+                    <button
+                      type="button"
+                      className="signup-login-link"
+                      disabled={isSubmitting}
+                      onClick={() => {
+                        setChallenge(null);
+                        setOtp("");
+                        setErrors({});
+                        setMessage("");
+                      }}
+                    >
+                      Change details
+                    </button>
+                  </div>
                 </div>
-              </div>}
+              )}
 
               <p className="signup-login-text">
                 Already have an account?{" "}
@@ -229,7 +373,8 @@ const Signup = () => {
                   type="button"
                   className="signup-login-link"
                   onClick={() => {
-                    if (accountExists) rememberEmail(formData.email.trim().toLowerCase());
+                    if (accountExists)
+                      rememberEmail(formData.email.trim().toLowerCase());
                     dispatch(callLogin());
                   }}
                 >
@@ -249,13 +394,32 @@ const Signup = () => {
                 <button
                   type="submit"
                   className="signup-btn signup-btn-submit"
-                  disabled={isSubmitting || accountExists || (!challenge && retrySeconds > 0)}
+                  disabled={
+                    isSubmitting ||
+                    accountExists ||
+                    (!challenge && retrySeconds > 0)
+                  }
                 >
-                  {isSubmitting ? "Please wait..." : accountExists ? "Email already registered" : challenge ? "Verify & create account" : retrySeconds > 0 ? `Try again in ${retrySeconds}s` : "Send verification code"}
+                  {isSubmitting
+                    ? "Please wait..."
+                    : accountExists
+                      ? "Email already registered"
+                      : challenge
+                        ? "Verify & create account"
+                        : retrySeconds > 0
+                          ? `Try again in ${retrySeconds}s`
+                          : "Send verification code"}
                 </button>
               </div>
             </form>
-            {message && <p className={`signup-message${messageType === "error" ? " signup-message-error" : ""}`} role={messageType === "error" ? "alert" : "status"}>{message}</p>}
+            {message && (
+              <p
+                className={`signup-message${messageType === "error" ? " signup-message-error" : ""}`}
+                role={messageType === "error" ? "alert" : "status"}
+              >
+                {message}
+              </p>
+            )}
             <p className="signup-notice">
               Only a Road Sence account holder is allowed to report a problem.
               This helps protect the integrity of submitted reports.
