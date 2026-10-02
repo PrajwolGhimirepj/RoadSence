@@ -18,6 +18,9 @@ function createMailTransport() {
 function mailErrorMessage(error) {
   // Do not log raw SMTP errors: they can contain addresses or credentials.
   if (error.code === "EAUTH") {
+    if (/WebLoginRequired|log in with your web browser/i.test(error.response || "")) {
+      return "Gmail requires browser sign-in (WebLoginRequired). Sign in to the Google account configured as MAIL_USER, complete any security prompts, then rerun npm run mail:check --prefix server.";
+    }
     return "Gmail authentication failed (EAUTH). Set MAIL_USER to the sending account and MAIL_PASS to its Google App Password, then restart the API.";
   }
   if (["ETIMEDOUT", "ECONNECTION", "EDNS", "ESOCKET"].includes(error.code)) {

@@ -74,6 +74,15 @@ test("review notifications are optional and use only the owning account's email"
   assert.equal(closed, 2);
   assert.match(mailErrorMessage(authError), /Google App Password/);
   assert.doesNotMatch(mailErrorMessage(authError), /private SMTP response/);
+  for (const response of [
+    "534-5.7.9 Please log in with your web browser and then try again. private@example.com",
+    "534 5.7.9 https://support.google.com/mail/?p=WebLoginRequired private@example.com",
+  ]) {
+    const message = mailErrorMessage({ code: "EAUTH", response });
+    assert.match(message, /browser sign-in/);
+    assert.match(message, /mail:check/);
+    assert.doesNotMatch(message, /Google App Password|private@example.com/);
+  }
   assert.match(mailErrorMessage({ code: "ETIMEDOUT" }), /smtp.gmail.com:465/);
   assert.match(mailErrorMessage({ code: "EENVELOPE" }), /recipient/);
   assert.match(mailErrorMessage(new Error("secret")), /mail:check/);

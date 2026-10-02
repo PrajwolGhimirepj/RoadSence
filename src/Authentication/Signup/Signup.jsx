@@ -43,6 +43,8 @@ const Signup = () => {
   const [otp, setOtp] = useState("");
   const [retryAt, setRetryAt] = useState(0);
   const [retrySeconds, setRetrySeconds] = useState(0);
+  const [registeredEmail, setRegisteredEmail] = useState(null);
+  const accountExists = registeredEmail === formData.email.trim().toLowerCase();
   const otpInput = useRef(null);
 
   useEffect(() => {
@@ -75,7 +77,7 @@ const Signup = () => {
   const handleSubmit = async (e, resend = false) => {
     e.preventDefault();
 
-    if (isSubmitting) return;
+    if (isSubmitting || accountExists || ((!challenge || resend) && retrySeconds > 0)) return;
     setMessage("");
     const { value, errors: schemaErrors } = validateUser({ UserName: formData.UserName, Email: formData.email, Password: formData.password }, { registration: true });
     const fieldErrors = { ...(schemaErrors.UserName ? { UserName: schemaErrors.UserName } : {}), ...(schemaErrors.Email ? { email: schemaErrors.Email } : {}), ...(schemaErrors.Password ? { password: schemaErrors.Password } : {}) };
@@ -132,7 +134,12 @@ const Signup = () => {
         }),
       );
     } catch (err) {
-      setErrors({ UserName: err.errors?.UserName, email: err.errors?.Email, password: err.errors?.Password, OTP: err.errors?.OTP });
+      if (err.status === 409) {
+        setRegisteredEmail(value.Email);
+        setChallenge(null);
+        setOtp("");
+      }
+      setErrors({ UserName: err.errors?.UserName, email: err.status === 409 ? "This email already has an account. Use Login below." : err.errors?.Email, password: err.errors?.Password, OTP: err.errors?.OTP });
       if (err.retryAfter) startCooldown(err.retryAfter);
       const message =
         err instanceof Error ? err.message : "Something went wrong";
@@ -221,7 +228,10 @@ const Signup = () => {
                 <button
                   type="button"
                   className="signup-login-link"
-                  onClick={() => dispatch(callLogin())}
+                  onClick={() => {
+                    if (accountExists) rememberEmail(formData.email.trim().toLowerCase());
+                    dispatch(callLogin());
+                  }}
                 >
                   Login
                 </button>
@@ -239,9 +249,9 @@ const Signup = () => {
                 <button
                   type="submit"
                   className="signup-btn signup-btn-submit"
-                  disabled={isSubmitting || (!challenge && retrySeconds > 0)}
+                  disabled={isSubmitting || accountExists || (!challenge && retrySeconds > 0)}
                 >
-                  {isSubmitting ? "Please wait..." : challenge ? "Verify & create account" : retrySeconds > 0 ? `Try again in ${retrySeconds}s` : "Send verification code"}
+                  {isSubmitting ? "Please wait..." : accountExists ? "Email already registered" : challenge ? "Verify & create account" : retrySeconds > 0 ? `Try again in ${retrySeconds}s` : "Send verification code"}
                 </button>
               </div>
             </form>

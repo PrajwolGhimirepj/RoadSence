@@ -80,6 +80,7 @@ test("signup requires a delivered, unexpired, single-use email code with durable
     send.mock.mockImplementation(async () => { throw Object.assign(new Error("secret SMTP details"), { code: "EAUTH" }); });
     const failed = await request("/register/otp", details(1));
     assert.equal(failed.status, 503);
+    assert.equal(failed.retry, "60");
     assert.equal(failed.data.challenge_id, undefined);
     assert.doesNotMatch(JSON.stringify(failed.data), /secret SMTP/);
     const inactive = (await pool.request().input("Email", sql.VarChar(254), emails[1])

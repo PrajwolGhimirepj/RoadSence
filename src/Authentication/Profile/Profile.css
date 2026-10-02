@@ -28,6 +28,8 @@
 .profile-user {
   display: flex;
   align-items: center;
+  min-width: 0;
+  flex: 1;
 
   width: 100%;
   gap: 10px;
@@ -46,7 +48,8 @@
   background-color: #ffffff00;
   text-decoration: none;
   border: 0px white;
-  transform: translateY(9px);
+  flex-shrink: 0;
+  padding: 10px;
   cursor: pointer;
 }
 .profile-avatar {

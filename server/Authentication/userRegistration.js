@@ -24,6 +24,7 @@ async function requestSignupOtp(req, res) {
     await mailer.sendSignupOtp(value.Email, challenge.code);
   } catch (error) {
     console.error(`Signup verification email failed: ${mailer.mailErrorMessage(error)}`);
+    res.set("Retry-After", "60");
     return res.status(503).json({ error: "We couldn't send your verification email. Please try again later.", retry_after: 60 });
   }
   await activateChallenge(pool, challenge.id, value.Email);
