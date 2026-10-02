@@ -10,7 +10,12 @@ export default function StaffTools({ user }) {
         <summary>Review reports</summary>
         <PendingQueue />
       </details>
-      {user.Role === "admin" && <details><summary>Manage accounts</summary><AdminPanel user={user} /></details>}
+      {user.Role === "admin" && (
+        <details>
+          <summary>Manage accounts</summary>
+          <AdminPanel user={user} />
+        </details>
+      )}
     </div>
   );
 }

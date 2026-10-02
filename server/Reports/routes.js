@@ -1,5 +1,5 @@
 const express = require("express");
-const { registerUser } = require("../Authentication/userRegistration");
+const { registerUser, requestSignupOtp } = require("../Authentication/userRegistration");
 const { loginUser } = require("../Authentication/userLogin");
 const { updateProfile } = require("../Authentication/update");
 const userInfo = require("../Authentication/userInfo");
@@ -12,6 +12,7 @@ const { getBlockStatus } = require("./protection");
 const { uploadImage, uploadDirectory } = require("./images");
 const router = express.Router();
 router.post("/register", registerUser);
+router.post("/register/otp", requestSignupOtp);
 router.post("/login", loginUser);
 router.get("/profile", verifyToken, userInfo);
 router.put("/profile", verifyToken, updateProfile);

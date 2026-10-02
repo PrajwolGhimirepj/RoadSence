@@ -9,6 +9,7 @@ async function setupDatabase() {
   await pool.request().batch(await fs.readFile(path.join(__dirname, "staff.sql"), "utf8"));
   await pool.request().batch(await fs.readFile(path.join(__dirname, "accounts.sql"), "utf8"));
   await pool.request().batch(await fs.readFile(path.join(__dirname, "report-protection.sql"), "utf8"));
+  await pool.request().batch(await fs.readFile(path.join(__dirname, "signup-otp.sql"), "utf8"));
 }
 if (require.main === module) {
   setupDatabase()

@@ -7,8 +7,10 @@ const { getPool } = require("../Connection");
 const { setupDatabase } = require("../Database/setup");
 const { setAccountRole } = require("../Database/account-role");
 const app = require("../server");
+const { signupFixture } = require("../Authentication/signup-fixture");
 
-test("additive migration, permissions, nearby detection, review conflicts and safe account deletion", async () => {
+test("additive migration, permissions, nearby detection, review conflicts and safe account deletion", async (t) => {
+  const registerFixture = signupFixture(t);
   // Never send email to fixture addresses, even when the local app has mail configured.
   process.env.MAIL_USER = "";
   process.env.MAIL_PASS = "";
@@ -22,7 +24,7 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
     () => `roadsence-staff-${randomUUID()}@example.com`,
   );
   async function request(route, { method = "GET", token, body } = {}) {
-    const response = await fetch(`${base}${route}`, {
+    const response = route === "/register" ? await registerFixture(base, body) : await fetch(`${base}${route}`, {
       method,
       headers: {
         "Content-Type": "application/json",

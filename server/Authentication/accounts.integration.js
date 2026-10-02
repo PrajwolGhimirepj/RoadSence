@@ -8,8 +8,10 @@ const { setupDatabase } = require("../Database/setup");
 const { seedTestAccounts } = require("../Database/seed-test-accounts");
 const { setAccountRole } = require("../Database/account-role");
 const app = require("../server");
+const { signupFixture } = require("./signup-fixture");
 
-test("staff logins enforce account type, membership and permission levels; seeding preserves accounts", async () => {
+test("staff logins enforce account type, membership and permission levels; seeding preserves accounts", async (t) => {
+  const registerFixture = signupFixture(t);
   await setupDatabase();
   const pool = await getPool();
   const server = app.listen(0, "127.0.0.1");
@@ -19,7 +21,7 @@ test("staff logins enforce account type, membership and permission levels; seedi
     name: "Login fixture", email: `roadsence-login-${randomUUID()}@example.com`, password: "fixture-password4545", role,
   }));
   async function request(path, body, token) {
-    const response = await fetch(`${base}${path}`, {
+    const response = path === "/register" ? await registerFixture(base, body) : await fetch(`${base}${path}`, {
       method: body ? "POST" : "GET",
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),

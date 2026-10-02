@@ -7,8 +7,10 @@ const sql = require("mssql");
 const { getPool } = require("../Connection");
 const { setupDatabase } = require("../Database/setup");
 const app = require("../server");
+const { signupFixture } = require("../Authentication/signup-fixture");
 
-test("SQL-backed signup, login, profile, report CRUD, image persistence and ownership", async () => {
+test("SQL-backed signup, login, profile, report CRUD, image persistence and ownership", async (t) => {
+  const registerFixture = signupFixture(t);
   await setupDatabase();
   const pool = await getPool();
   const server = app.listen(0, "127.0.0.1");
@@ -21,7 +23,7 @@ test("SQL-backed signup, login, profile, report CRUD, image persistence and owne
   let uploaded;
   let uploadedPublicId;
   async function request(route, { method = "GET", body, token } = {}) {
-    const response = await fetch(`${base}${route}`, {
+    const response = route === "/register" ? await registerFixture(base, body) : await fetch(`${base}${route}`, {
       method,
       headers: {
         "Content-Type": "application/json",

@@ -1,23 +1,50 @@
-const sql = require("mssql");
-const bcrypt = require("bcryptjs");
 const { getPool } = require("../Connection");
 const { generateSessionToken } = require("./session");
+const mailer = require("../Mail/mailer");
+const { issueChallenge, activateChallenge, createVerifiedUser } = require("./signupOtp");
+
+function verificationError(res, error) {
+  if (![400, 409, 429].includes(error.status)) throw error;
+  if (error.retryAfter) res.set("Retry-After", String(error.retryAfter));
+  return res.status(error.status).json({ error: error.message, retry_after: error.retryAfter });
+}
+
+async function requestSignupOtp(req, res) {
+  const { validateUser } = await import("../../shared/schema.mjs");
+  const { value, errors } = validateUser(req.body, { registration: true });
+  if (Object.keys(errors).length) return res.status(400).json({ error: Object.values(errors)[0], errors });
+  const pool = await getPool();
+  let challenge;
+  try {
+    challenge = await issueChallenge(pool, value.Email, req.ip || "unknown");
+  } catch (error) {
+    return verificationError(res, error);
+  }
+  try {
+    await mailer.sendSignupOtp(value.Email, challenge.code);
+  } catch (error) {
+    console.error(`Signup verification email failed: ${mailer.mailErrorMessage(error)}`);
+    return res.status(503).json({ error: "We couldn't send your verification email. Please try again later.", retry_after: 60 });
+  }
+  await activateChallenge(pool, challenge.id, value.Email);
+  return res.status(202).json({ challenge_id: challenge.id, expires_in: 600, retry_after: 60 });
+}
+
 async function registerUser(req, res) {
   const { validateUser } = await import("../../shared/schema.mjs");
   const { value, errors } = validateUser(req.body, { registration: true });
   if (Object.keys(errors).length)
     return res.status(400).json({ error: Object.values(errors)[0], errors });
-  const pool = await getPool();
-  const password = await bcrypt.hash(value.Password, 10);
-  const result = await pool
-    .request()
-    .input("UserName", sql.NVarChar(100), value.UserName)
-    .input("Email", sql.VarChar(254), value.Email)
-    .input("Password", sql.VarChar(255), password)
-    .input("Profile_Image", sql.NVarChar(2048), value.Profile_Image)
-    .query(`INSERT INTO dbo.Users (UserName, Email, Password, Profile_Image)
-      OUTPUT INSERTED.User_ID, INSERTED.UserName, INSERTED.Email, INSERTED.Profile_Image, INSERTED.Role, INSERTED.Permission_Level
-      VALUES (@UserName, @Email, @Password, @Profile_Image)`);
-  return res.status(201).json(generateSessionToken(result.recordset[0]));
+  const { Challenge_ID, OTP } = req.body;
+  if (typeof Challenge_ID !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(Challenge_ID)
+      || typeof OTP !== "string" || !/^\d{6}$/.test(OTP)) {
+    return res.status(400).json({ error: "Verify your email with the six-digit code before creating your account.", errors: { OTP: "Enter the six-digit verification code." } });
+  }
+  try {
+    const user = await createVerifiedUser(await getPool(), value, Challenge_ID.toLowerCase(), OTP);
+    return res.status(201).json(generateSessionToken(user));
+  } catch (error) {
+    return verificationError(res, error);
+  }
 }
-module.exports = { registerUser };
+module.exports = { registerUser, requestSignupOtp };

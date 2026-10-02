@@ -1,22 +1,76 @@
 const sql = require("mssql");
 const nodemailer = require("nodemailer");
 
-async function notifyReporter(pool, report) {
-  if (!process.env.MAIL_USER || !process.env.MAIL_PASS) return;
-  const result = await pool.request().input("User_ID", sql.Int, report.User_ID)
-    .query("SELECT Email FROM dbo.Users WHERE User_ID = @User_ID");
-  if (!result.recordset[0]) return;
-  const transport = nodemailer.createTransport({
+function createMailTransport() {
+  const user = process.env.MAIL_USER?.trim();
+  // Google's displayed app passwords may include spaces between groups.
+  const pass = process.env.MAIL_PASS?.replace(/\s/g, "");
+  if (!user || !pass) return null;
+  return nodemailer.createTransport({
     service: "gmail",
-    auth: { user: process.env.MAIL_USER, pass: process.env.MAIL_PASS },
+    auth: { user, pass },
     connectionTimeout: 10000,
+    greetingTimeout: 10000,
     socketTimeout: 15000,
   });
+}
+
+function mailErrorMessage(error) {
+  // Do not log raw SMTP errors: they can contain addresses or credentials.
+  if (error.code === "EAUTH") {
+    return "Gmail authentication failed (EAUTH). Set MAIL_USER to the sending account and MAIL_PASS to its Google App Password, then restart the API.";
+  }
+  if (["ETIMEDOUT", "ECONNECTION", "EDNS", "ESOCKET"].includes(error.code)) {
+    return "Cannot connect to Gmail SMTP. Check network access to smtp.gmail.com:465 and TLS settings.";
+  }
+  if (error.code === "EENVELOPE") {
+    return "Gmail rejected the sender or recipient. Check MAIL_USER and the report owner's account email.";
+  }
+  return "Mail delivery failed. Run npm run mail:check --prefix server to check SMTP configuration; also check the report owner's email and database access.";
+}
+
+async function verifyMail() {
+  const transport = createMailTransport();
+  if (!transport) {
+    throw new Error("Mail is disabled. Set MAIL_USER and MAIL_PASS in server/.env, then restart the API.");
+  }
+  try {
+    await transport.verify();
+  } finally {
+    transport.close();
+  }
+}
+
+async function notifyReporter(pool, report) {
+  const transport = createMailTransport();
+  if (!transport) {
+    console.warn(`Report #${report.Report_ID} email skipped: set MAIL_USER and MAIL_PASS in server/.env to enable mail.`);
+    return;
+  }
+  const result = await pool
+    .request()
+    .input("User_ID", sql.Int, report.User_ID)
+    .query("SELECT Email FROM dbo.Users WHERE User_ID = @User_ID");
+  const email = result.recordset[0]?.Email?.trim();
+  if (!email) {
+    console.warn(`Report #${report.Report_ID} email skipped: the report owner has no email address.`);
+    return;
+  }
   await transport.sendMail({
-    from: `RoadSence <${process.env.MAIL_USER}>`,
-    to: result.recordset[0].Email,
+    from: { name: "RoadSence", address: process.env.MAIL_USER.trim() },
+    to: email,
     subject: `RoadSence: report #${report.Report_ID} ${report.Status.toLowerCase()}`,
     text: `Your ${report.Condition_Type} report #${report.Report_ID} has been ${report.Status.toLowerCase()} by road personnel.\n\nOpen RoadSence to see its review status.`,
   });
 }
-module.exports = { notifyReporter };
+async function sendSignupOtp(email, code) {
+  const transport = createMailTransport();
+  if (!transport) throw Object.assign(new Error("Signup email is not configured."), { code: "EAUTH" });
+  await transport.sendMail({
+    from: { name: "RoadSence", address: process.env.MAIL_USER.trim() },
+    to: email,
+    subject: "RoadSence: verify your email",
+    text: `Your RoadSence signup verification code is: ${code}\n\nThis code expires in 10 minutes. Enter it in the signup window to create your account.\n\nIf you didn't request this code, you can ignore this email.`,
+  });
+}
+module.exports = { notifyReporter, verifyMail, mailErrorMessage, sendSignupOtp };

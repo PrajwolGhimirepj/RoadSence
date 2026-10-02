@@ -8,24 +8,41 @@ export default function ReportBlockNotice() {
   useEffect(() => {
     const controller = new AbortController();
     let timer;
-    getReportBlockStatus(localStorage.getItem("token"), controller.signal).then((status) => {
-      if (controller.signal.aborted) return;
-      const remaining = status.blocked ? Math.max(0, Number(status.seconds_left) || 0) : 0;
-      const deadline = Date.now() + remaining * 1000;
-      setSeconds(remaining);
-      if (remaining) timer = setInterval(() => {
-        const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-        setSeconds(left);
-        if (!left) clearInterval(timer);
-      }, 1000);
-    }).catch(() => { /* The server enforces limits even if this optional notice fails. */ });
-    return () => { controller.abort(); clearInterval(timer); };
+    getReportBlockStatus(localStorage.getItem("token"), controller.signal)
+      .then((status) => {
+        if (controller.signal.aborted) return;
+        const remaining = status.blocked
+          ? Math.max(0, Number(status.seconds_left) || 0)
+          : 0;
+        const deadline = Date.now() + remaining * 1000;
+        setSeconds(remaining);
+        if (remaining)
+          timer = setInterval(() => {
+            const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+            setSeconds(left);
+            if (!left) clearInterval(timer);
+          }, 1000);
+      })
+      .catch(() => {
+        /* The server enforces limits even if this optional notice fails. */
+      });
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
   }, [reports]);
   if (!seconds) return null;
   const minutes = Math.ceil(seconds / 60);
-  const wait = [minutes >= 60 ? `${Math.floor(minutes / 60)}h` : "", minutes % 60 ? `${minutes % 60}m` : ""].filter(Boolean).join(" ");
-  return <p className="report-block-notice" role="status">
-    <strong>Reporting is paused.</strong> You submitted too many reports.
-    You can report again in <strong>{wait}</strong>.
-  </p>;
+  const wait = [
+    minutes >= 60 ? `${Math.floor(minutes / 60)}h` : "",
+    minutes % 60 ? `${minutes % 60}m` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <p className="report-block-notice" role="status">
+      <strong>Reporting is paused.</strong> You submitted too many reports. You
+      can report again in <strong>{wait}</strong>.
+    </p>
+  );
 }

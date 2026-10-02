@@ -13,7 +13,7 @@ const TIER_TEXT = {
   pending: "Waiting for personnel review",
 };
 export default function PopCard({ condition, viewerRole, isMine }) {
-  const tier = condition.Status === "Verified" ? "official" : isMine ? "mine" : viewerRole === "citizen" ? "community" : "pending";
+  const tier = condition.Status === "Verified" ? "official" : isMine ? "mine" : ["admin", "personnel"].includes(viewerRole) ? "pending" : "community";
   const severity = ["Low", "Moderate", "High"].includes(condition.Severity) ? condition.Severity.toLowerCase() : "low";
   const mainIcon = getIcon(ICONS[condition.Condition_Type] || "other");
   const badge = tier === "official" ? "verified" : tier === "community" ? "community" : null;

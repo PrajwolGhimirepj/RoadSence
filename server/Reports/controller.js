@@ -29,9 +29,8 @@ async function listReports(req, res) {
     if (!account.recordset[0]) return res.status(401).json({ error: "Please log in again." });
     staff = ["admin", "personnel"].includes(account.recordset[0].Role) && Boolean(account.recordset[0].StaffMember);
   }
-  const visibility = mine ? "AND r.User_ID = @User_ID" : staff ? "" : userID
-    ? "AND (r.Status = 'Verified' OR r.User_ID = @User_ID OR r.Created_At > DATEADD(HOUR, -48, SYSUTCDATETIME()))"
-    : "AND r.Status = 'Verified'";
+  const visibility = mine ? "AND r.User_ID = @User_ID" : staff ? ""
+    : "AND (r.Status = 'Verified' OR r.User_ID = @User_ID OR r.Created_At > DATEADD(HOUR, -48, SYSUTCDATETIME()))";
   const result = await request.query(`SELECT r.Report_ID, r.User_ID, r.Latitude, r.Longitude,
       r.Description, r.Severity, r.Condition_Type, r.Image_Link, r.Status, r.Created_At, r.Reviewed_At, r.Revision,
       CASE WHEN r.User_ID = @User_ID THEN 1 ELSE 0 END AS Is_Mine,

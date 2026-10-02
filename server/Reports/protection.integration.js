@@ -6,8 +6,10 @@ const { getPool } = require("../Connection");
 const { setupDatabase } = require("../Database/setup");
 const { setAccountRole } = require("../Database/account-role");
 const app = require("../server");
+const { signupFixture } = require("../Authentication/signup-fixture");
 
-test("latest Dikshya visibility and durable, concurrent submission limits", async () => {
+test("latest Dikshya visibility and durable, concurrent submission limits", async (t) => {
+  const registerFixture = signupFixture(t);
   process.env.MAIL_USER = "";
   process.env.MAIL_PASS = "";
   await setupDatabase();
@@ -17,7 +19,7 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
   const base = `http://127.0.0.1:${server.address().port}/api`;
   const emails = Array.from({ length: 3 }, () => `roadsence-protection-${randomUUID()}@example.com`);
   async function request(route, token, body, method = body ? "POST" : "GET") {
-    const response = await fetch(base + route, {
+    const response = route === "/register" ? await registerFixture(base, body) : await fetch(base + route, {
       method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
@@ -34,6 +36,9 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
     const [owner, other, staff] = users;
     await setAccountRole(pool, staff.user.Email, "personnel");
     assert.equal((await request("/reports/block-status")).status, 401);
+    assert.equal((await request("/reports", null, body)).status, 401);
+    assert.equal((await request("/reports/mine")).status, 401);
+    assert.equal((await request("/reports/pending")).status, 401);
     assert.equal((await request("/reports", "invalid-token")).status, 401);
     assert.equal((await request("/reports/block-status", owner.token)).data.blocked, false);
     assert.equal((await request("/reports", owner.token, { ...body, Latitude: 91 })).status, 400);
@@ -119,7 +124,9 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
     const rows = async (token) => (await request("/reports", token)).data;
     const guests = await rows();
     assert.ok(guests.some((r) => r.Report_ID === verified));
-    assert.ok(!guests.some((r) => [recent, old, unknown, rejected].includes(r.Report_ID)));
+    assert.equal(guests.find((r) => r.Report_ID === recent).Reporter_Count, 2, "Guests see recent community reports and nearby counts");
+    assert.ok(guests.every((r) => !r.Is_Mine));
+    assert.ok(!guests.some((r) => [old, unknown, rejected].includes(r.Report_ID)));
     const community = await rows(other.token);
     assert.equal(community.find((r) => r.Report_ID === recent).Reporter_Count, 2, "Count distinct nearby people of the same condition");
     assert.ok(!community.some((r) => [old, unknown, rejected].includes(r.Report_ID)));

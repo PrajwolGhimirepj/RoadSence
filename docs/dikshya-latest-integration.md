@@ -5,7 +5,7 @@ Source: **5c5c2a305dc44e0b77c5fafbeeb51cd7c27554c0**, compared only with its par
 ## Behavior
 
 - Six condition icons, severity rings, green verified markers, dashed community markers and popup labels use the source commit's assets/styles. Images, coordinates and review timestamps remain available.
-- Guests see verified reports. Signed-in citizens also see their own pending reports and community pending reports submitted within 48 hours. Staff see all non-rejected reports. Unknown historical dates do not qualify for the community window. Login/logout refreshes map visibility.
+- Guests and signed-in citizens see verified reports and community pending reports submitted within 48 hours. Signed-in citizens also see their own older pending reports. Staff see all non-rejected reports. Unknown historical dates do not qualify for the community window. Login/logout refreshes map visibility.
 - Popups show the number of distinct people reporting the same condition within 100 metres. Main's independent report ownership and review lifecycle remain intact. Automatic duplicate linking and grouped reviews belonged to earlier Dikshya commits and are not imported; the count is labeled “Nearby reports by … people” accordingly.
 - Login/signup add password visibility, Caps Lock feedback, automatic focus, Escape/backdrop dismissal and mobile spacing. Successful signup remembers the email; login can remember or forget it. Failed login clears/refocuses the password. Passwords retain their exact characters and are never remembered by the application. Main's staff login checkboxes, validation and editable profiles remain.
 - The profile displays a countdown while submissions are paused. Rejected reports remain absent, preserving main's existing rejection/deletion behavior.

@@ -6,9 +6,18 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const sql = require("mssql");
 const { getPool } = require("../Connection");
 const app = require("../server");
+const { setupDatabase } = require("../Database/setup");
+const { mock } = require("node:test");
+const mailer = require("../Mail/mailer");
 
 (async () => {
   const email = `roadsence-browser-${randomUUID()}@example.com`;
+  await setupDatabase();
+  let signupCode;
+  mock.method(mailer, "sendSignupOtp", async (recipient, code) => {
+    assert.equal(recipient, email);
+    signupCode = code;
+  });
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const { createServer } = await import("vite");
@@ -46,6 +55,9 @@ const app = require("../server");
     await page.getByRole("textbox", { name: "Email address" }).fill(email);
     await page.getByLabel("Password", { exact: true }).fill("password123");
     await page.locator(".signup-btn-submit").click();
+    await page.getByLabel("Verification code").waitFor();
+    await page.getByLabel("Verification code").fill(signupCode);
+    await page.getByRole("button", { name: "Verify & create account" }).click();
     await page.getByRole("button", { name: "Logout", exact: true }).waitFor();
     await page
       .locator(".leaflet-container")
@@ -140,7 +152,7 @@ const app = require("../server");
       .request()
       .input("Email", sql.VarChar(254), email)
       .query(
-        "DELETE FROM dbo.Reports WHERE User_ID IN (SELECT User_ID FROM dbo.Users WHERE Email = @Email); DELETE FROM dbo.Users WHERE Email = @Email;",
+        "DELETE FROM dbo.Signup_Challenges WHERE Email = @Email; DELETE FROM dbo.Reports WHERE User_ID IN (SELECT User_ID FROM dbo.Users WHERE Email = @Email); DELETE FROM dbo.Users WHERE Email = @Email;",
       );
     await pool.close();
     await new Promise((resolve) => server.close(resolve));

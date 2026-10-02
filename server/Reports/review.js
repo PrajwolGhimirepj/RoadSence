@@ -1,7 +1,7 @@
 const sql = require("mssql");
 const { getPool } = require("../Connection");
 const { reportID } = require("./controller");
-const { notifyReporter } = require("../Mail/mailer");
+const { notifyReporter, mailErrorMessage } = require("../Mail/mailer");
 
 async function pendingReports(req, res) {
   const pool = await getPool();
@@ -71,8 +71,8 @@ async function reviewReport(req, res) {
           "This report was changed, reviewed or deleted. Refresh the queue.",
       });
   // Email is optional and never prevents a committed review from succeeding.
-  void notifyReporter(pool, report).catch(() =>
-    console.error("Report review email could not be delivered."),
+  void notifyReporter(pool, report).catch((error) =>
+    console.error(`Report #${report.Report_ID} review email could not be delivered: ${mailErrorMessage(error)}`),
   );
   return res.json(report);
 }

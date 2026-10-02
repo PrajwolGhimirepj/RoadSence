@@ -9,7 +9,19 @@ React/Vite road-condition map with an Express API and SQL Server storage.
 3. Run `npm run db:setup --prefix server` to create/migrate the tables, or run `npm start --prefix server`, which also performs this setup before listening on port 5000.
 4. In another terminal, run `npm run dev`. Vite proxies `/api` to port 5000.
 
-Double-click the map to create a report. Sign up with a user name, email and password. Each report has one condition type, severity, description, map coordinates and an optional image. Owners can edit/delete their reports from map popups. Open the avatar to edit your user name, email and profile image, and view your reports.
+Double-click the map to create a report. Sign up with a user name, email and password, then enter the verification code sent to your email. Each report has one condition type, severity, description, map coordinates and an optional image. Owners can edit/delete their reports from map popups. Open the avatar to edit your user name, email and profile image, and view your reports.
+
+## Email notifications
+
+Signup requires a six-digit email verification code before a user record or session is created. Codes expire after 10 minutes, allow five incorrect attempts, and can be resent after 60 seconds. A successful resend invalidates the previous code. SQL stores only keyed code hashes and enforces single use, including simultaneous signup requests. Requests are limited to five per email and 20 per connection IP per hour; the API uses the socket IP and does not trust client-supplied forwarding headers. Behind a proxy, that limit is shared by users of the proxy unless trusted proxy handling is explicitly configured. Old challenge records are removed on subsequent code requests. Existing accounts and explicit local test-account seeds are unaffected.
+
+SMTP must be configured for new signups; delivery failures leave the account uncreated and show a retry message. Mail is also sent to the report owner after staff verify a pending report. Report submission and rejection/deletion do not send email. Reviews succeed even if email fails; failed review emails are not queued or retried.
+
+Set `MAIL_USER` to the sending Gmail address and `MAIL_PASS` to that account's Google App Password in `server/.env`. Enable 2-Step Verification and generate an App Password using [Google's instructions](https://support.google.com/accounts/answer/185833). A normal Google account password will not work. Restart the API after changing these values.
+
+Run `npm run mail:check --prefix server` to check the configured SMTP connection and authentication without sending any email. A successful check does not guarantee inbox delivery. Gmail's `534 5.7.9` / `EAUTH` error means an App Password is required; check that it belongs to `MAIL_USER`. Review failures and skipped notifications appear in the API console.
+
+The additive `server/Database/signup-otp.sql` migration runs at API startup (or with `npm run db:setup --prefix server`). For the mobile signup browser check, run `node server/Authentication/signup.browser-check.js` with Playwright installed or `PLAYWRIGHT_MODULE` set; it captures OTP email locally and removes its fixture account afterward.
 
 ## Database and migration
 
@@ -57,10 +69,11 @@ Request and response field names match the schema exactly. Password is accepted 
 
 | Method | Route | Behavior |
 | --- | --- | --- |
-| POST | `/api/register` | `UserName`, `Email`, `Password`, optional `Profile_Image`; returns token and user |
+| POST | `/api/register/otp` | Validated `UserName`, `Email`, `Password`, optional `Profile_Image`; sends a code and returns `challenge_id`, `expires_in`, `retry_after` (202); creates no user |
+| POST | `/api/register` | Same signup fields plus `Challenge_ID` and six-digit string `OTP`; verifies and consumes the code atomically with user creation; returns token and user |
 | POST | `/api/login` | `Email`, `Password`, `AccountType` (`citizen` default, `personnel`, or `admin`); returns token and user including `Role` and `Permission_Level`; mismatched account types are rejected |
 | GET / PUT | `/api/profile` | Read/update the signed-in user's `UserName`, `Email`, `Profile_Image` |
-| GET | `/api/reports` | Verified reports for guests; optional bearer token also includes own/recent community reports (all non-rejected reports for staff) |
+| GET | `/api/reports` | Verified and recent (48-hour) community reports for everyone; optional bearer token also includes own older pending reports (all non-rejected reports for staff) |
 | GET | `/api/reports/mine` | Signed-in user's reports |
 | GET | `/api/reports/block-status` | Signed-in user's reporting pause and remaining seconds |
 | POST | `/api/reports` | Create a report; user ID comes from the token |
@@ -78,10 +91,11 @@ npm test --prefix server
 npm run test:integration --prefix server
 npm run test:staff --prefix server
 npm run test:accounts --prefix server
+npm run test:signup --prefix server
 npm run test:protection --prefix server
 ```
 
-The integration check uses the configured SQL database and Cloudinary account, creates uniquely named test users, reports and an image, verifies persistence and ownership through HTTP, and removes its test records and Cloudinary asset afterward. Unit tests mock Cloudinary and do not require its credentials.
+The integration check uses the configured SQL database and Cloudinary account, creates uniquely named test users, reports and an image, verifies persistence and ownership through HTTP, and removes its test records and Cloudinary asset afterward. Signup tests capture mail in-process without sending real emails or bypassing verification. `test:signup` covers expiry, attempts, cooldown, rate limits, resend, mail failure, replay and concurrent registration. Unit tests mock Cloudinary and do not require its credentials.
 
 For the optional browser check, run `node server/Reports/browser-check.js` with Playwright installed (or `PLAYWRIGHT_MODULE` pointing to its module). It starts isolated API/Vite servers, checks signup, report validation/CRUD, profile editing, reload persistence and mobile profile layout, then removes its test data.
 

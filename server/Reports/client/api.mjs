@@ -20,12 +20,14 @@ async function request(path, { method = "GET", body, token, signal } = {}) {
     const error = new Error(data.error || "Request failed");
     error.status = response.status;
     error.errors = data.errors || {};
+    error.retryAfter = Number(data.retry_after || response.headers.get("Retry-After")) || 0;
     throw error;
   }
   return data;
 }
 export const register = (body) =>
   request("/register", { method: "POST", body });
+export const requestSignupOtp = (body) => request("/register/otp", { method: "POST", body });
 export const login = (body) => request("/login", { method: "POST", body });
 export const getProfile = (token, signal) =>
   request("/profile", { token, signal });

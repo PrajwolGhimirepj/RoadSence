@@ -13,6 +13,22 @@
   animation-duration: 0.2s;
   animation-timing-function: cubic-bezier(0, 0.8, 0.22, 1.12);
 }
+.signup-details {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.signup-otp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+.signup-login-link:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 @keyframes popup {
   from {
     scale: 0;
