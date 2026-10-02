@@ -186,7 +186,7 @@ export default function Form({ onCancel, onSubmit, initialData }) {
           <h2 className="rfi-title" id="report-title">
             {initialData.Report_ID ? "Edit report" : "Report a road issue"}
           </h2>
-          <div className="rfi-coordinates">
+          {/* <div className="rfi-coordinates">
             <label>
               Latitude
               <input value={initialData.Latitude.toFixed(6)} readOnly />
@@ -195,7 +195,7 @@ export default function Form({ onCancel, onSubmit, initialData }) {
               Longitude
               <input value={initialData.Longitude.toFixed(6)} readOnly />
             </label>
-          </div>
+          </div> */}
           <fieldset className="rfi-fields" disabled={saving || reading}>
             {/* Photo Zone */}
             <div

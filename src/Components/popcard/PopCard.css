@@ -2,6 +2,7 @@
 .popcard-popup-container .leaflet-popup-content-wrapper {
   padding: 0 !important;
   margin: 0 !important;
+  width: 300px;
   border-radius: 12px !important;
   overflow: visible !important; /* lets badge escape the wrapper */
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
@@ -20,7 +21,7 @@
 
 /* ── Popup shell ───────────────────────────────────── */
 .popcard-popup {
-  width: 250px;
+  width: 300px;
   padding: 20px;
   overflow: visible;
 }
@@ -155,7 +156,9 @@
 .leaflet-container .popcard-popup-container .leaflet-popup-tip-container {
   display: none !important;
 }
-.popcard-description { overflow-wrap: anywhere; }
+.popcard-description {
+  overflow-wrap: anywhere;
+}
 
 .popcard-marker-icon {
   position: relative;

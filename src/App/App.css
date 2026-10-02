@@ -43,9 +43,10 @@
 .layer-upper2 {
   display: flex;
   justify-content: end;
-  width: 100vw;
+  width: 100dvw;
   height: 100dvh;
   top: 20px;
+
   left: -105px;
   padding: 10px;
   padding-bottom: 40px;

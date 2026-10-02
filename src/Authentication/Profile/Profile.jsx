@@ -63,7 +63,11 @@ function ProfileEditor({ user, onSaved }) {
     setSaving(true);
     setError("");
     try {
-      value.Profile_Image = await persistImage(values.Profile_Image, token, "profile");
+      value.Profile_Image = await persistImage(
+        values.Profile_Image,
+        token,
+        "profile",
+      );
       setValues((previous) => ({
         ...previous,
         Profile_Image: value.Profile_Image || "",
@@ -158,28 +162,29 @@ function ProfileEditor({ user, onSaved }) {
   );
 }
 
-function ProfileSettings({ user }) {
-  const [editing, setEditing] = useState(false);
+function ProfileSettings({ user, editing, setEditing }) {
   return (
     <>
-      <button
-        className="profile-close"
-        type="button"
-        aria-expanded={editing}
-        aria-controls="profile-edit-panel"
-        onClick={() => setEditing((previous) => !previous)}
-      >
-        {editing ? "Cancel" : "Edit"}
-      </button>
-      {editing && (
-        <div id="profile-edit-panel">
-          <ProfileEditor
-            key={`${user.User_ID}:${user.UserName}:${user.Email}:${user.Profile_Image}`}
-            user={user}
-            onSaved={() => setEditing(false)}
-          />
-        </div>
-      )}
+      <div className="editcontentcontainer">
+        {/* <button
+          className="profile-close"
+          type="button"
+          aria-expanded={editing}
+          aria-controls="profile-edit-panel"
+          onClick={() => setEditing((previous) => !previous)}
+        >
+          {editing ? "Cancel" : "Edit"}
+        </button> */}
+        {editing && (
+          <div id="profile-edit-panel">
+            <ProfileEditor
+              key={`${user.User_ID}:${user.UserName}:${user.Email}:${user.Profile_Image}`}
+              user={user}
+              onSaved={() => setEditing(false)}
+            />
+          </div>
+        )}
+      </div>
     </>
   );
 }
@@ -187,14 +192,19 @@ function ProfileSettings({ user }) {
 export default function Profile({ onLogin }) {
   const user = useSelector((state) => state.auth.userinfo);
   const isOpen = useSelector((state) => state.Actions.isProfileOpen);
+  const [editing, setEditing] = useState(false);
   const reports = useSelector((state) => state.reports);
   const dispatch = useDispatch();
   const myReports = reports.items.filter(
-    (report) => report.User_ID === user?.User_ID && report.Status !== "Rejected",
+    (report) =>
+      report.User_ID === user?.User_ID && report.Status !== "Rejected",
   );
   return (
     <div className={`profile-card ${isOpen ? "profile-expanded" : ""}`}>
+      {/* Row-1 */}
       <div className="profile-header">
+        {/* Profile Image */}
+
         <button
           className="profile-user"
           type="button"
@@ -206,6 +216,7 @@ export default function Profile({ onLogin }) {
             alt="Avatar"
             className="profile-avatar"
           />
+
           {isOpen && (
             <span className="profile-user-text">
               <span className="profile-name">{user?.UserName || "Guest"}</span>
@@ -214,19 +225,56 @@ export default function Profile({ onLogin }) {
               </span>
             </span>
           )}
+          {/* edit buttion */}
+          {isOpen && (
+            <>
+              <button
+                className="edit-profile-button"
+                type="button"
+                aria-controls="profile-edit-panel"
+                onClick={() => setEditing((previous) => !previous)}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <path
+                    d="M13.26 3.59997L5.04997 12.29C4.73997 12.62 4.43997 13.27 4.37997 13.72L4.00997 16.96C3.87997 18.13 4.71997 18.93 5.87997 18.73L9.09997 18.18C9.54997 18.1 10.18 17.77 10.49 17.43L18.7 8.73997C20.12 7.23997 20.76 5.52997 18.55 3.43997C16.35 1.36997 14.68 2.09997 13.26 3.59997Z"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-miterlimit="10"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M11.89 5.05005C12.32 7.81005 14.56 9.92005 17.34 10.2"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-miterlimit="10"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M3 22H21"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-miterlimit="10"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            </>
+          )}
         </button>
+
+        {/* Close Profile Button */}
         {isOpen && (
           <>
             <div className="profile-buttons">
-              {/* {user ?   (sdd 0  } */}
-              {user ? (
-                <ProfileSettings user={user} />
-              ) : (
-                <button className="profile-close" onClick={onLogin}>
-                  Login
-                </button>
-              )}
-
               <button
                 className="profile-close"
                 onClick={() => dispatch(closeProfile())}
@@ -237,6 +285,20 @@ export default function Profile({ onLogin }) {
           </>
         )}
       </div>
+      {/* Settings */}
+      {user ? (
+        <ProfileSettings
+          user={user}
+          editing={editing}
+          setEditing={setEditing}
+        />
+      ) : (
+        <button className="profile-close" onClick={onLogin}>
+          Login
+        </button>
+      )}
+
+      {/* Reports Section (Currently commented out) */}
       {isOpen && (
         <>
           <h2 className="profile-section-title">
@@ -245,7 +307,10 @@ export default function Profile({ onLogin }) {
           <div className="profile-reports-box">
             {user && <ReportBlockNotice key={user.User_ID} />}
             {!user ? (
-              <p className="profile-guest-note">You are browsing as a guest and can see verified road reports. Log in to report a problem and see community reports.</p>
+              <p className="profile-guest-note">
+                You are browsing as a guest and can see verified road reports.
+                Log in to report a problem and see community reports.
+              </p>
             ) : reports.error ? (
               <p role="alert">{reports.error} Use Retry on the map.</p>
             ) : !reports.loaded ? (

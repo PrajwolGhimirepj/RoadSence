@@ -41,7 +41,13 @@ const App = () => {
         if (error.name === "AbortError") return;
         if (localStorage.getItem("token") !== token) return;
         if (![401, 404].includes(error.status)) {
-          dispatch(setNotification({ message: "Unable to restore your session. Please refresh to retry.", type: "error" }));
+          dispatch(
+            setNotification({
+              message:
+                "Unable to restore your session. Please refresh to retry.",
+              type: "error",
+            }),
+          );
           return;
         }
         localStorage.removeItem("token");
