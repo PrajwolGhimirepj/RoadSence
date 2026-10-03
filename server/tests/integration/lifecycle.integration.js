@@ -5,7 +5,7 @@ const { randomUUID } = require("node:crypto");
 const sql = require("mssql");
 const { getPool } = require("../../Connection");
 const { setupDatabase } = require("../../Database/setup");
-const { setAccountRole } = require("../../Database/account-role");
+const { staffFixture, purgeFixture } = require("../helpers/accounts");
 const { signupFixture } = require("../helpers/signup-fixture");
 const { removeExpiredReports } = require("../../Reports/lifecycle");
 const app = require("../../server");
@@ -31,15 +31,15 @@ test("community expiry is staff-only and rejection retention starts at review", 
       users.push(await response.json());
     }
     const [owner, citizen, personnel] = users;
-    await setAccountRole(pool, personnel.user.Email, "personnel");
+    await staffFixture(pool, personnel, "personnel");
     // Create controlled fixture data for the scenarios in this test.
     async function fixture(status, createdMinutes, reviewedMinutes = null, master = null) {
       return (await pool.request().input("owner", sql.Int, owner.user.User_ID)
         .input("status", sql.VarChar(10), status).input("created", sql.Int, createdMinutes)
         .input("reviewed", sql.Int, reviewedMinutes).input("master", sql.Int, master)
         .query(`INSERT INTO dbo.Reports
-          (User_ID, Latitude, Longitude, Description, Severity, Condition_Type, Status, Created_At, Reviewed_At, Master_Report_ID)
-          OUTPUT INSERTED.Report_ID VALUES (@owner, -48, -113, 'Lifecycle fixture', 'Low', 'Pothole', @status,
+          (User_ID, Latitude, Longitude, Description, Severity, Status, Created_At, Reviewed_At, Master_Report_ID)
+          OUTPUT INSERTED.Report_ID VALUES (@owner, -48, -113, 'Lifecycle fixture', 'Low', @status,
             DATEADD(MINUTE, -@created, SYSDATETIMEOFFSET()), DATEADD(MINUTE, -@reviewed, SYSDATETIMEOFFSET()), @master)`)).recordset[0].Report_ID;
     }
     const recent = await fixture("Pending", 3 * 1440 - 1);
@@ -67,17 +67,24 @@ test("community expiry is staff-only and rejection retention starts at review", 
     assert.ok(guest.includes(verified));
     assert.ok(!guest.includes(recent));
 
-    const countable = await fixture("Rejected", 1, 27 * 60);
-    const retained = await fixture("Rejected", 10 * 1440, 26 * 60 - 1);
+    const countable = await fixture("Rejected", 1, 0);
+    const retained = await fixture("Rejected", 10 * 1440, 24 * 60 - 1);
     const expired = await fixture("Rejected", 10 * 1440, 0);
     const expiredChild = await fixture("Rejected", 10 * 1440, 0, expired);
     const survivingChild = await fixture("Pending", 1, null, expired);
     const expiredSibling = await fixture("Rejected", 10 * 1440, 0, recent);
     const legacy = await fixture("Rejected", 0);
     const undated = await fixture("Rejected", null);
-    await pool.request().query(`UPDATE dbo.Reports SET Reviewed_At = DATEADD(HOUR, -26, SYSDATETIMEOFFSET())
+    await pool.request().query(`UPDATE dbo.Reports SET Reviewed_At = DATEADD(HOUR, -24, SYSDATETIMEOFFSET())
       WHERE Report_ID IN (${expired}, ${expiredChild}, ${expiredSibling});
-      UPDATE dbo.Reports SET Created_At = DATEADD(HOUR, -26, SYSDATETIMEOFFSET()) WHERE Report_ID = ${legacy};`);
+      UPDATE dbo.Reports SET Created_At = DATEADD(HOUR, -24, SYSDATETIMEOFFSET()) WHERE Report_ID = ${legacy};
+      INSERT INTO dbo.Report_Actions (Report_ID, Actor_User_ID, Action_Type, New_Status)
+        SELECT Report_ID, User_ID, 'Submit', 'Pending' FROM dbo.Reports WHERE Report_ID = ${expired};
+      INSERT INTO dbo.Report_Conditions (Report_ID, Condition_Type) VALUES (${expired}, 'Pothole');`);
+    for (const token of [undefined, owner.token, citizen.token, personnel.token]) {
+      const map = await get("/reports", token);
+      assert.ok(map.every((row) => row.Status !== "Rejected"), "Rejected reports never appear on maps");
+    }
     // API reads also clean expired rejections, even without the background worker.
     const history = (await get("/reports/mine", owner.token)).map((row) => row.Report_ID);
     assert.ok(history.includes(retained));
@@ -90,6 +97,10 @@ test("community expiry is staff-only and rejection retention starts at review", 
     }
     assert.equal(rows.find((row) => row.Report_ID === survivingChild).Master_Report_ID, null);
     assert.equal(rows.find((row) => row.Report_ID === recent).Revision, 1);
+    for (const table of ["Report_Actions", "Report_Conditions"]) {
+      assert.equal((await pool.request().query(`SELECT * FROM dbo.${table} WHERE Report_ID = ${expired}`)).recordset.length, 0);
+    }
+    assert.equal((await fetch(`${base}/reports/${expired}/actions`, { headers: { Authorization: `Bearer ${owner.token}` } })).status, 404);
     assert.ok(rows.some((row) => row.Report_ID === old), "Pending expiry never deletes reports");
     assert.ok(rows.some((row) => row.Report_ID === countable), "Cleanup must retain every report inside the rate-limit window");
     assert.equal(await removeExpiredReports(pool), 0, "Cleanup is repeatable");
@@ -98,14 +109,11 @@ test("community expiry is staff-only and rejection retention starts at review", 
     await setupDatabase();
     assert.equal((await pool.request().query(`SELECT Rejection_Detected_At FROM dbo.Reports WHERE Report_ID = ${undated}`))
       .recordset[0].Rejection_Detected_At.getTime(), detected.getTime(), "Setup never resets retention");
-    await pool.request().query(`UPDATE dbo.Reports SET Rejection_Detected_At = DATEADD(HOUR, -26, SYSDATETIMEOFFSET())
+    await pool.request().query(`UPDATE dbo.Reports SET Rejection_Detected_At = DATEADD(HOUR, -24, SYSDATETIMEOFFSET())
       WHERE Report_ID = ${undated}`);
     assert.ok(!(await get("/reports/mine", owner.token)).some((row) => row.Report_ID === undated), "Undated rejections expire after first detection");
   } finally {
-    for (const account of users) await pool.request().input("id", sql.Int, account.user.User_ID).query(`
-      UPDATE dbo.Reports SET Master_Report_ID = NULL WHERE Master_Report_ID IN (SELECT Report_ID FROM dbo.Reports WHERE User_ID = @id);
-      DELETE FROM dbo.Reports WHERE User_ID = @id;
-      DELETE FROM dbo.Users WHERE User_ID = @id;`);
+    for (const email of users.map((u) => u.user.Email)) await purgeFixture(pool, email);
     await new Promise((resolve) => server.close(resolve));
     await pool.close();
   }

@@ -7,6 +7,7 @@ const {
 } = require("node:crypto");
 const sql = require("mssql");
 const bcrypt = require("bcryptjs");
+const { ALL_ACCOUNTS, ACCOUNT_LOCK, assertEmailAvailable } = require("./accounts");
 
 // Create a verification error carrying an HTTP status and optional retry delay.
 function otpError(status, message, retryAfter) {
@@ -51,7 +52,7 @@ async function issueChallenge(pool, email, ip) {
     const state = await new sql.Request(transaction)
       .input("Email", sql.VarChar(254), email)
       .input("IP", sql.VarChar(64), ip).query(`SELECT
-        (SELECT COUNT(*) FROM dbo.Users WHERE Email = @Email) AS Existing,
+        (SELECT COUNT(*) FROM (${ALL_ACCOUNTS}) accounts WHERE Email = @Email) AS Existing,
         (SELECT COUNT(*) FROM dbo.Signup_Challenges WHERE Email = @Email) AS EmailCount,
         (SELECT COUNT(*) FROM dbo.Signup_Challenges WHERE Request_IP = @IP) AS IPCount,
         (SELECT MAX(DATEDIFF(SECOND, SYSUTCDATETIME(), DATEADD(SECOND, 60, Created_At)))
@@ -97,6 +98,7 @@ async function activateChallenge(pool, id, email) {
 // Check code expiry and attempts, then hash the password and create the verified account.
 async function createVerifiedUser(pool, value, id, code) {
   const result = await inTransaction(pool, /* Verify the locked challenge and persist the account or failed attempt. */ async (transaction) => {
+    await new sql.Request(transaction).query(ACCOUNT_LOCK);
     const request = new sql.Request(transaction)
       .input("ID", sql.UniqueIdentifier, id)
       .input("Email", sql.VarChar(254), value.Email);
@@ -129,13 +131,14 @@ async function createVerifiedUser(pool, value, id, code) {
       };
     }
     const password = await bcrypt.hash(value.Password, 10);
+    await assertEmailAvailable(transaction, value.Email);
     const user = (
       await new sql.Request(transaction)
         .input("UserName", sql.NVarChar(100), value.UserName)
         .input("Email", sql.VarChar(254), value.Email)
         .input("Password", sql.VarChar(255), password)
         .input("Profile_Image", sql.NVarChar(2048), value.Profile_Image)
-        .query(`INSERT INTO dbo.Users (UserName, Email, Password, Profile_Image)
+        .query(`INSERT INTO dbo.Users (UserName, Email, Password_Hash, Profile_Image)
         OUTPUT INSERTED.User_ID, INSERTED.UserName, INSERTED.Email, INSERTED.Profile_Image, INSERTED.Role
         VALUES (@UserName, @Email, @Password, @Profile_Image)`)
     ).recordset[0];

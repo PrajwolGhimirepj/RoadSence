@@ -22,28 +22,32 @@ async function groupTransaction(pool, action) {
   }
 }
 
-// Bound parameters: Latitude, Longitude, Condition_Type; optional Report_ID.
-const FIND_MASTER = `SELECT TOP (1) r.Report_ID FROM dbo.Reports r
-  WHERE r.Master_Report_ID IS NULL AND r.Status IN ('Pending', 'Verified')
-    AND r.Report_ID <> @Exclude_ID
-    AND geography::Point(r.Latitude, r.Longitude, 4326)
-      .STDistance(geography::Point(@Latitude, @Longitude, 4326)) <= 100
-    AND EXISTS (SELECT 1 FROM STRING_SPLIT(r.Condition_Type, ',') existing
-      JOIN STRING_SPLIT(@Condition_Type, ',') incoming
-        ON LTRIM(RTRIM(existing.value)) = LTRIM(RTRIM(incoming.value)))
-  ORDER BY r.Report_ID`;
-
-// Link a report to a nearby matching original and reopen that group for personnel review.
-async function attachReport(request, report) {
-  const master = (await request.input("Exclude_ID", sql.Int, report.Report_ID).query(FIND_MASTER)).recordset[0];
+// Only active pending/verified originals sharing a normalized condition can receive evidence.
+async function attachReport(tx, report, actor) {
+  const { REPORT_COLUMNS, recordAction, getReport } = require("./data");
+  const request = new sql.Request(tx).input("ID", sql.Int, report.Report_ID)
+    .input("Latitude", sql.Decimal(9, 6), report.Latitude).input("Longitude", sql.Decimal(9, 6), report.Longitude);
+  const master = (await request.query(`SELECT TOP (1) r.Report_ID FROM dbo.Reports r
+    WHERE r.Master_Report_ID IS NULL AND r.Archived_At IS NULL AND r.Status IN ('Pending', 'Verified')
+      AND r.Report_ID <> @ID
+      AND geography::Point(r.Latitude, r.Longitude, 4326)
+        .STDistance(geography::Point(@Latitude, @Longitude, 4326)) <= 100
+      AND EXISTS (SELECT 1 FROM dbo.Report_Conditions existing JOIN dbo.Report_Conditions incoming
+        ON incoming.Condition_Type = existing.Condition_Type
+        WHERE existing.Report_ID = r.Report_ID AND incoming.Report_ID = @ID)
+    ORDER BY r.Report_ID`)).recordset[0];
   if (!master) return report;
-  request.input("Master_ID", sql.Int, master.Report_ID).input("New_ID", sql.Int, report.Report_ID);
-  await request.query(`UPDATE dbo.Reports SET Master_Report_ID = @Master_ID WHERE Report_ID = @New_ID;
-    UPDATE dbo.Reports SET Revision = Revision + 1 WHERE Report_ID = @Master_ID;
-    -- New evidence reopens the whole group for review, including a verified original.
-    UPDATE dbo.Reports SET Status = 'Pending', Reviewed_At = NULL, Reviewed_By = NULL, Resolved_At = NULL
-      WHERE Report_ID = @Master_ID OR Master_Report_ID = @Master_ID;`);
-  return { ...report, Master_Report_ID: master.Report_ID };
+  request.input("Master", sql.Int, master.Report_ID);
+  const previous = (await request.query(`SELECT ${REPORT_COLUMNS} FROM dbo.Reports r
+    WHERE (r.Report_ID = @Master OR r.Master_Report_ID = @Master) AND r.Archived_At IS NULL`)).recordset;
+  await request.query(`UPDATE dbo.Reports SET Master_Report_ID = @Master WHERE Report_ID = @ID;
+    UPDATE dbo.Reports SET Revision = Revision + 1 WHERE Report_ID = @Master;
+    UPDATE dbo.Reports SET Status = 'Pending', Reviewed_At = NULL, Resolved_At = NULL, Rejection_Detected_At = NULL
+      WHERE (Report_ID = @Master OR Master_Report_ID = @Master) AND Archived_At IS NULL;`);
+  for (const row of previous) {
+    if (row.Status !== "Pending") await recordAction(tx, { ...row, Status: "Pending" }, actor, "Reopen", row.Status);
+  }
+  return getReport(tx, report.Report_ID);
 }
 
 // Before editing/deleting an original, release its children as independent reports.

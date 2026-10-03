@@ -12,7 +12,7 @@ RoadSence is a road-condition reporting application with an interactive map, cit
 | Submit a road report                       | Login required | Yes, subject to reporting limits       | No                 | No                 |
 | View My reports dashboard                  | No             | Yes                                    | No                 | No                 |
 | Edit own profile                           | No             | Yes                                    | Yes                | Yes                |
-| Review and verify or reject report groups  | No             | No                                     | Yes                | Yes                |
+| Review and verify or reject report groups  | No             | No                                     | Yes                | No                 |
 | List and delete eligible accounts          | No             | No                                     | No                 | Yes                |
 
 - Public registration creates citizen accounts.
@@ -147,7 +147,8 @@ Satellite tile support is present in the map code, but the current interface has
 | -------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Pending  | Signed-in citizens see groups whose original was submitted within the last three days; staff see all pending groups | Own pending submissions remain visible for three days from their individual submission time | Remain available for review after the citizen visibility window ends |
 | Verified | Visible to guests and all signed-in roles                                                                           | Own verified submissions remain visible                                                     | Can return to pending when new evidence is linked                    |
-| Rejected | Hidden from every map immediately                                                                                   | Own rejected submissions remain until automatic cleanup, normally 26 hours after rejection  | Removed automatically after the retention period                     |
+| Rejected | Hidden from every map immediately | Own rejected submissions remain for 24 hours after rejection | Physically deleted with conditions and actions after 24 hours |
+| Resolved | Visible for 24 hours after resolution | Own resolved submissions remain for the same 24 hours | Leave queues immediately; physically deleted with conditions and actions after 24 hours |
 
 - Label reports as **Waiting for review**, **Verified by road personnel**, or **Rejected by road personnel**.
 - Show submission and review timestamps when known.
@@ -155,7 +156,7 @@ Satellite tile support is present in the map code, but the current interface has
 - Store report submission/review times using Nepal's `+05:45` offset while returning API timestamps as ISO UTC strings.
 - Hide expired pending reports from citizen maps and My reports without deleting them.
 - Treat pending reports with unknown submission dates as ineligible for community visibility.
-- Delete expired rejected reports at server startup, every minute, and before report API requests.
+- Delete expired rejected and resolved reports at server startup, every minute, and before report API requests.
 - For older rejected records without a review date, use the submission date for retention; if both dates are unknown, use a separately recorded first-detection time.
 - Retain report rows throughout the 24-hour submission-count window, including rejected and linked reports.
 
@@ -206,13 +207,13 @@ The server counts submissions in rolling windows. New accounts are accounts crea
 - Open the **Accounts** dashboard, which is the administrator's default tab.
 - List registered SQL accounts with user name, email, role, and report count.
 - Show the total number of listed accounts and provide manual and periodic refresh.
-- Delete eligible citizen or personnel accounts together with their reports.
+- Disable citizen accounts and hide their reports using `Archived_At`; physically delete personnel accounts while retaining review history with an unknown reviewer.
 - Require an in-interface confirmation showing the number of reports affected before deletion.
 - Prevent deletion of the signed-in administrator's own account and of any administrator account.
 - Preserve reports owned by other users by detaching them from deleted originals and updating affected group revisions.
 - Remove deleted account reports from shared client state and display success or failure feedback.
 
-Role assignment is available through a maintenance command, not through the Accounts dashboard. See section 12.
+Staff provisioning is available through a maintenance command, not through the Accounts dashboard. See section 12.
 
 ## 11. Notifications and interface behavior
 
@@ -231,12 +232,12 @@ Role assignment is available through a maintenance command, not through the Acco
 
 ### Persistent storage and setup
 
-- Use exactly three SQL Server application tables: Users, Reports, and Signup_Challenges.
+- Use seven SQL Server application tables: Users, Admin, Personnel, Reports, Report_Conditions, Report_Actions, and Signup_Challenges. See [database schema notes](database-schema.md).
 - Create the configured database and final schema at startup when permissions allow, or through the database setup command.
 - Create missing tables directly from schema.sql; normal setup preserves existing data and seeds missing default staff accounts.
 - No migrations are performed. Use a new database or npm run db:reset --prefix server to discard application data and recreate an older development schema.
 - Provision one default administrator and two default personnel accounts during setup while preserving existing passwords and profiles. Setup rejects conflicting roles.
-- Maintain citizen, personnel, and administrator roles using `npm run user:role --prefix server -- <email> <citizen|personnel|admin>`.
+- Provision separate staff accounts with `ROADSENCE_ACCOUNT_PASSWORD` and `npm run account:create --prefix server -- <admin|personnel> <email> <name>`; existing accounts do not change roles.
 
 ### Account fallback mode
 
@@ -285,7 +286,7 @@ Role assignment is available through a maintenance command, not through the Acco
 
 ## 14. Source references
 
-This inventory follows current code where older documentation differs, especially the three-day community visibility window, 26-hour rejection retention, citizen-only report submission, and emails for both review outcomes.
+This inventory follows current code where older documentation differs, especially the three-day community visibility window, 24-hour rejected/resolved retention, citizen-only report submission, and personnel-only decisions.
 
 - [Map and geolocation](../src/Components/Map/Map.jsx)
 - [Report markers and popups](../src/Components/popcard/PopCard.jsx)

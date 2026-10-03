@@ -33,8 +33,8 @@ app.use(
     next,
   ) => {
     if (res.headersSent) return next(error);
-    if (error.status === 409)
-      return res.status(409).json({ error: error.message });
+    if ([400, 401, 403, 404, 409].includes(error.status))
+      return res.status(error.status).json({ error: error.message });
     if ([2601, 2627].includes(error.number))
       return res.status(409).json({
         error: "Email already registered",

@@ -3,6 +3,7 @@ import "../Shared/Dashboards.css";
 import { getMyReports } from "../../../server/Reports/client/api.mjs";
 import useDashboard from "../hooks/useDashboard";
 import ReportStatus from "../ReportStatus/ReportStatus";
+import ReportHistory from "../ReportStatus/ReportHistory";
 import ReportBlockNotice from "../ReportBlockNotice/ReportBlockNotice";
 import "../Shared/ReportCards.css";
 import "./MyReports.css";
@@ -26,7 +27,7 @@ export default function MyReports({ resolved = false }) {
           {error}
         </p>
       )}
-      {resolved && <p>Resolved reports stay in your history. They disappear from the map 24 hours after resolution.</p>}
+      {resolved && <p>Resolved reports remain here and on the map for 24 hours after resolution, then are deleted.</p>}
       {visible?.length === 0 && (
         <p className="pq-empty">
           {resolved ? "No resolved reports yet." : "No active reports. Double-click the map to add one."}
@@ -48,6 +49,7 @@ export default function MyReports({ resolved = false }) {
               <img src={report.Image_Link} alt="Reported road condition" />
             )}
             <ReportStatus report={report} />
+            <ReportHistory report={report} />
             {report.Master_Report_ID && (
               <p className="mr-note">
                 Linked to nearby report #{report.Master_Report_ID}; reviewed

@@ -10,7 +10,7 @@
     "db:setup": "node Database/setup.js",
     "db:reset": "node Database/setup.js --reset",
     "db:seed-test": "node Database/setup.js",
-    "user:role": "node Database/set-role.js",
+    "account:create": "node Database/create-account.js",
     "test:integration": "node --test tests/integration/reports.integration.js",
     "test:staff": "node --test tests/integration/staff.integration.js",
     "test:groups": "node --test tests/integration/groups.integration.js",

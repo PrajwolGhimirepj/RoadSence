@@ -1,7 +1,7 @@
 // Displays pending or verified groups for staff review and resolution.
 import "../Shared/Dashboards.css";
 import { useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import {
   getPendingReports,
   getVerifiedReports,
@@ -14,6 +14,7 @@ import "./PendingQueue.css";
 import useDashboard from "../hooks/useDashboard";
 import { formatReportTime } from "../../../shared/report-time.mjs";
 import ReportStatus from "../ReportStatus/ReportStatus";
+import ReportHistory from "../ReportStatus/ReportHistory";
 
 // Load report groups and track review or resolution requests and errors.
 export default function PendingQueue({ verified = false }) {
@@ -23,6 +24,7 @@ export default function PendingQueue({ verified = false }) {
   const [busy, setBusy] = useState(null);
   const [actionError, setActionError] = useState("");
   const dispatch = useDispatch();
+  const canReview = useSelector((state) => state.auth.userinfo?.Role === "personnel");
   // Submit a revision-checked group decision and refresh stale or updated results.
   async function decide(report, Status) {
     if (busy !== null) return;
@@ -58,7 +60,7 @@ export default function PendingQueue({ verified = false }) {
         </button>
       </div>
       <p>
-        {verified ? "Mark a report resolved when the road issue is fixed. Linked reports are resolved together and leave this dashboard immediately. They remain on the map for 24 hours and in each reporter's Resolved section." : "Reports sharing a condition within 100 metres are handled together. Review all linked evidence before deciding on the group."}
+        {verified ? "Personnel can mark a report resolved when the road issue is fixed. Linked reports are resolved together and leave this dashboard immediately. They remain on the map and in each reporter's Resolved section for 24 hours, then are deleted." : "Reports sharing a condition within 100 metres are handled together. Personnel review all linked evidence before deciding on the group."}
       </p>
       {loading && <p role="status">Loading reports…</p>}
       {(error || actionError) && (
@@ -104,7 +106,7 @@ export default function PendingQueue({ verified = false }) {
               ))}
             </details>
           )}
-          <div className="staff-buttons">
+          {canReview && <div className="staff-buttons">
             <button
               type="button"
               disabled={busy !== null}
@@ -122,7 +124,8 @@ export default function PendingQueue({ verified = false }) {
               Reject group
             </button>}
             {busy === report.Report_ID && <span role="status">Saving…</span>}
-          </div>
+          </div>}
+          <ReportHistory report={report} />
         </article>
       ))}
     </section>

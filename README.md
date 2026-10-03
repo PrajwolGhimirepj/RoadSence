@@ -28,25 +28,29 @@ Run `npm run mail:check --prefix server` to check the configured SMTP connection
 
 ## Database setup
 
-`server/Database/setup.js` creates the configured database when missing, runs the final `schema.sql`, and seeds the default staff accounts. There are exactly three application tables:
+`server/Database/setup.js` creates the configured database when missing, runs the final `schema.sql`, and seeds the default staff accounts. There are seven application tables:
 
 | Table | Purpose and key fields |
 | --- | --- |
-| `dbo.Users` | All accounts: `User_ID`, name, unique email, bcrypt password hash, profile image, `Role`, `Created_At`, `Report_Blocked_Until` |
-| `dbo.Reports` | Report content, owner `User_ID`, status, timestamps, reviewer `Reviewed_By`, `Revision`, duplicate link `Master_Report_ID`, and rejection-retention timestamp |
+| `dbo.Users` | Citizen accounts, profile, password hash, reporting block and deletion timestamps |
+| `dbo.Admin` | Separate administrator accounts; no `Deleted_At` |
+| `dbo.Personnel` | Separate personnel accounts; no `Deleted_At` |
+| `dbo.Reports` | Report content, citizen owner, status, timestamps, `Revision`, duplicate link `Master_Report_ID`, and retention fields |
+| `dbo.Report_Conditions` | One or more conditions per report |
+| `dbo.Report_Actions` | Citizen submissions/edits and personnel decisions; no admin actor or notes |
 | `dbo.Signup_Challenges` | Temporary email-verification hashes, expiry, attempts, activation, and email/IP resend history |
 
-`Users.Role` is the sole account classification: `citizen`, `personnel`, or `admin`. There are no staff membership tables, stored permission levels, or separate submission ledger. Both report owners and reviewers reference `Users`; duplicate reports reference `Reports`.
+Each account table has a fixed role. Identities use both role and ID because IDs can overlap across tables. Report owners reference `Users`; reviewers reference `Personnel`. Duplicate reports reference `Reports`. See [database schema notes](docs/database-schema.md) for field explanations.
 
 ```sh
 # Create a missing database/tables and seed missing default accounts; preserve existing data.
 npm run db:setup --prefix server
 
-# Development reset: discard RoadSence application data and recreate the three tables/default logins.
+# Development reset: discard RoadSence application data and recreate the seven tables/default logins.
 npm run db:reset --prefix server
 ```
 
-No schema or data migrations are performed. An older schema requires a new `DB_NAME` or an explicit reset. Normal application startup never resets the database. Reset removes the named application tables, including obsolete `Admin`, `Personnel`, `Report_Submissions`, and legacy `User` tables; unrelated tables are not removed. Stop the API before resetting, then restart it and sign in again.
+No schema or data migrations are performed. An older schema requires a new `DB_NAME` or an explicit reset. Normal application startup never resets the database. Reset removes the seven named application tables plus obsolete `Report_Submissions` and legacy `User` tables; unrelated tables are not removed. Stop the API before resetting, then restart it and sign in again.
 
 | Default email | Default password | Role |
 | --- | --- | --- |
@@ -60,7 +64,7 @@ Coordinates use `DECIMAL(9,6)` with range constraints. Descriptions allow 2,000 
 
 Report timestamps use `DATETIMEOFFSET` with Nepal's `+05:45` offset. API timestamps remain ISO UTC strings; the UI displays them in `Asia/Kathmandu`. User and signup timestamps use UTC. Run `npm run test:time --prefix server` to verify final-schema timestamps and repeated setup.
 
-Submission limits count all report rows by owner and original creation time, including rejected and linked reports. An index on `(User_ID, Created_At)` supports the queries. Citizens cannot delete reports through the UI or API. Edits preserve creation time. Rejected reports expire after 26 hours from review; cleanup also retains every report within the 24-hour counting window. Keep retention longer than the longest rate-limit window. Admin account deletion removes the account and its reports together.
+Submission limits count all report rows by owner and original creation time, including rejected and linked reports. An index on `(User_ID, Created_At)` supports the queries. Citizens cannot delete reports through the UI or API. Edits preserve creation time. Rejected reports are hidden from maps immediately and physically deleted 24 hours after rejection. Resolved reports remain on maps for 24 hours after resolution, then are physically deleted. Conditions and actions are deleted with each expired report. Cleanup runs every minute and before report API requests. Citizen account deletion hides its reports using `Archived_At`; personnel deletion retains review actions with a null reviewer reference. Admin accounts cannot be deleted through the app.
 
 Uploaded JPEG, PNG and WebP files (maximum 5 MB each) are stored and served exclusively through Cloudinary. The database stores their HTTPS URLs. External HTTP(S) profile image URLs are also supported. Replaced/unlinked uploads are retained; automatic asset cleanup is not implemented.
 
@@ -135,6 +139,6 @@ The integration logs describe earlier implementations; the current schema and se
 
 Default staff logins are listed above. Select **Login as admin** or **Login as personnel** to match the account role; leave both unchecked for a citizen. Personnel have **Pending reports**; admins have **Accounts** only. Citizens have **My reports**. The backend checks the current database role on protected requests, so role changes affect existing sessions immediately. Signup and profile updates cannot assign privileges.
 
-Use `npm run user:role --prefix server -- <email> <citizen|personnel|admin>` to change an existing account's role without changing its ID or report relationships.
+To provision staff, set `ROADSENCE_ACCOUNT_PASSWORD`, then use `npm run account:create --prefix server -- <admin|personnel> <email> <name>`. Accounts do not change roles or move between tables. Only personnel can verify, reject, or resolve reports.
 
 The optional `node server/tests/browser/accounts.browser-check.js` checks these seeded accounts through the real API, including checkbox selection, mobile layout, login failures, dashboard visibility and reload persistence. It uses the same `PLAYWRIGHT_MODULE` setting as the other browser checks.

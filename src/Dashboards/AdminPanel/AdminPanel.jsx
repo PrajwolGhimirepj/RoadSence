@@ -3,7 +3,7 @@ import "../Shared/Dashboards.css";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { getUsers, deleteUser } from "../../../server/Reports/client/api.mjs";
-import { reportsByUserDeleted } from "../../Redux/slices/ReportsSlice";
+import { reportsByUserDeleted, reportsRefresh } from "../../Redux/slices/ReportsSlice";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
 import "./AdminPanel.css";
 import useDashboard from "../hooks/useDashboard";
@@ -21,12 +21,12 @@ export default function AdminPanel({ user }) {
     setBusy(true);
     setActionError("");
     try {
-      await deleteUser(account.User_ID, token);
+      await deleteUser(account.Role, account.User_ID, token);
       if (localStorage.getItem("token") !== token) return;
-      dispatch(reportsByUserDeleted(account.User_ID));
+      dispatch(account.Role === "citizen" ? reportsByUserDeleted(account.User_ID) : reportsRefresh());
       dispatch(
         setNotification({
-          message: "Account and its reports deleted",
+          message: account.Role === "personnel" ? "Personnel account deleted; review history retained" : "Account disabled; report history retained",
           type: "success",
         }),
       );
@@ -60,7 +60,7 @@ export default function AdminPanel({ user }) {
         </p>
       )}
       {items?.map((account) => (
-        <article className="staff-card ap-card" key={account.User_ID}>
+        <article className="staff-card ap-card" key={`${account.Role}:${account.User_ID}`}>
           <div className="ap-info">
             <strong>{account.UserName}</strong>
             <p>{account.Email}</p>
@@ -69,12 +69,11 @@ export default function AdminPanel({ user }) {
             </p>
           </div>
           {account.Role !== "admin" &&
-            account.User_ID !== user.User_ID &&
-            (confirming === account.User_ID ? (
+            (account.Role !== user.Role || account.User_ID !== user.User_ID) &&
+            (confirming === `${account.Role}:${account.User_ID}` ? (
               <div>
                 <p>
-                  Delete this account and all {account.Report_Count} of its
-                  reports? This cannot be undone.
+                  Disable this account and remove its {account.Report_Count} active reports from view? Its history will be retained.
                 </p>
                 <div className="staff-buttons">
                   <button
@@ -97,7 +96,7 @@ export default function AdminPanel({ user }) {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setConfirming(account.User_ID)}
+                onClick={() => setConfirming(`${account.Role}:${account.User_ID}`)}
               >
                 Delete account
               </button>

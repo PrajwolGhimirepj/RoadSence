@@ -12,14 +12,14 @@ test("final schema stores Nepal offsets, preserves instants and survives repeate
   let userID;
   try {
     userID = (await pool.request().input("Email", sql.VarChar(254), `time-${randomUUID()}@example.com`)
-      .query(`INSERT INTO dbo.Users(UserName, Email, Password) OUTPUT INSERTED.User_ID
+      .query(`INSERT INTO dbo.Users(UserName, Email, Password_Hash) OUTPUT INSERTED.User_ID
         VALUES ('Time fixture', @Email, 'unused')`)).recordset[0].User_ID;
     await pool.request().input("User", sql.Int, userID).query(`
-      INSERT INTO dbo.Reports(User_ID, Latitude, Longitude, Description, Severity, Condition_Type)
-        VALUES (@User, 0, 0, 'Default time', 'Low', 'Pothole');
-      INSERT INTO dbo.Reports(User_ID, Latitude, Longitude, Description, Severity, Condition_Type, Created_At, Reviewed_At)
-        VALUES (@User, 0, 0, 'Explicit time', 'Low', 'Pothole', '2026-10-02T00:00:00+05:45', '2026-10-02T05:45:00+05:45'),
-               (@User, 0, 0, 'Unknown time', 'Low', 'Pothole', NULL, NULL);`);
+      INSERT INTO dbo.Reports(User_ID, Latitude, Longitude, Description, Severity)
+        VALUES (@User, 0, 0, 'Default time', 'Low');
+      INSERT INTO dbo.Reports(User_ID, Latitude, Longitude, Description, Severity, Created_At, Reviewed_At)
+        VALUES (@User, 0, 0, 'Explicit time', 'Low', '2026-10-02T00:00:00+05:45', '2026-10-02T05:45:00+05:45'),
+               (@User, 0, 0, 'Unknown time', 'Low', NULL, NULL);`);
     for (let run = 0; run < 2; run++) {
       await setupDatabase();
       const rows = (await pool.request().input("User", sql.Int, userID).query(`SELECT *,

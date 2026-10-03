@@ -224,7 +224,7 @@ export default function Map() {
                 key={report.Report_ID}
                 condition={report}
                 viewerRole={user?.Role}
-                isMine={Boolean(report.Is_Mine) || user?.User_ID === report.User_ID}
+                isMine={canReport && (Boolean(report.Is_Mine) || user?.User_ID === report.User_ID)}
                 canEdit={canReport && user?.User_ID === report.User_ID}
                 onEdit={() => setDraft(report)}
               />

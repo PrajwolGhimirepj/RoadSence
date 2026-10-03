@@ -4,6 +4,7 @@ const bcrypt = require("bcryptjs");
 const { getPool } = require("../Connection");
 const { generateSessionToken } = require("./session");
 const { isFallback } = require("./storage");
+const { accountTable } = require("./accounts");
 // Validate credentials and account type, compare the password hash, and issue a session.
 async function loginUser(req, res) {
   const accountType = req.body?.AccountType ?? "citizen";
@@ -30,16 +31,16 @@ async function loginUser(req, res) {
     return res.json(generateSessionToken(user));
   }
   const pool = await getPool();
+  const account = accountTable(accountType);
   const result = await pool
     .request()
     .input("Email", sql.VarChar(254), email)
-    .input("AccountType", sql.VarChar(20), accountType)
     .query(
-      `SELECT User_ID, UserName, Email, Password, Profile_Image, Role
-       FROM dbo.Users WHERE Email = @Email AND Role = @AccountType`,
+      `SELECT ${account.id} AS User_ID, ${account.name} AS UserName, Email, Password_Hash, Profile_Image, Role
+       FROM dbo.${account.table} WHERE Email = @Email AND ${account.active}`,
     );
   const user = result.recordset[0];
-  if (!user || !(await bcrypt.compare(password, user.Password)))
+  if (!user || !(await bcrypt.compare(password, user.Password_Hash)))
     return res.status(401).json({ error: "Invalid credentials" });
   return res.json(generateSessionToken(user));
 }

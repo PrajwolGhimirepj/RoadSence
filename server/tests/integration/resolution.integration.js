@@ -5,11 +5,11 @@ const { randomUUID } = require("node:crypto");
 const sql = require("mssql");
 const { getPool } = require("../../Connection");
 const { setupDatabase } = require("../../Database/setup");
-const { setAccountRole } = require("../../Database/account-role");
+const { staffFixture, purgeFixture } = require("../helpers/accounts");
 const { signupFixture } = require("../helpers/signup-fixture");
 const app = require("../../server");
 
-test("verified groups resolve once, leave staff queues and expire only from maps after 24 hours", async (t) => {
+test("only personnel resolve groups, which are deleted with their history after 24 hours", async (t) => {
   const register = signupFixture(t);
   process.env.MAIL_USER = "";
   process.env.MAIL_PASS = "";
@@ -40,8 +40,8 @@ test("verified groups resolve once, leave staff queues and expire only from maps
       users.push(await response.json());
     }
     const [owner, other, staff, admin] = users;
-    await setAccountRole(pool, staff.user.Email, "personnel");
-    await setAccountRole(pool, admin.user.Email, "admin");
+    await staffFixture(pool, staff, "personnel");
+    await staffFixture(pool, admin, "admin");
     const original = await request("/reports", owner.token, "POST", body);
     const child = await request("/reports", other.token, "POST", body);
     assert.equal(original.status, 201);
@@ -52,6 +52,9 @@ test("verified groups resolve once, leave staff queues and expire only from maps
     assert.equal((await request("/reports/verified")).status, 401);
     assert.equal((await request("/reports/verified", owner.token)).status, 403);
     assert.equal((await decide(id, owner.token, "Resolved", 1)).status, 403);
+    for (const status of ["Verified", "Rejected", "Resolved"]) {
+      assert.equal((await decide(id, admin.token, status, 1)).status, 403, "Admins cannot change report status");
+    }
     assert.equal((await decide(id, staff.token, "Resolved", 1)).status, 409, "Pending reports cannot be resolved");
     const pending = (await rows("/reports/pending", staff.token)).find((r) => r.Report_ID === id);
     const verified = await decide(id, staff.token, "Verified", pending.Revision);
@@ -64,7 +67,7 @@ test("verified groups resolve once, leave staff queues and expire only from maps
     assert.equal((await decide(child.data.Report_ID, staff.token, "Resolved", queue.Revision)).status, 409);
     const decisions = await Promise.all([
       decide(id, staff.token, "Resolved", queue.Revision),
-      decide(id, admin.token, "Resolved", queue.Revision),
+      decide(id, staff.token, "Resolved", queue.Revision),
     ]);
     assert.deepEqual(decisions.map((r) => r.status).sort(), [200, 409]);
     const saved = decisions.find((r) => r.status === 200).data;
@@ -90,22 +93,21 @@ test("verified groups resolve once, leave staff queues and expire only from maps
     }
     await setupDatabase();
     for (const account of [owner, other]) {
-      assert.ok((await rows("/reports/mine", account.token)).some((r) => r.Status === "Resolved"), "Map expiry and repeated setup preserve owner history");
+      assert.ok(!(await rows("/reports/mine", account.token)).some((r) => r.Status === "Resolved"), "Expired resolved reports leave owner history");
     }
+    for (const table of ["Reports", "Report_Actions", "Report_Conditions"]) {
+      const remaining = await pool.request().input("id", sql.Int, id).input("child", sql.Int, child.data.Report_ID)
+        .query(`SELECT Report_ID FROM dbo.${table} WHERE Report_ID IN (@id, @child)`);
+      assert.equal(remaining.recordset.length, 0, `${table} rows must be physically deleted`);
+    }
+    assert.equal((await request(`/reports/${id}/actions`, owner.token)).status, 404);
     const newIssue = await request("/reports", owner.token, "POST", body);
     assert.equal(newIssue.status, 201);
     assert.equal(newIssue.data.Master_Report_ID, null, "New evidence cannot join a resolved group");
     const edited = await request(`/reports/${child.data.Report_ID}`, other.token, "PUT", { ...body, Latitude: -46 });
-    assert.equal(edited.status, 200);
-    const reopened = (await rows("/reports/mine", other.token)).find((r) => r.Report_ID === child.data.Report_ID);
-    assert.equal(reopened.Status, "Pending");
-    assert.equal(reopened.Resolved_At, null);
-    assert.equal((await rows("/reports/mine", owner.token)).find((r) => r.Report_ID === id).Status, "Resolved");
+    assert.equal(edited.status, 404, "Expired reports cannot be reopened");
   } finally {
-    for (const account of users) await pool.request().input("id", sql.Int, account.user.User_ID).query(`
-      UPDATE dbo.Reports SET Master_Report_ID = NULL WHERE Master_Report_ID IN (SELECT Report_ID FROM dbo.Reports WHERE User_ID = @id);
-      DELETE FROM dbo.Reports WHERE User_ID = @id;
-      DELETE FROM dbo.Users WHERE User_ID = @id;`);
+    for (const email of users.map((u) => u.user.Email)) await purgeFixture(pool, email);
     await new Promise((resolve) => server.close(resolve));
     await pool.close();
   }

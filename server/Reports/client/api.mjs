@@ -66,7 +66,7 @@ export const reviewReport = (id, body, token) =>
 // Fetch the account list for the admin dashboard.
 export const getUsers = (token, signal) => request("/admin/users", { token, signal });
 // Request admin deletion of the selected eligible account.
-export const deleteUser = (id, token) => request(`/admin/users/${id}`, { method: "DELETE", token });
+export const deleteUser = (role, id, token) => request(`/admin/users/${role}/${id}`, { method: "DELETE", token });
 // Upload a new data URL and return its hosted URL, or preserve an existing image link.
 export async function persistImage(image, token, purpose = "report") {
   if (!image?.startsWith("data:")) return image || null;
@@ -77,3 +77,6 @@ export async function persistImage(image, token, purpose = "report") {
   });
   return data.Image_Link;
 }
+
+// Fetch the authorized report action history.
+export const getReportHistory = (id, token, signal) => request(`/reports/${id}/actions`, { token, signal });

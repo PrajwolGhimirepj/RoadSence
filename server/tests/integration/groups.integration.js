@@ -5,7 +5,7 @@ const { randomUUID } = require("node:crypto");
 const sql = require("mssql");
 const { getPool } = require("../../Connection");
 const { setupDatabase } = require("../../Database/setup");
-const { setAccountRole } = require("../../Database/account-role");
+const { staffFixture, purgeFixture } = require("../helpers/accounts");
 const { signupFixture } = require("../helpers/signup-fixture");
 
 test("multi-condition groups, stale reviews, notifications, rejected history, edits and deletion", /* Check that multi-condition groups, stale reviews, notifications, rejected history, edits and deletion. */ async (t) => {
@@ -33,9 +33,9 @@ test("multi-condition groups, stale reviews, notifications, rejected history, ed
       users.push(await result.json());
     }
     const [owner, other, staff, admin] = users;
-    await setAccountRole(pool, staff.user.Email, "personnel");
-    await setAccountRole(pool, admin.user.Email, "admin");
-    for (const user of users) await pool.request().input("id", sql.Int, user.user.User_ID)
+    await staffFixture(pool, staff, "personnel");
+    await staffFixture(pool, admin, "admin");
+    for (const user of users.filter((u) => u.user.Role === "citizen")) await pool.request().input("id", sql.Int, user.user.User_ID)
       .query("UPDATE dbo.Users SET Created_At = DATEADD(DAY, -2, SYSUTCDATETIME()) WHERE User_ID = @id");
     // Create a fixture report and assert the expected creation response.
     const create = async (user, changes = {}) => {
@@ -114,16 +114,12 @@ test("multi-condition groups, stale reviews, notifications, rejected history, ed
     assert.equal(child.Master_Report_ID, root.Report_ID);
     const deleting = users.find((u) => u.user.User_ID === root.User_ID);
     const surviving = users.find((u) => u.user.User_ID === child.User_ID);
-    assert.equal((await request(`/admin/users/${deleting.user.User_ID}`, admin.token, null, "DELETE")).status, 204);
+    assert.equal((await request(`/admin/users/citizen/${deleting.user.User_ID}`, admin.token, null, "DELETE")).status, 204);
     const survivor = (await request("/reports/mine", surviving.token)).data.find((r) => r.Report_ID === child.Report_ID);
     assert.equal(survivor.Master_Report_ID, null);
     assert.equal(survivor.Status, "Pending");
   } finally {
-    for (const Email of emails) await pool.request().input("Email", sql.VarChar(254), Email).query(`
-      UPDATE dbo.Reports SET Master_Report_ID = NULL WHERE Master_Report_ID IN
-        (SELECT r.Report_ID FROM dbo.Reports r JOIN dbo.Users u ON r.User_ID = u.User_ID WHERE u.Email = @Email);
-      DELETE FROM dbo.Reports WHERE User_ID IN (SELECT User_ID FROM dbo.Users WHERE Email = @Email);
-      DELETE FROM dbo.Users WHERE Email = @Email;`);
+    for (const email of emails) await purgeFixture(pool, email);
     await new Promise((resolve) => server.close(resolve));
     await pool.close();
   }

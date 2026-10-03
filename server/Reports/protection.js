@@ -32,7 +32,7 @@ async function submissionState(request, userID) {
   const result = await request.input("User_ID", sql.Int, userID).query(`
     SELECT DATEDIFF(SECOND, SYSUTCDATETIME(), Report_Blocked_Until) AS Seconds_Left,
       CASE WHEN Created_At > DATEADD(HOUR, -24, SYSUTCDATETIME()) THEN 1 ELSE 0 END AS Is_New
-    FROM dbo.Users WHERE User_ID = @User_ID`);
+    FROM dbo.Users WHERE User_ID = @User_ID AND Deleted_At IS NULL`);
   const user = result.recordset[0];
   if (!user) return null;
   const counts = await request.query(`SELECT ${RULES.map(/* Build a SQL count expression for this configured submission window. */ (rule) =>
@@ -83,7 +83,7 @@ async function createProtectedReport(pool, req, res, insert) {
       return state ? blockedResponse(res, state.seconds)
         : res.status(401).json({ error: "Please log in again." });
     }
-    const report = await insert(new sql.Request(tx));
+    const report = await insert(tx);
     const reached = reachedRules(state.counts, state.isNew, 1);
     if (reached.length) {
       await new sql.Request(tx).input("User_ID", sql.Int, req.user.User_ID)

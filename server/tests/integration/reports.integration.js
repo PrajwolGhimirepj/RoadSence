@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const cloudinary = require("cloudinary").v2;
 const sql = require("mssql");
+const { purgeFixture } = require("../helpers/accounts");
 const { getPool } = require("../../Connection");
 const { setupDatabase } = require("../../Database/setup");
 const app = require("../../server");
@@ -257,14 +258,7 @@ test("SQL-backed signup, login, profile, report creation/editing and rejected de
       1,
     );
   } finally {
-    for (const Email of emails) {
-      await pool
-        .request()
-        .input("Email", sql.VarChar(254), Email)
-        .query(
-          "DELETE FROM dbo.Reports WHERE User_ID IN (SELECT User_ID FROM dbo.Users WHERE Email = @Email); DELETE FROM dbo.Users WHERE Email = @Email;",
-        );
-    }
+    for (const email of emails) await purgeFixture(pool, email);
     if (uploadedPublicId)
       await cloudinary.uploader.destroy(uploadedPublicId, {
         cloud_name: process.env.CLOUDINARY_CLOUD_NAME,

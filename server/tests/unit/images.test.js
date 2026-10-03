@@ -1,7 +1,7 @@
 // Checks image validation, Cloudinary requests and browser upload helpers with Node assertions and controlled fixtures.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const jwt = require("jsonwebtoken");
+const { generateSessionToken } = require("../../Authentication/session");
 const cloudinary = require("cloudinary").v2;
 const app = require("../../server");
 
@@ -29,7 +29,8 @@ test("authenticated Cloudinary uploads validate files, separate purposes and han
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   t.after(() => new Promise((resolve) => server.close(resolve)));
-  const token = jwt.sign({ User_ID: 1 }, settings.JWT_SECRET);
+  t.mock.method(require("../../Authentication/accounts"), "findActiveAccount", async () => ({ User_ID: 1, Role: "citizen" }));
+  const token = generateSessionToken({ User_ID: 1 }).token;
   // Return a controlled response for the current test request.
   async function send(body, authenticated = true) {
     const response = await fetch(`http://127.0.0.1:${server.address().port}/api/images`, {

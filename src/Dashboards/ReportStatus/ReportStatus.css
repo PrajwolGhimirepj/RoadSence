@@ -27,3 +27,7 @@
   background: #dff3f4;
   color: #136269;
 }
+.report-history { margin-top: 12px; }
+.report-history summary { cursor: pointer; }
+.report-history-entry { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid #ddd; }
+.report-history-entry small { color: #555; }

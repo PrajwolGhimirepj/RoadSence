@@ -6,7 +6,7 @@ const { randomUUID } = require("node:crypto");
 const sql = require("mssql");
 const { getPool } = require("../../Connection");
 const { setupDatabase } = require("../../Database/setup");
-const { setAccountRole } = require("../../Database/account-role");
+const { staffFixture, purgeFixture } = require("../helpers/accounts");
 const app = require("../../server");
 const { signupFixture } = require("../helpers/signup-fixture");
 
@@ -39,10 +39,6 @@ test("repeatable setup, permissions, nearby detection, review conflicts and safe
       data: response.status === 204 ? null : await response.json(),
     };
   }
-  // Change a fixture account's database role for permission checks.
-  async function role(user, Role) {
-    await setAccountRole(pool, user.user.Email, Role);
-  }
   try {
     const users = [];
     for (const Email of emails) {
@@ -64,8 +60,8 @@ test("repeatable setup, permissions, nearby detection, review conflicts and safe
       users.push(result.data);
     }
     const [owner, staff, admin, other] = users;
-    await role(staff, "personnel");
-    await role(admin, "admin");
+    await staffFixture(pool, staff, "personnel");
+    await staffFixture(pool, admin, "admin");
     assert.equal(
       (await request("/profile", { token: staff.token })).data.Role,
       "personnel",
@@ -123,13 +119,11 @@ test("repeatable setup, permissions, nearby detection, review conflicts and safe
       reports.push(result.data);
     }
     const report = reports[0];
-    for (const Role of ["personnel", "admin"]) {
-      await role(owner, Role);
+    for (const account of [staff, admin]) {
       assert.equal((await request(`/reports/${report.Report_ID}`, {
-        method: "PUT", token: owner.token, body,
-      })).status, 403, "Promoted staff cannot resubmit their existing reports");
+        method: "PUT", token: account.token, body,
+      })).status, 403, "Staff IDs cannot grant ownership of citizen reports");
     }
-    await role(owner, "citizen");
     const queue = await request("/reports/pending", { token: staff.token });
     assert.equal(queue.status, 200, JSON.stringify(queue.data));
     assert.equal(
@@ -241,43 +235,34 @@ test("repeatable setup, permissions, nearby detection, review conflicts and safe
       "Rejected",
       "Rejected reports remain in the reporter history",
     );
-    // Revoking a role must invalidate staff access even with the same token.
-    await role(staff, "citizen");
-    assert.equal(
-      (await request("/reports/pending", { token: staff.token })).status,
-      403,
-    );
-    await role(staff, "personnel");
     const accounts = await request("/admin/users", { token: admin.token });
     assert.equal(accounts.status, 200);
     assert.equal(
-      accounts.data.find((u) => u.User_ID === owner.user.User_ID).Report_Count,
+      accounts.data.find((u) => u.Role === "citizen" && u.User_ID === owner.user.User_ID).Report_Count,
       1,
     );
     assert.ok(accounts.data.every((u) => u.Password === undefined));
     assert.equal(
       (
-        await request(`/admin/users/${admin.user.User_ID}`, {
+        await request(`/admin/users/admin/${admin.user.User_ID}`, {
           method: "DELETE",
           token: admin.token,
         })
       ).status,
       400,
     );
-    await role(other, "admin");
     assert.equal(
       (
-        await request(`/admin/users/${other.user.User_ID}`, {
+        await request(`/admin/users/admin/${admin.user.User_ID + 1000}`, {
           method: "DELETE",
           token: admin.token,
         })
       ).status,
       403,
     );
-    await role(other, "citizen");
     assert.equal(
       (
-        await request(`/admin/users/${owner.user.User_ID}`, {
+        await request(`/admin/users/citizen/${owner.user.User_ID}`, {
           method: "DELETE",
           token: staff.token,
         })
@@ -287,7 +272,7 @@ test("repeatable setup, permissions, nearby detection, review conflicts and safe
     // Deleting a reviewer must preserve others' reviewed reports.
     assert.equal(
       (
-        await request(`/admin/users/${staff.user.User_ID}`, {
+        await request(`/admin/users/personnel/${staff.user.User_ID}`, {
           method: "DELETE",
           token: admin.token,
         })
@@ -298,13 +283,16 @@ test("repeatable setup, permissions, nearby detection, review conflicts and safe
       (await request("/reports/pending", { token: staff.token })).status,
       401,
     );
+    const history = await request(`/reports/${report.Report_ID}/actions`, { token: owner.token });
+    assert.equal(history.status, 200);
+    assert.ok(history.data.some((action) => action.Actor_Role === "personnel" && action.Actor_Name === "Deleted account"));
     assert.equal(
       (await request("/reports/mine", { token: owner.token })).data.length,
       1,
     );
     assert.equal(
       (
-        await request(`/admin/users/${owner.user.User_ID}`, {
+        await request(`/admin/users/citizen/${owner.user.User_ID}`, {
           method: "DELETE",
           token: admin.token,
         })
@@ -313,7 +301,7 @@ test("repeatable setup, permissions, nearby detection, review conflicts and safe
     );
     assert.equal(
       (
-        await request(`/admin/users/${owner.user.User_ID}`, {
+        await request(`/admin/users/citizen/${owner.user.User_ID}`, {
           method: "DELETE",
           token: admin.token,
         })
@@ -330,11 +318,7 @@ test("repeatable setup, permissions, nearby detection, review conflicts and safe
       3,
     );
   } finally {
-    for (const Email of emails) {
-      await pool.request().input("Email", sql.VarChar(254), Email).query(`
-        DELETE FROM dbo.Reports WHERE User_ID IN (SELECT User_ID FROM dbo.Users WHERE Email = @Email);
-        DELETE FROM dbo.Users WHERE Email = @Email;`);
-    }
+    for (const email of emails) await purgeFixture(pool, email);
     await new Promise((resolve) => server.close(resolve));
     await pool.close();
   }

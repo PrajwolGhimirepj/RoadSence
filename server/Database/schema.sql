@@ -1,4 +1,4 @@
--- Current schema, including the additive resolved-report upgrade for existing databases.
+-- Seven-table schema. Existing older schemas require an explicit db:reset.
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 IF OBJECT_ID(N'dbo.Users', N'U') IS NULL
@@ -7,54 +7,93 @@ BEGIN
         User_ID INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Users PRIMARY KEY,
         UserName NVARCHAR(100) NOT NULL,
         Email VARCHAR(254) NOT NULL CONSTRAINT UQ_Users_Email UNIQUE,
-        Password VARCHAR(255) NOT NULL,
+        Password_Hash VARCHAR(255) NOT NULL,
         Profile_Image NVARCHAR(2048) NULL,
         Role VARCHAR(20) NOT NULL CONSTRAINT DF_Users_Role DEFAULT 'citizen'
-            CONSTRAINT CK_Users_Role CHECK (Role IN ('citizen', 'personnel', 'admin')),
-        Created_At DATETIME2 NULL CONSTRAINT DF_Users_Created_At DEFAULT SYSUTCDATETIME(),
-        Report_Blocked_Until DATETIME2 NULL
+            CONSTRAINT CK_Users_Role CHECK (Role = 'citizen'),
+        Created_At DATETIME2 NOT NULL CONSTRAINT DF_Users_Created DEFAULT SYSUTCDATETIME(),
+        Report_Blocked_Until DATETIME2 NULL,
+        Deleted_At DATETIME2 NULL
+    );
+END;
+IF OBJECT_ID(N'dbo.Admin', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Admin (
+        Admin_ID INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Admin PRIMARY KEY,
+        Name NVARCHAR(100) NOT NULL,
+        Email VARCHAR(254) NOT NULL CONSTRAINT UQ_Admin_Email UNIQUE,
+        Password_Hash VARCHAR(255) NOT NULL,
+        Profile_Image NVARCHAR(2048) NULL,
+        Role VARCHAR(20) NOT NULL CONSTRAINT DF_Admin_Role DEFAULT 'admin'
+            CONSTRAINT CK_Admin_Role CHECK (Role = 'admin'),
+        Created_At DATETIME2 NOT NULL CONSTRAINT DF_Admin_Created DEFAULT SYSUTCDATETIME()
+    );
+END;
+IF OBJECT_ID(N'dbo.Personnel', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Personnel (
+        Personnel_ID INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Personnel PRIMARY KEY,
+        Name NVARCHAR(100) NOT NULL,
+        Email VARCHAR(254) NOT NULL CONSTRAINT UQ_Personnel_Email UNIQUE,
+        Password_Hash VARCHAR(255) NOT NULL,
+        Profile_Image NVARCHAR(2048) NULL,
+        Role VARCHAR(20) NOT NULL CONSTRAINT DF_Personnel_Role DEFAULT 'personnel'
+            CONSTRAINT CK_Personnel_Role CHECK (Role = 'personnel'),
+        Created_At DATETIME2 NOT NULL CONSTRAINT DF_Personnel_Created DEFAULT SYSUTCDATETIME()
     );
 END;
 IF OBJECT_ID(N'dbo.Reports', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Reports (
         Report_ID INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Reports PRIMARY KEY,
-        User_ID INT NOT NULL,
-        Latitude DECIMAL(9,6) NOT NULL,
-        Longitude DECIMAL(9,6) NOT NULL,
-        Description NVARCHAR(2000) NOT NULL,
-        Severity NVARCHAR(20) NOT NULL,
-        Condition_Type NVARCHAR(255) NOT NULL,
+        User_ID INT NOT NULL CONSTRAINT FK_Reports_Users REFERENCES dbo.Users(User_ID),
+        Latitude DECIMAL(9,6) NOT NULL CHECK (Latitude BETWEEN -90 AND 90),
+        Longitude DECIMAL(9,6) NOT NULL CHECK (Longitude BETWEEN -180 AND 180),
+        Description NVARCHAR(2000) NOT NULL CHECK (LEN(LTRIM(RTRIM(Description))) > 0),
+        Severity NVARCHAR(20) NOT NULL CHECK (Severity IN ('Low', 'Moderate', 'High')),
         Image_Link NVARCHAR(2048) NULL,
-        Status VARCHAR(10) NOT NULL CONSTRAINT DF_Reports_Status DEFAULT 'Pending'
+        Status VARCHAR(10) NOT NULL DEFAULT 'Pending'
             CONSTRAINT CK_Reports_Status CHECK (Status IN ('Pending', 'Verified', 'Rejected', 'Resolved')),
-        Created_At DATETIMEOFFSET(7) NULL CONSTRAINT DF_Reports_Created_At
-            DEFAULT SWITCHOFFSET(SYSDATETIMEOFFSET(), '+05:45'),
+        Created_At DATETIMEOFFSET(7) NULL DEFAULT SWITCHOFFSET(SYSDATETIMEOFFSET(), '+05:45'),
         Reviewed_At DATETIMEOFFSET(7) NULL,
         Resolved_At DATETIMEOFFSET(7) NULL,
-        Reviewed_By INT NULL,
-        Revision INT NOT NULL CONSTRAINT DF_Reports_Revision DEFAULT 0,
-        Master_Report_ID INT NULL,
+        Revision INT NOT NULL DEFAULT 0 CHECK (Revision >= 0),
+        Master_Report_ID INT NULL CONSTRAINT FK_Reports_Master REFERENCES dbo.Reports(Report_ID),
         Rejection_Detected_At DATETIMEOFFSET(7) NULL,
-        CONSTRAINT FK_Reports_Users FOREIGN KEY (User_ID) REFERENCES dbo.Users(User_ID),
-        CONSTRAINT FK_Reports_Reviewer FOREIGN KEY (Reviewed_By) REFERENCES dbo.Users(User_ID) ON DELETE SET NULL,
-        CONSTRAINT FK_Reports_Master FOREIGN KEY (Master_Report_ID) REFERENCES dbo.Reports(Report_ID),
-        CONSTRAINT CK_Reports_Master CHECK (Master_Report_ID <> Report_ID),
-        CONSTRAINT CK_Reports_Latitude CHECK (Latitude BETWEEN -90 AND 90),
-        CONSTRAINT CK_Reports_Longitude CHECK (Longitude BETWEEN -180 AND 180),
-        CONSTRAINT CK_Reports_Description CHECK (LEN(LTRIM(RTRIM(Description))) > 0),
-        CONSTRAINT CK_Reports_Severity CHECK (Severity IN ('Low', 'Moderate', 'High')),
-        CONSTRAINT CK_Reports_Condition CHECK (LEN(LTRIM(RTRIM(Condition_Type))) > 0)
+        Archived_At DATETIMEOFFSET(7) NULL,
+        CONSTRAINT CK_Reports_Master CHECK (Master_Report_ID <> Report_ID)
     );
     CREATE INDEX IX_Reports_User_Date ON dbo.Reports(User_ID, Created_At);
     CREATE INDEX IX_Reports_Master ON dbo.Reports(Master_Report_ID);
+    CREATE INDEX IX_Reports_Queue ON dbo.Reports(Status, Archived_At, Master_Report_ID);
 END;
-IF COL_LENGTH('dbo.Reports', 'Resolved_At') IS NULL
+IF OBJECT_ID(N'dbo.Report_Conditions', N'U') IS NULL
 BEGIN
-    ALTER TABLE dbo.Reports ADD Resolved_At DATETIMEOFFSET(7) NULL;
-    ALTER TABLE dbo.Reports DROP CONSTRAINT CK_Reports_Status;
-    ALTER TABLE dbo.Reports WITH CHECK ADD CONSTRAINT CK_Reports_Status
-        CHECK (Status IN ('Pending', 'Verified', 'Rejected', 'Resolved'));
+    CREATE TABLE dbo.Report_Conditions (
+        Report_ID INT NOT NULL CONSTRAINT FK_Conditions_Report REFERENCES dbo.Reports(Report_ID) ON DELETE CASCADE,
+        Condition_Type NVARCHAR(30) NOT NULL
+            CHECK (Condition_Type IN ('Pothole', 'Road Block', 'Flooding', 'Land Slide', 'Construction', 'Other')),
+        CONSTRAINT PK_Report_Conditions PRIMARY KEY (Report_ID, Condition_Type)
+    );
+    CREATE INDEX IX_Conditions_Type ON dbo.Report_Conditions(Condition_Type, Report_ID);
+END;
+IF OBJECT_ID(N'dbo.Report_Actions', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Report_Actions (
+        Action_ID INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Report_Actions PRIMARY KEY,
+        Report_ID INT NOT NULL CONSTRAINT FK_Actions_Report REFERENCES dbo.Reports(Report_ID),
+        Actor_User_ID INT NULL CONSTRAINT FK_Actions_User REFERENCES dbo.Users(User_ID),
+        Actor_Personnel_ID INT NULL CONSTRAINT FK_Actions_Personnel REFERENCES dbo.Personnel(Personnel_ID) ON DELETE SET NULL,
+        Action_Type VARCHAR(12) NOT NULL CHECK (Action_Type IN ('Submit', 'Edit', 'Reopen', 'Verify', 'Reject', 'Resolve')),
+        Previous_Status VARCHAR(10) NULL CHECK (Previous_Status IN ('Pending', 'Verified', 'Rejected', 'Resolved')),
+        New_Status VARCHAR(10) NOT NULL CHECK (New_Status IN ('Pending', 'Verified', 'Rejected', 'Resolved')),
+        Created_At DATETIMEOFFSET(7) NOT NULL DEFAULT SWITCHOFFSET(SYSDATETIMEOFFSET(), '+05:45'),
+        -- A removed personnel account leaves its review history with an unknown actor.
+        CONSTRAINT CK_Actions_Actor CHECK (
+            (Action_Type IN ('Submit', 'Edit', 'Reopen') AND Actor_User_ID IS NOT NULL AND Actor_Personnel_ID IS NULL)
+            OR (Action_Type IN ('Verify', 'Reject', 'Resolve') AND Actor_User_ID IS NULL))
+    );
+    CREATE INDEX IX_Actions_Report ON dbo.Report_Actions(Report_ID, Action_ID);
 END;
 IF OBJECT_ID(N'dbo.Signup_Challenges', N'U') IS NULL
 BEGIN

@@ -7,7 +7,8 @@ const bcrypt = require("bcryptjs");
 const { getPool } = require("../../Connection");
 const { setupDatabase } = require("../../Database/setup");
 const { seedDefaultAccounts } = require("../../Database/default-accounts");
-const { setAccountRole } = require("../../Database/account-role");
+const { ALL_ACCOUNTS } = require("../../Authentication/accounts");
+const { purgeFixture } = require("../helpers/accounts");
 const app = require("../../server");
 const { signupFixture } = require("../helpers/signup-fixture");
 
@@ -17,7 +18,7 @@ test("staff logins enforce account type and current roles; seeding preserves acc
   const pool = await getPool();
   const defaultAccounts = await pool.request().query(`
     SELECT u.Email, u.Role
-    FROM dbo.Users u
+    FROM (${ALL_ACCOUNTS}) u
     WHERE u.Email IN ('admin@gmail.com', 'personal1@gmail.com', 'personal2@gmail.com')
     ORDER BY u.Email`);
   assert.deepEqual(defaultAccounts.recordset, [
@@ -75,7 +76,7 @@ test("staff logins enforce account type and current roles; seeding preserves acc
 
     const hash = await bcrypt.hash("changed-password4545", 10);
     await pool.request().input("Email", sql.VarChar(254), accounts[0].email).input("Password", sql.VarChar(255), hash)
-      .query("UPDATE dbo.Users SET Password = @Password, UserName = 'Preserved name' WHERE Email = @Email");
+      .query("UPDATE dbo.Admin SET Password_Hash = @Password, Name = 'Preserved name' WHERE Email = @Email");
     await setupDatabase();
     await seedDefaultAccounts(pool, accounts.slice(0, 3));
     assert.equal((await login(accounts[0])).status, 401, "Rerunning seed must not reset a changed password");
@@ -89,21 +90,20 @@ test("staff logins enforce account type and current roles; seeding preserves acc
 
     const personnel = accounts[1];
     const staffSession = await login(personnel);
-    await setAccountRole(pool, personnel.email, "admin");
-    assert.equal((await login(personnel, "admin")).data.user.Role, "admin");
-    assert.equal((await request("/admin/users", null, staffSession.data.token)).status, 200);
-    await setAccountRole(pool, personnel.email, "citizen");
-    assert.equal((await request("/reports/pending", null, staffSession.data.token)).status, 403);
-    assert.equal((await request("/admin/users", null, staffSession.data.token)).status, 403);
+    await pool.request().input("Email", sql.VarChar(254), personnel.email)
+      .query("DELETE FROM dbo.Personnel WHERE Email = @Email");
+    assert.equal((await request("/reports/pending", null, staffSession.data.token)).status, 401);
+    assert.equal((await request("/admin/users", null, staffSession.data.token)).status, 401);
     assert.equal((await login(personnel)).status, 401);
-    assert.equal((await login(personnel, null)).data.user.Role, "citizen");
     const schema = await pool.request().query(`SELECT name FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo') ORDER BY name;
-      SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Users') AND name = 'Permission_Level'`);
-    assert.deepEqual(schema.recordsets[0].map((row) => row.name), ["Reports", "Signup_Challenges", "Users"]);
+      SELECT name FROM sys.columns WHERE (object_id = OBJECT_ID('dbo.Users') AND name = 'Permission_Level')
+        OR (object_id IN (OBJECT_ID('dbo.Admin'), OBJECT_ID('dbo.Personnel')) AND name = 'Deleted_At')
+        OR (object_id = OBJECT_ID('dbo.Report_Actions') AND name IN ('Actor_Admin_ID', 'Notes'))`);
+    assert.deepEqual(schema.recordsets[0].map((row) => row.name), ["Admin", "Personnel", "Report_Actions", "Report_Conditions", "Reports", "Signup_Challenges", "Users"]);
     assert.equal(schema.recordsets[1].length, 0);
   } finally {
     for (const account of accounts) {
-      await pool.request().input("Email", sql.VarChar(254), account.email).query("DELETE FROM dbo.Users WHERE Email = @Email");
+      await purgeFixture(pool, account.email);
     }
     await new Promise((resolve) => server.close(resolve));
     await pool.close();

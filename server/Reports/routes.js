@@ -7,6 +7,7 @@ const userInfo = require("../Authentication/userInfo");
 const verifyToken = require("../Authentication/verifyToken");
 const requireRole = require("../Authentication/requireRole");
 const { pendingReports, verifiedReports, reviewReport } = require("./review");
+const { reportHistory } = require("./history");
 const { listUsers, deleteUser } = require("../Admin/users");
 const { listReports, saveReport } = require("./controller");
 const { getBlockStatus } = require("./protection");
@@ -24,19 +25,20 @@ router.post("/images", verifyToken, express.json({ limit: "7mb" }), uploadImage)
 const reports = express.Router();
 router.use(["/reports", "/admin"], /* Reject SQL-only report and admin requests while JSON fallback is active. */ (req, res, next) => isFallback()
   ? res.status(503).json({ error: "Reports and staff tools are temporarily unavailable. Please try again when the report service is restored." }) : next());
-reports.use(/* Remove expired rejections before processing a report request. */ async (req, res, next) => {
+reports.use(/* Delete expired rejected and resolved reports before processing a report request. */ async (req, res, next) => {
   await removeExpiredReports(await getPool());
   next();
 });
 reports.get("/", /* Authenticate a supplied token while allowing anonymous map reads. */ (req, res, next) => req.headers.authorization ? verifyToken(req, res, next) : next(), listReports);
-reports.get("/mine", verifyToken, listReports);
-reports.get("/block-status", verifyToken, getBlockStatus);
+reports.get("/mine", verifyToken, requireRole("citizen"), listReports);
+reports.get("/block-status", verifyToken, requireRole("citizen"), getBlockStatus);
 reports.get("/pending", verifyToken, requireRole("personnel", "admin"), pendingReports);
 reports.get("/verified", verifyToken, requireRole("personnel", "admin"), verifiedReports);
-reports.patch("/:id/status", verifyToken, requireRole("personnel", "admin"), reviewReport);
+reports.get("/:id/actions", verifyToken, reportHistory);
+reports.patch("/:id/status", verifyToken, requireRole("personnel"), reviewReport);
 reports.post("/", verifyToken, requireRole("citizen"), saveReport);
 reports.put("/:id", verifyToken, requireRole("citizen"), saveReport);
 router.use("/reports", reports);
 router.get("/admin/users", verifyToken, requireRole("admin"), listUsers);
-router.delete("/admin/users/:id", verifyToken, requireRole("admin"), deleteUser);
+router.delete("/admin/users/:role/:id", verifyToken, requireRole("admin"), deleteUser);
 module.exports = router;

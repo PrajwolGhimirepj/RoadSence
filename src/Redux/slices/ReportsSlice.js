@@ -3,6 +3,7 @@ const reportsSlice = createSlice({
   name: "reports",
   initialState: { items: [], loaded: false, error: "", version: 0 },
   reducers: {
+    reportsRefresh(state) { state.version += 1; },
     reportsLoading(state) { state.items = []; state.loaded = false; state.error = ""; },
     reportsLoaded(state, action) { state.items = action.payload; state.loaded = true; state.error = ""; },
     reportsFailed(state, action) { state.error = action.payload; },
@@ -19,5 +20,5 @@ const reportsSlice = createSlice({
     reportsByUserDeleted(state, action) { state.version += 1; state.items = state.items.filter((item) => item.User_ID !== action.payload); },
   },
 });
-export const { reportsLoading, reportsLoaded, reportsFailed, reportSaved, reportsByUserDeleted } = reportsSlice.actions;
+export const { reportsRefresh, reportsLoading, reportsLoaded, reportsFailed, reportSaved, reportsByUserDeleted } = reportsSlice.actions;
 export default reportsSlice.reducer;

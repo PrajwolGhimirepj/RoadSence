@@ -41,22 +41,23 @@ test("User schema requires a name and exposes only safe profile fields in sessio
   assert.deepEqual(Object.keys(session.user).sort(), ["Email", "Profile_Image", "Role", "UserName", "User_ID"]);
   assert.equal(session.user.Permission_Level, undefined);
   assert.equal(session.user.Role, "citizen");
-  assert.equal(jwt.verify(session.token, process.env.JWT_SECRET).User_ID, 7);
+  assert.equal(jwt.verify(session.token, process.env.JWT_SECRET).Account_ID, 7);
 });
 
-test("authentication rejects missing, invalid, expired and legacy tokens", /* Check that authentication rejects missing, invalid, expired and legacy tokens. */ () => {
+test("authentication rejects missing, invalid, expired and legacy tokens", /* Check that authentication rejects missing, invalid, expired and legacy tokens. */ async (t) => {
   process.env.JWT_SECRET = "unit-test-secret-not-for-production";
   const expired = jwt.sign({ User_ID: 1 }, process.env.JWT_SECRET, { expiresIn: -1 });
   const legacy = jwt.sign({ id: 1 }, process.env.JWT_SECRET);
   for (const authorization of [undefined, "Basic token", "Bearer invalid", `Bearer ${expired}`, `Bearer ${legacy}`]) {
     let status;
-    verifyToken({ headers: { authorization } }, { /* Record the response status and preserve the mock response chain. */ status(code) { status = code; return this; }, /* Return or record the JSON payload used by the test response. */ json() {} }, () => assert.fail("Should not authenticate"));
+    await verifyToken({ headers: { authorization } }, { /* Record the response status and preserve the mock response chain. */ status(code) { status = code; return this; }, /* Return or record the JSON payload used by the test response. */ json() {} }, () => assert.fail("Should not authenticate"));
     assert.equal(status, 401);
   }
+  t.mock.method(require("../../Authentication/accounts"), "findActiveAccount", async () => ({ User_ID: 7, Role: "citizen" }));
   const token = generateSessionToken({ User_ID: 7 }).token;
   const req = { headers: { authorization: `Bearer ${token}` } };
   let passed = false;
-  verifyToken(req, {}, () => { passed = true; });
+  await verifyToken(req, {}, () => { passed = true; });
   assert.ok(passed);
-  assert.deepEqual(req.user, { User_ID: 7 });
+  assert.deepEqual(req.user, { User_ID: 7, Role: "citizen" });
 });

@@ -5,7 +5,7 @@ const { randomUUID } = require("node:crypto");
 const sql = require("mssql");
 const { getPool } = require("../../Connection");
 const { setupDatabase } = require("../../Database/setup");
-const { setAccountRole } = require("../../Database/account-role");
+const { staffFixture, purgeFixture, disableFixture, purgeReports } = require("../helpers/accounts");
 const app = require("../../server");
 const { signupFixture } = require("../helpers/signup-fixture");
 
@@ -36,7 +36,7 @@ test("latest Dikshya visibility and report-based, concurrent submission limits",
       users.push(result.data);
     }
     const [owner, other, staff] = users;
-    await setAccountRole(pool, staff.user.Email, "personnel");
+    await staffFixture(pool, staff, "personnel");
     assert.equal((await request("/reports/block-status")).status, 401);
     assert.equal((await request("/reports", null, body)).status, 401);
     assert.equal((await request("/reports/mine")).status, 401);
@@ -73,6 +73,7 @@ test("latest Dikshya visibility and report-based, concurrent submission limits",
     // Exercise each established-account window and the longest simultaneous block.
     // Replace a fixture account's submission history to exercise a chosen rate-limit window.
     async function seedHistory(number, minutesAgo) {
+      await purgeReports(pool, other.user.User_ID);
       await pool.request().input("id", sql.Int, other.user.User_ID).input("n", sql.Int, number)
         .input("age", sql.Int, minutesAgo).query(`
           UPDATE dbo.Reports SET Master_Report_ID = NULL
@@ -81,8 +82,8 @@ test("latest Dikshya visibility and report-based, concurrent submission limits",
           UPDATE dbo.Users SET Created_At = DATEADD(DAY, -2, SYSUTCDATETIME()), Report_Blocked_Until = NULL WHERE User_ID = @id;
           DECLARE @i INT = 0;
           WHILE @i < @n BEGIN
-            INSERT INTO dbo.Reports(User_ID, Latitude, Longitude, Description, Severity, Condition_Type, Created_At)
-            VALUES (@id, 0, 0, 'Limit fixture', 'Low', 'Other', DATEADD(MINUTE, -@age, SYSDATETIMEOFFSET()));
+            INSERT INTO dbo.Reports(User_ID, Latitude, Longitude, Description, Severity, Created_At)
+            VALUES (@id, 0, 0, 'Limit fixture', 'Low', DATEADD(MINUTE, -@age, SYSDATETIMEOFFSET()));
             SET @i += 1;
           END;`);
     }
@@ -116,13 +117,13 @@ test("latest Dikshya visibility and report-based, concurrent submission limits",
     assert.equal((await request("/reports", other.token, body)).status, 201);
 
     // Isolate visibility fixtures.
-    for (const user of users) await pool.request().input("id", sql.Int, user.user.User_ID).query("UPDATE dbo.Reports SET Master_Report_ID = NULL WHERE Master_Report_ID IN (SELECT Report_ID FROM dbo.Reports WHERE User_ID = @id); DELETE FROM dbo.Reports WHERE User_ID = @id");
+    for (const user of [owner, other]) await purgeReports(pool, user.user.User_ID);
     // Create controlled fixture data for the scenarios in this test.
     async function fixture(Status, age, user = owner, condition = "Pothole") {
       return (await pool.request().input("id", sql.Int, user.user.User_ID).input("status", sql.VarChar(10), Status)
         .input("age", sql.Int, age).input("condition", sql.NVarChar(50), condition).query(`
-          INSERT INTO dbo.Reports(User_ID, Latitude, Longitude, Description, Severity, Condition_Type, Status, Created_At)
-          OUTPUT INSERTED.Report_ID VALUES (@id, -47.678912, -112.678912, 'Visibility fixture', 'Low', @condition, @status,
+          INSERT INTO dbo.Reports(User_ID, Latitude, Longitude, Description, Severity, Status, Created_At)
+          OUTPUT INSERTED.Report_ID VALUES (@id, -47.678912, -112.678912, 'Visibility fixture', 'Low', @status,
             DATEADD(HOUR, -@age, SYSUTCDATETIME()))`)).recordset[0].Report_ID;
     }
     const recent = await fixture("Pending", 1);
@@ -152,13 +153,10 @@ test("latest Dikshya visibility and report-based, concurrent submission limits",
     const mine = (await request("/reports/mine", owner.token)).data;
     assert.equal(mine.length, 3);
     assert.ok(mine.every((r) => r.User_ID === owner.user.User_ID));
-    await setAccountRole(pool, staff.user.Email, "citizen");
-    assert.ok(!(await rows(staff.token)).some((r) => r.Report_ID === old), "Staff visibility is revoked immediately");
+    await disableFixture(pool, staff);
+    assert.equal((await request("/reports", staff.token)).status, 401, "Disabled staff sessions are revoked immediately");
   } finally {
-    for (const Email of emails) await pool.request().input("Email", sql.VarChar(254), Email).query(`
-      UPDATE dbo.Reports SET Master_Report_ID = NULL WHERE Master_Report_ID IN (SELECT r.Report_ID FROM dbo.Reports r JOIN dbo.Users u ON r.User_ID = u.User_ID WHERE u.Email = @Email);
-      DELETE FROM dbo.Reports WHERE User_ID IN (SELECT User_ID FROM dbo.Users WHERE Email = @Email);
-      DELETE FROM dbo.Users WHERE Email = @Email;`);
+    for (const email of emails) await purgeFixture(pool, email);
     await new Promise((resolve) => server.close(resolve));
     await pool.close();
   }
