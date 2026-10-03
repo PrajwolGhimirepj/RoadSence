@@ -1,5 +1,5 @@
-// Provides the user:role operator command, validating arguments before updating SQL staff membership.
-// Local operator command: change an existing account's role and staff membership.
+// Provides the user:role operator command, validating arguments before updating the SQL account role.
+// Local operator command: change an existing account's role.
 const { setAccountRole } = require("./account-role");
 const { getPool } = require("../Connection");
 const { setupDatabase } = require("./setup");

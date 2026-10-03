@@ -1,7 +1,7 @@
 # Server tests
 
 All automated checks and test fixtures live here. Server source files and SQL
-migrations contain short file notes and function comments. JSON package files
+schema files contain short file notes and function comments. JSON package files
 remain valid JSON; their scripts point to the test locations below.
 
 | Folder | Contents |
@@ -10,7 +10,6 @@ remain valid JSON; their scripts point to the test locations below.
 | `integration/` | SQL/API tests for signup, roles, reports, groups, timestamps, limits and retention |
 | `browser/` | Playwright checks for signup, accounts, map controls, reporting and staff dashboards |
 | `helpers/` | Shared OTP signup helper that captures verification mail within the test process |
-| `fixtures/` | Demo admin/personnel account seeder, also called by database setup to preserve existing startup behavior |
 
 Run commands from the repository root:
 
@@ -29,15 +28,16 @@ npm run test:lifecycle --prefix server
 ```
 
 Integration tests use the configured SQL database and remove their fixture
-accounts and reports. The report CRUD integration test also uses Cloudinary
+accounts and reports. The report API integration test also uses Cloudinary
 and removes its uploaded fixture asset. The combined integration command runs
-suites sequentially because they share database migrations and cleanup.
+suites sequentially because they share database setup and cleanup.
 
 Browser scripts require Playwright, either installed locally or supplied through
 `PLAYWRIGHT_MODULE`. Staff, latest-feature and add-report checks use mocked API
-responses; signup, accounts and report CRUD checks use the local API/database.
+responses; signup, accounts and report API checks use the local API/database.
 Signup helpers capture mail locally instead of sending verification emails.
 
-`npm run db:seed-test --prefix server` runs the relocated account seeder. Database
-setup imports that fixture module, so retain `tests/fixtures/` when packaging the
-current server.
+`npm run db:seed-test --prefix server` runs normal setup. Default staff seeding lives
+in `server/Database/default-accounts.js`; application setup does not depend on tests.
+Use `npm run db:reset --prefix server` to discard an older development schema before
+running these tests. Normal setup preserves data and performs no migrations.

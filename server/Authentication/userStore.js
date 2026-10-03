@@ -140,7 +140,6 @@ async function createVerifiedUser(_pool, value, id, code) {
       Password: await bcrypt.hash(value.Password, 10),
       Profile_Image: value.Profile_Image,
       Role: "citizen",
-      Permission_Level: 0,
       Account_Store: "json",
     };
     data.users.push(user);

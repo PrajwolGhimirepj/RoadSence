@@ -10,7 +10,7 @@ const { setAccountRole } = require("../../Database/account-role");
 const app = require("../../server");
 const { signupFixture } = require("../helpers/signup-fixture");
 
-test("additive migration, permissions, nearby detection, review conflicts and safe account deletion", /* Check that additive migration, permissions, nearby detection, review conflicts and safe account deletion. */ async (t) => {
+test("repeatable setup, permissions, nearby detection, review conflicts and safe account deletion", /* Check that repeatable setup, permissions, nearby detection, review conflicts and safe account deletion. */ async (t) => {
   const registerFixture = signupFixture(t);
   // Never send email to fixture addresses, even when the local app has mail configured.
   process.env.MAIL_USER = "";

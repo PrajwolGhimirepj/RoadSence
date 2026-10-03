@@ -1,12 +1,14 @@
-// Enforces rolling submission limits through a durable SQL ledger and serialized per-account checks.
+// Enforces rolling submission limits through retained report rows and serialized per-account checks.
 const sql = require("mssql");
 const { getPool } = require("../Connection");
 const { GROUP_LOCK } = require("./groups");
 
+// Every report must remain at least this long for submission counts to be accurate.
+const SUBMISSION_WINDOW_HOURS = 24;
 const RULES = [
   { key: "burst", minutes: 5, limit: 10, newLimit: 5, hours: 2 },
   { key: "hourly", minutes: 60, limit: 20, newLimit: 10, hours: 2 },
-  { key: "daily", minutes: 1440, limit: 50, newLimit: 20, hours: 6 },
+  { key: "daily", minutes: SUBMISSION_WINDOW_HOURS * 60, limit: 50, newLimit: 20, hours: 6 },
 ];
 
 // Find submission windows whose count reaches the applicable new or established account limit.
@@ -34,18 +36,18 @@ async function submissionState(request, userID) {
   const user = result.recordset[0];
   if (!user) return null;
   const counts = await request.query(`SELECT ${RULES.map(/* Build a SQL count expression for this configured submission window. */ (rule) =>
-    `COUNT(CASE WHEN Created_At > DATEADD(MINUTE, -${rule.minutes}, SYSUTCDATETIME()) THEN 1 END) AS ${rule.key}`
-  ).join(", ")} FROM dbo.Report_Submissions
-    WHERE User_ID = @User_ID AND Created_At > DATEADD(DAY, -1, SYSUTCDATETIME())`);
+    `COUNT(CASE WHEN Created_At > DATEADD(MINUTE, -${rule.minutes}, SYSDATETIMEOFFSET()) THEN 1 END) AS ${rule.key}`
+  ).join(", ")} FROM dbo.Reports
+    WHERE User_ID = @User_ID AND Created_At > DATEADD(HOUR, -${SUBMISSION_WINDOW_HOURS}, SYSDATETIMEOFFSET())`);
   let seconds = Math.max(0, Number(user.Seconds_Left) || 0);
   // An expired block does not restart while a rolling window is still full.
   for (const rule of reachedRules(counts.recordset[0], user.Is_New)) {
     const skip = counts.recordset[0][rule.key] - (user.Is_New ? rule.newLimit : rule.limit);
-    const expiry = await request.query(`SELECT DATEDIFF(SECOND, SYSUTCDATETIME(),
+    const expiry = await request.query(`SELECT DATEDIFF(SECOND, SYSDATETIMEOFFSET(),
         DATEADD(MINUTE, ${rule.minutes}, Created_At)) AS Seconds_Left
-      FROM dbo.Report_Submissions
-      WHERE User_ID = @User_ID AND Created_At > DATEADD(MINUTE, -${rule.minutes}, SYSUTCDATETIME())
-      ORDER BY Created_At, Submission_ID OFFSET ${skip} ROWS FETCH NEXT 1 ROWS ONLY`);
+      FROM dbo.Reports
+      WHERE User_ID = @User_ID AND Created_At > DATEADD(MINUTE, -${rule.minutes}, SYSDATETIMEOFFSET())
+      ORDER BY Created_At, Report_ID OFFSET ${skip} ROWS FETCH NEXT 1 ROWS ONLY`);
     seconds = Math.max(seconds, Number(expiry.recordset[0]?.Seconds_Left) || 1);
   }
   return { seconds, counts: counts.recordset[0], isNew: Boolean(user.Is_New) };
@@ -59,7 +61,7 @@ async function getBlockStatus(req, res) {
 }
 
 // Serialize count/check/insert per account, including parallel HTTP submissions.
-// Serialize account submission checks, insert the report and ledger entry, and apply any new block.
+// Serialize account submission checks, insert the report, and apply any new block.
 async function createProtectedReport(pool, req, res, insert) {
   const tx = new sql.Transaction(pool);
   await tx.begin();
@@ -82,10 +84,6 @@ async function createProtectedReport(pool, req, res, insert) {
         : res.status(401).json({ error: "Please log in again." });
     }
     const report = await insert(new sql.Request(tx));
-    await new sql.Request(tx).input("User_ID", sql.Int, req.user.User_ID).query(`
-      DELETE FROM dbo.Report_Submissions
-        WHERE User_ID = @User_ID AND Created_At <= DATEADD(DAY, -1, SYSUTCDATETIME());
-      INSERT INTO dbo.Report_Submissions(User_ID) VALUES (@User_ID);`);
     const reached = reachedRules(state.counts, state.isNew, 1);
     if (reached.length) {
       await new sql.Request(tx).input("User_ID", sql.Int, req.user.User_ID)
@@ -101,4 +99,4 @@ async function createProtectedReport(pool, req, res, insert) {
   }
 }
 
-module.exports = { RULES, reachedRules, getBlockStatus, createProtectedReport };
+module.exports = { SUBMISSION_WINDOW_HOURS, RULES, reachedRules, getBlockStatus, createProtectedReport };

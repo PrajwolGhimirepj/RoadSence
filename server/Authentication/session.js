@@ -8,7 +8,6 @@ function publicUser(user) {
     Email: user.Email,
     Profile_Image: user.Profile_Image,
     Role: user.Role || "citizen",
-    Permission_Level: user.Permission_Level ?? 0,
     ...(user.Account_Store === "json" ? { Account_Store: "json" } : {}),
   };
 }

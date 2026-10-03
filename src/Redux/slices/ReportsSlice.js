@@ -16,9 +16,8 @@ const reportsSlice = createSlice({
       if (index < 0) state.items.unshift(action.payload);
       else state.items[index] = action.payload;
     },
-    reportDeleted(state, action) { state.version += 1; state.items = state.items.filter((item) => item.Report_ID !== action.payload); },
     reportsByUserDeleted(state, action) { state.version += 1; state.items = state.items.filter((item) => item.User_ID !== action.payload); },
   },
 });
-export const { reportsLoading, reportsLoaded, reportsFailed, reportSaved, reportDeleted, reportsByUserDeleted } = reportsSlice.actions;
+export const { reportsLoading, reportsLoaded, reportsFailed, reportSaved, reportsByUserDeleted } = reportsSlice.actions;
 export default reportsSlice.reducer;

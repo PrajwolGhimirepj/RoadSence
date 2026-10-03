@@ -67,6 +67,7 @@ test("community expiry is staff-only and rejection retention starts at review", 
     assert.ok(guest.includes(verified));
     assert.ok(!guest.includes(recent));
 
+    const countable = await fixture("Rejected", 1, 27 * 60);
     const retained = await fixture("Rejected", 10 * 1440, 26 * 60 - 1);
     const expired = await fixture("Rejected", 10 * 1440, 0);
     const expiredChild = await fixture("Rejected", 10 * 1440, 0, expired);
@@ -74,8 +75,6 @@ test("community expiry is staff-only and rejection retention starts at review", 
     const expiredSibling = await fixture("Rejected", 10 * 1440, 0, recent);
     const legacy = await fixture("Rejected", 0);
     const undated = await fixture("Rejected", null);
-    await pool.request().input("owner", sql.Int, owner.user.User_ID)
-      .query("INSERT INTO dbo.Report_Submissions(User_ID) VALUES (@owner)");
     await pool.request().query(`UPDATE dbo.Reports SET Reviewed_At = DATEADD(HOUR, -26, SYSDATETIMEOFFSET())
       WHERE Report_ID IN (${expired}, ${expiredChild}, ${expiredSibling});
       UPDATE dbo.Reports SET Created_At = DATEADD(HOUR, -26, SYSDATETIMEOFFSET()) WHERE Report_ID = ${legacy};`);
@@ -92,8 +91,7 @@ test("community expiry is staff-only and rejection retention starts at review", 
     assert.equal(rows.find((row) => row.Report_ID === survivingChild).Master_Report_ID, null);
     assert.equal(rows.find((row) => row.Report_ID === recent).Revision, 1);
     assert.ok(rows.some((row) => row.Report_ID === old), "Pending expiry never deletes reports");
-    assert.equal((await pool.request().input("owner", sql.Int, owner.user.User_ID)
-      .query("SELECT COUNT(*) AS N FROM dbo.Report_Submissions WHERE User_ID = @owner")).recordset[0].N, 1);
+    assert.ok(rows.some((row) => row.Report_ID === countable), "Cleanup must retain every report inside the rate-limit window");
     assert.equal(await removeExpiredReports(pool), 0, "Cleanup is repeatable");
     const detected = rows.find((row) => row.Report_ID === undated).Rejection_Detected_At;
     assert.ok(detected instanceof Date);

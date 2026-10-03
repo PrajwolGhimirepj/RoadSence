@@ -1,0 +1,6 @@
+
+Creates table if not 
+npm run db:setup --prefix server
+
+Rebuild Entire db
+npm run db:reset --prefix server

@@ -1,4 +1,4 @@
-// Checks Nepal report time formatting and timestamp migration with Node assertions and controlled fixtures.
+// Checks Nepal report time formatting and timestamp handling with Node assertions and controlled fixtures.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 

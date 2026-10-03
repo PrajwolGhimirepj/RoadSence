@@ -2,21 +2,28 @@
 const sql = require("mssql");
 const { groupTransaction } = require("./groups");
 
+const { SUBMISSION_WINDOW_HOURS } = require("./protection");
+
 const COMMUNITY_REPORT_DAYS = 3;
 const REJECTED_REPORT_HOURS = 26;
+if (REJECTED_REPORT_HOURS <= SUBMISSION_WINDOW_HOURS) {
+  throw new Error("Rejected report retention must exceed the submission-count window.");
+}
 const CLEANUP_INTERVAL_MS = 60_000;
 
-// Delete expired rejected reports transactionally, releasing children and preserving submission history.
+// Delete expired rejected reports transactionally, releasing children and preserving the submission-count window.
 async function removeExpiredReports(pool) {
   return groupTransaction(pool, /* Find expired rejections, detach affected children and delete the expired records. */ async (tx) => {
     const result = await new sql.Request(tx)
       .input("RetentionHours", sql.Int, REJECTED_REPORT_HOURS)
+      .input("SubmissionHours", sql.Int, SUBMISSION_WINDOW_HOURS)
       .query(`DECLARE @expired TABLE (Report_ID INT PRIMARY KEY);
         UPDATE dbo.Reports SET Rejection_Detected_At = SYSDATETIMEOFFSET()
           WHERE Status = 'Rejected' AND Reviewed_At IS NULL AND Created_At IS NULL
             AND Rejection_Detected_At IS NULL;
         INSERT INTO @expired SELECT Report_ID FROM dbo.Reports
           WHERE Status = 'Rejected'
+            AND (Created_At IS NULL OR Created_At <= DATEADD(HOUR, -@SubmissionHours, SYSDATETIMEOFFSET()))
             AND COALESCE(Reviewed_At, Created_At, Rejection_Detected_At) <= DATEADD(HOUR, -@RetentionHours, SYSDATETIMEOFFSET());
         -- Release surviving children and invalidate reviews of changed groups.
         UPDATE master SET Revision = master.Revision + 1

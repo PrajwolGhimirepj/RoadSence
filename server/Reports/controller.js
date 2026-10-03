@@ -28,12 +28,9 @@ async function listReports(req, res) {
   request.input("CommunityDays", sql.Int, COMMUNITY_REPORT_DAYS);
   let staff = false;
   if (userID) {
-    const account = await request.query(`SELECT u.Role,
-      CASE WHEN a.User_ID IS NOT NULL OR p.User_ID IS NOT NULL THEN 1 ELSE 0 END AS StaffMember
-      FROM dbo.Users u LEFT JOIN dbo.Admin a ON a.User_ID = u.User_ID
-      LEFT JOIN dbo.Personnel p ON p.User_ID = u.User_ID WHERE u.User_ID = @User_ID`);
+    const account = await request.query("SELECT Role FROM dbo.Users WHERE User_ID = @User_ID");
     if (!account.recordset[0]) return res.status(401).json({ error: "Please log in again." });
-    staff = ["admin", "personnel"].includes(account.recordset[0].Role) && Boolean(account.recordset[0].StaffMember);
+    staff = ["admin", "personnel"].includes(account.recordset[0].Role);
   }
   const recent = "r.Created_At > DATEADD(DAY, -@CommunityDays, SYSDATETIMEOFFSET())";
   const visibility = mine ? `AND r.User_ID = @User_ID ${staff ? "" : `AND (r.Status <> 'Pending' OR ${recent})`}`
@@ -96,27 +93,4 @@ async function saveReport(req, res) {
       .json({ error: "Report not found or you do not own it." });
   return res.json(saved);
 }
-// Check report ownership, detach affected group links and delete the report in one transaction.
-async function deleteReport(req, res) {
-  const id = reportID(req, res);
-  if (id === null) return;
-  const pool = await getPool();
-  const deleted = await groupTransaction(pool, /* Check ownership and remove the report after releasing its group links. */ async (tx) => {
-    const request = new sql.Request(tx)
-    .input("Report_ID", sql.Int, id)
-    .input("User_ID", sql.Int, req.user.User_ID);
-    const owned = await request.query("SELECT Report_ID FROM dbo.Reports WHERE Report_ID = @Report_ID AND User_ID = @User_ID");
-    if (!owned.recordset[0]) return false;
-    await request.query(DETACH_REPORT);
-    await request.query(
-      "DELETE FROM dbo.Reports WHERE Report_ID = @Report_ID AND User_ID = @User_ID",
-    );
-    return true;
-  });
-  if (!deleted)
-    return res
-      .status(404)
-      .json({ error: "Report not found or you do not own it." });
-  return res.status(204).end();
-}
-module.exports = { listReports, saveReport, deleteReport, reportID };
+module.exports = { listReports, saveReport, reportID };

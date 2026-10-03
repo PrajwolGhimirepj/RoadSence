@@ -35,12 +35,8 @@ async function loginUser(req, res) {
     .input("Email", sql.VarChar(254), email)
     .input("AccountType", sql.VarChar(20), accountType)
     .query(
-      `SELECT u.User_ID, u.UserName, u.Email, u.Password, u.Profile_Image, u.Role, u.Permission_Level
-       FROM dbo.Users u
-       LEFT JOIN dbo.Admin a ON a.User_ID = u.User_ID
-       LEFT JOIN dbo.Personnel p ON p.User_ID = u.User_ID
-       WHERE u.Email = @Email AND u.Role = @AccountType
-         AND (u.Permission_Level = 0 OR a.Permission_Level = u.Permission_Level OR p.Permission_Level = u.Permission_Level)`,
+      `SELECT User_ID, UserName, Email, Password, Profile_Image, Role
+       FROM dbo.Users WHERE Email = @Email AND Role = @AccountType`,
     );
   const user = result.recordset[0];
   if (!user || !(await bcrypt.compare(password, user.Password)))

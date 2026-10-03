@@ -10,7 +10,7 @@ const { setupDatabase } = require("../../Database/setup");
 const app = require("../../server");
 const { signupFixture } = require("../helpers/signup-fixture");
 
-test("SQL-backed signup, login, profile, report CRUD, image persistence and ownership", /* Check that SQL-backed signup, login, profile, report CRUD, image persistence and ownership. */ async (t) => {
+test("SQL-backed signup, login, profile, report creation/editing and rejected deletion, image persistence and ownership", /* Check that SQL-backed signup, login, profile, report creation/editing and rejected deletion, image persistence and ownership. */ async (t) => {
   const registerFixture = signupFixture(t);
   await setupDatabase();
   const pool = await getPool();
@@ -211,7 +211,7 @@ test("SQL-backed signup, login, profile, report CRUD, image persistence and owne
           token: owner.token,
         })
       ).status,
-      400,
+      404,
     );
     const updated = await request(`/reports/${id}`, {
       method: "PUT",
@@ -220,6 +220,7 @@ test("SQL-backed signup, login, profile, report CRUD, image persistence and owne
     });
     assert.equal(updated.status, 200);
     assert.equal(updated.data.Severity, "Low");
+    assert.equal(updated.data.Created_At, created.data.Created_At, "Edits retain the original submission time");
     const row = (
       await pool
         .request()
@@ -240,7 +241,7 @@ test("SQL-backed signup, login, profile, report CRUD, image persistence and owne
           token: owner.token,
         })
       ).status,
-      204,
+      404,
     );
     assert.equal(
       (
@@ -253,7 +254,7 @@ test("SQL-backed signup, login, profile, report CRUD, image persistence and owne
     );
     assert.equal(
       (await request("/reports/mine", { token: owner.token })).data.length,
-      0,
+      1,
     );
   } finally {
     for (const Email of emails) {

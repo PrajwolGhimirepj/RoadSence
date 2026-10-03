@@ -77,7 +77,7 @@ const mailer = require("../../Mail/mailer");
       await page
         .getByRole("button", { name: "Pothole", exact: true })
         .getAttribute("aria-pressed"),
-      "false",
+      "true",
     );
     await page.getByRole("button", { name: "High", exact: true }).click();
     await page
@@ -91,6 +91,7 @@ const mailer = require("../../Mail/mailer");
     await page
       .getByText("Browser report persistence check", { exact: true })
       .waitFor();
+    await page.getByRole("button", { name: "Edit profile", exact: true }).click();
     await page
       .getByRole("textbox", { name: "User name", exact: true })
       .fill("Updated Browser Driver");
@@ -117,23 +118,19 @@ const mailer = require("../../Mail/mailer");
     await page.screenshot({
       path: path.join(os.tmpdir(), "roadsence-profile-mobile.png"),
     });
-    await page.getByRole("button", { name: "Close profile" }).click();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.locator(".custom-popcard-icon").last().click();
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
-    await page
-      .getByLabel("Description:", { exact: true })
-      .fill("Browser report edited");
-    await page
-      .getByRole("button", { name: "Save changes", exact: true })
-      .click();
-    await page.getByRole("dialog").waitFor({ state: "hidden" });
-    await page.locator(".custom-popcard-icon").last().click();
-    await page.getByRole("button", { name: "Delete", exact: true }).click();
-    await page.locator(".custom-popcard-icon").waitFor({ state: "hidden" });
+    assert.equal(await page.getByRole("button", { name: "Delete", exact: true }).count(), 0);
+    const deletion = await page.evaluate(async () => {
+      const token = localStorage.getItem("token");
+      const reports = await fetch("/api/reports/mine", { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
+      return (await fetch(`/api/reports/${reports[0].Report_ID}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } })).status;
+    });
+    assert.equal(deletion, 404);
     assert.deepEqual(errors, []);
     console.log(
-      "Browser checks passed: signup, report validation/create/edit/delete, profile editing, reload persistence and mobile layout.",
+      "Browser checks passed: signup, report validation/create, blocked deletion, profile editing, reload persistence and mobile layout.",
     );
   } catch (error) {
     console.error(

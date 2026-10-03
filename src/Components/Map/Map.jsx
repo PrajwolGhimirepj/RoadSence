@@ -22,13 +22,11 @@ import {
   reportsLoading,
   reportsFailed,
   reportSaved,
-  reportDeleted,
 } from "../../Redux/slices/ReportsSlice";
 import {
   getReports,
   createReport,
   updateReport,
-  deleteReport,
 } from "../../../server/Reports/client/api.mjs";
 
 const defaultCenter = [27.7172, 85.324];
@@ -84,7 +82,6 @@ export default function Map() {
   const [userLocation, setUserLocation] = useState(null);
   const [draft, setDraft] = useState(null);
 
-  const [deleting, setDeleting] = useState(null);
   const reportLocationMode = useSelector((state) => state.Actions.reportLocationMode);
   const baseLayer = baseLayers[terrainMode] || baseLayers.street;
 
@@ -202,19 +199,6 @@ export default function Map() {
     );
     setDraft(null);
   }
-  async function removeReport(id) {
-    if (deleting !== null) return;
-    setDeleting(id);
-    try {
-      await deleteReport(id, localStorage.getItem("token"));
-      dispatch(reportDeleted(id));
-      dispatch(setNotification({ message: "Report deleted", type: "success" }));
-    } catch (error) {
-      dispatch(setNotification({ message: error.message, type: "error" }));
-    } finally {
-      setDeleting(null);
-    }
-  }
   return (
     <div className="map-controls font">
       <div className="map-container font">
@@ -242,9 +226,7 @@ export default function Map() {
                 viewerRole={user?.Role}
                 isMine={Boolean(report.Is_Mine) || user?.User_ID === report.User_ID}
                 canEdit={canReport && user?.User_ID === report.User_ID}
-                deleting={deleting === report.Report_ID}
                 onEdit={() => setDraft(report)}
-                onDelete={() => removeReport(report.Report_ID)}
               />
             ))}
             <LocationMarker onSelect={selectLocation} selecting={reportLocationMode !== "idle"} />

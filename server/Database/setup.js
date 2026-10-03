@@ -1,32 +1,41 @@
-// Creates the database if needed, applies ordered SQL migrations and seeds the existing demo staff accounts.
+// Creates the database, final three-table schema and default staff logins without migrations.
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { getPool } = require("../Connection");
 const { getSetupPool } = require("./bootstrap");
-const { seedTestAccounts } = require("../tests/fixtures/seed-test-accounts");
-// Apply the SQL migrations in dependency order and ensure demo staff accounts exist.
-async function setupDatabase() {
+const { seedDefaultAccounts } = require("./default-accounts");
+// Normal startup preserves data; reset is an explicit development operation.
+async function setupDatabase({ reset = false } = {}) {
   const pool = await getSetupPool();
+  if (reset) {
+    await pool.request().batch(await fs.readFile(path.join(__dirname, "reset.sql"), "utf8"));
+  } else {
+    const legacy = await pool.request().query(`SELECT 1 AS Legacy
+      WHERE OBJECT_ID('dbo.Admin', 'U') IS NOT NULL
+         OR OBJECT_ID('dbo.Personnel', 'U') IS NOT NULL
+         OR OBJECT_ID('dbo.Report_Submissions', 'U') IS NOT NULL
+         OR OBJECT_ID('dbo.User', 'U') IS NOT NULL
+         OR COL_LENGTH('dbo.Users', 'Permission_Level') IS NOT NULL
+         OR (OBJECT_ID('dbo.Users', 'U') IS NOT NULL AND COL_LENGTH('dbo.Users', 'Role') IS NULL)
+         OR (OBJECT_ID('dbo.Reports', 'U') IS NOT NULL AND COL_LENGTH('dbo.Reports', 'Rejection_Detected_At') IS NULL)`);
+    if (legacy.recordset.length) {
+      throw new Error("An older RoadSence schema exists. Use a new DB_NAME or run npm run db:reset --prefix server to discard application data and create the three-table schema. No migrations are performed.");
+    }
+  }
   await pool
     .request()
     .batch(await fs.readFile(path.join(__dirname, "./schema.sql"), "utf8"));
-  await pool.request().batch(await fs.readFile(path.join(__dirname, "./staff.sql"), "utf8"));
-  await pool.request().batch(await fs.readFile(path.join(__dirname, "./accounts.sql"), "utf8"));
-  await pool.request().batch(await fs.readFile(path.join(__dirname, "./report-protection.sql"), "utf8"));
-  await pool.request().batch(await fs.readFile(path.join(__dirname, "./report-time.sql"), "utf8"));
-  await pool.request().batch(await fs.readFile(path.join(__dirname, "./signup-otp.sql"), "utf8"));
-  await pool.request().batch(await fs.readFile(path.join(__dirname, "./report-groups.sql"), "utf8"));
-  await pool.request().batch(await fs.readFile(path.join(__dirname, "./report-lifecycle.sql"), "utf8"));
-  await seedTestAccounts(pool);
+  await seedDefaultAccounts(pool);
 }
 if (require.main === module) {
-  setupDatabase()
+  setupDatabase({ reset: process.argv.includes("--reset") })
     .then(/* Report successful setup and close the command-line database connection. */ async () => {
-      console.log("Database and all application tables are ready.");
+      console.log("Users, Reports and Signup_Challenges are ready; default staff logins are seeded.");
       await (await getPool()).close();
     })
-    .catch(/* Report setup failure and set a failing exit code. */ (error) => {
+    .catch(/* Report setup failure and release any open pool. */ async (error) => {
       console.error("Database setup failed:", error.message);
+      await getPool().then((pool) => pool.close()).catch(() => {});
       process.exitCode = 1;
     });
 }

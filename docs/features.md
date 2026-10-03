@@ -4,21 +4,21 @@ RoadSence is a road-condition reporting application with an interactive map, cit
 
 ## 1. Account roles and access
 
-| Capability | Guest | Citizen | Personnel | Administrator |
-| --- | --- | --- | --- | --- |
-| Browse verified road reports | Yes | Yes | Yes | Yes |
-| Browse pending community reports | No | Within the three-day visibility window | All pending groups | All pending groups |
-| Use current-location and recenter controls | Yes | Yes | Yes | Yes |
-| Submit a road report | Login required | Yes, subject to reporting limits | No | No |
-| View My reports dashboard | No | Yes | No | No |
-| Edit own profile | No | Yes | Yes | Yes |
-| Review and verify or reject report groups | No | No | Yes | Yes |
-| List and delete eligible accounts | No | No | No | Yes |
+| Capability                                 | Guest          | Citizen                                | Personnel          | Administrator      |
+| ------------------------------------------ | -------------- | -------------------------------------- | ------------------ | ------------------ |
+| Browse verified road reports               | Yes            | Yes                                    | Yes                | Yes                |
+| Browse pending community reports           | No             | Within the three-day visibility window | All pending groups | All pending groups |
+| Use current-location and recenter controls | Yes            | Yes                                    | Yes                | Yes                |
+| Submit a road report                       | Login required | Yes, subject to reporting limits       | No                 | No                 |
+| View My reports dashboard                  | No             | Yes                                    | No                 | No                 |
+| Edit own profile                           | No             | Yes                                    | Yes                | Yes                |
+| Review and verify or reject report groups  | No             | No                                     | Yes                | Yes                |
+| List and delete eligible accounts          | No             | No                                     | No                 | Yes                |
 
 - Public registration creates citizen accounts.
 - Personnel and administrators use dedicated account-type options at login.
 - Dashboard tabs depend on the signed-in role: citizens start on **My reports**, personnel on **Pending reports**, and administrators on **Accounts**.
-- Server-side role checks use the current database role, permission level, and staff membership. Signup and profile editing cannot grant staff privileges.
+- Server-side role checks use the current database role. Signup and profile editing cannot grant staff privileges.
 
 ## 2. Interactive road-condition map
 
@@ -98,14 +98,14 @@ Satellite tile support is present in the map code, but the current interface has
 
 ### Report details
 
-| Field | Supported values or behavior |
-| --- | --- |
+| Field           | Supported values or behavior                                                  |
+| --------------- | ----------------------------------------------------------------------------- |
 | Condition types | One or more of Pothole, Road Block, Flooding, Land Slide, Construction, Other |
-| Severity | Low, Moderate, High |
-| Description | Required text, 1–2,000 characters after trimming |
-| Latitude | A number between -90 and 90 |
-| Longitude | A number between -180 and 180 |
-| Photo | One optional image |
+| Severity        | Low, Moderate, High                                                           |
+| Description     | Required text, 1–2,000 characters after trimming                              |
+| Latitude        | A number between -90 and 90                                                   |
+| Longitude       | A number between -180 and 180                                                 |
+| Photo           | One optional image                                                            |
 
 - Select multiple conditions using toggleable chips and one severity level using the severity controls.
 - Validate required details before saving, with matching validation on the server.
@@ -143,11 +143,11 @@ Satellite tile support is present in the map code, but the current interface has
 
 ## 7. Report status, visibility, and retention
 
-| Status | Map visibility | Citizen history | Staff handling |
-| --- | --- | --- | --- |
-| Pending | Signed-in citizens see groups whose original was submitted within the last three days; staff see all pending groups | Own pending submissions remain visible for three days from their individual submission time | Remain available for review after the citizen visibility window ends |
-| Verified | Visible to guests and all signed-in roles | Own verified submissions remain visible | Can return to pending when new evidence is linked |
-| Rejected | Hidden from every map immediately | Own rejected submissions remain until automatic cleanup, normally 26 hours after rejection | Removed automatically after the retention period |
+| Status   | Map visibility                                                                                                      | Citizen history                                                                             | Staff handling                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Pending  | Signed-in citizens see groups whose original was submitted within the last three days; staff see all pending groups | Own pending submissions remain visible for three days from their individual submission time | Remain available for review after the citizen visibility window ends |
+| Verified | Visible to guests and all signed-in roles                                                                           | Own verified submissions remain visible                                                     | Can return to pending when new evidence is linked                    |
+| Rejected | Hidden from every map immediately                                                                                   | Own rejected submissions remain until automatic cleanup, normally 26 hours after rejection  | Removed automatically after the retention period                     |
 
 - Label reports as **Waiting for review**, **Verified by road personnel**, or **Rejected by road personnel**.
 - Show submission and review timestamps when known.
@@ -157,7 +157,7 @@ Satellite tile support is present in the map code, but the current interface has
 - Treat pending reports with unknown submission dates as ineligible for community visibility.
 - Delete expired rejected reports at server startup, every minute, and before report API requests.
 - For older rejected records without a review date, use the submission date for retention; if both dates are unknown, use a separately recorded first-detection time.
-- Retain recent submission ledger entries independently of report deletion or rejection so these actions cannot bypass reporting limits.
+- Retain report rows throughout the 24-hour submission-count window, including rejected and linked reports.
 
 ## 8. Citizen dashboard and reporting limits
 
@@ -176,16 +176,17 @@ Satellite tile support is present in the map code, but the current interface has
 The server counts submissions in rolling windows. New accounts are accounts created less than 24 hours ago.
 
 | Rolling window | Established account threshold | New account threshold | Pause applied on reaching threshold |
-| --- | --- | --- | --- |
-| Five minutes | 10 reports | 5 reports | Two hours |
-| One hour | 20 reports | 10 reports | Two hours |
-| 24 hours | 50 reports | 20 reports | Six hours |
+| -------------- | ----------------------------- | --------------------- | ----------------------------------- |
+| Five minutes   | 10 reports                    | 5 reports             | Two hours                           |
+| One hour       | 20 reports                    | 10 reports            | Two hours                           |
+| 24 hours       | 50 reports                    | 20 reports            | Six hours                           |
 
 - Accept the submission that reaches a threshold, then pause further submissions.
 - Use the longest applicable pause if more than one threshold is reached.
 - Continue enforcing a full rolling window even if the stored pause has expired.
 - Return the remaining wait and an HTTP `Retry-After` header for blocked submissions.
 - Serialize submission checks so simultaneous requests cannot bypass the limits.
+- Count all retained Reports rows, including rejected and linked reports, by User_ID and original Created_At. Citizens cannot delete reports through the API. Cleanup preserves every report in the 24-hour counting window.
 
 ## 9. Personnel and administrator report review
 
@@ -230,12 +231,12 @@ Role assignment is available through a maintenance command, not through the Acco
 
 ### Persistent storage and setup
 
-- Use SQL Server for accounts, reports, staff membership, signup challenges, and submission-limit records.
-- Create the configured database and apply schema migrations at startup when permissions allow, or through the database setup command.
-- Apply repeatable migrations for accounts, staff roles, grouped reports, reporting limits, lifecycle rules, timestamps, and signup verification.
-- Migrate supported legacy account data without resetting existing profiles or reports.
+- Use exactly three SQL Server application tables: Users, Reports, and Signup_Challenges.
+- Create the configured database and final schema at startup when permissions allow, or through the database setup command.
+- Create missing tables directly from schema.sql; normal setup preserves existing data and seeds missing default staff accounts.
+- No migrations are performed. Use a new database or npm run db:reset --prefix server to discard application data and recreate an older development schema.
 - Provision one default administrator and two default personnel accounts during setup while preserving existing passwords and profiles. Setup rejects conflicting roles.
-- Maintain citizen, personnel, and administrator roles and membership using `npm run user:role --prefix server -- <email> <citizen|personnel|admin>`.
+- Maintain citizen, personnel, and administrator roles using `npm run user:role --prefix server -- <email> <citizen|personnel|admin>`.
 
 ### Account fallback mode
 
@@ -259,7 +260,7 @@ Role assignment is available through a maintenance command, not through the Acco
 
 - Store passwords as bcrypt hashes and omit passwords/hashes from public session responses.
 - Verify bearer-token signatures, expiry, and account-store compatibility.
-- Enforce staff privileges on protected server routes using current database membership.
+- Enforce staff privileges on protected server routes using the current Users.Role value.
 - Restrict report editing and deletion to the owner; creation and editing additionally require a citizen role.
 - Use bound SQL parameters for user-supplied report and account data.
 - Validate report fields and image links through shared client/server rules.
@@ -275,12 +276,12 @@ Role assignment is available through a maintenance command, not through the Acco
 
 ## 13. Implemented capabilities without current interface controls
 
-| Capability | Current implementation and limitation |
-| --- | --- |
-| Edit an owned report | The API, client helper, and report form support updates. Editing resets the report to pending and recalculates its grouping. The current popup and My reports dashboard do not render an Edit control. |
-| Delete an owned report | The API and client helper support owner-only deletion and group detachment. The current popup and My reports dashboard do not render a Delete control. |
-| Satellite map layer | The map supports Esri imagery and Redux contains a street/satellite toggle action. No current control dispatches that action, so the visible map defaults to street tiles. |
-| Change account roles | A server maintenance command updates roles and staff membership. There is no role-editing control in the administrator dashboard. |
+| Capability             | Current implementation and limitation                                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Edit an owned report   | The API, client helper, and report form support updates. Editing resets the report to pending and recalculates its grouping. The current popup and My reports dashboard do not render an Edit control. |
+| Delete an owned report | The API and client helper support owner-only deletion and group detachment. The current popup and My reports dashboard do not render a Delete control.                                                 |
+| Satellite map layer    | The map supports Esri imagery and Redux contains a street/satellite toggle action. No current control dispatches that action, so the visible map defaults to street tiles.                             |
+| Change account roles   | A server maintenance command updates Users.Role. There is no role-editing control in the administrator dashboard.                                                                      |
 
 ## 14. Source references
 

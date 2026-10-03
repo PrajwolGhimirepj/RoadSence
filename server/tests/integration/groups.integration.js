@@ -102,10 +102,10 @@ test("multi-condition groups, stale reviews, notifications, rejected history, ed
     assert.equal(edited.data.Master_Report_ID, null);
     assert.equal(edited.data.Status, "Pending");
     assert.equal((await request(`/reports/${master.Report_ID}`, other.token, null, "DELETE")).status, 404);
-    assert.equal((await request(`/reports/${master.Report_ID}`, owner.token, null, "DELETE")).status, 204);
-    const released = (await request("/reports/mine", owner.token)).data.find((r) => r.Report_ID === extra.Report_ID);
-    assert.equal(released.Master_Report_ID, null);
-    assert.equal(released.Status, "Rejected");
+    assert.equal((await request(`/reports/${master.Report_ID}`, owner.token, null, "DELETE")).status, 404);
+    const retained = (await request("/reports/mine", owner.token)).data.find((r) => r.Report_ID === extra.Report_ID);
+    assert.equal(retained.Master_Report_ID, master.Report_ID);
+    assert.equal(retained.Status, "Rejected");
 
     // Simultaneous first reports at a new location have one original, with no lost duplicate.
     const concurrent = await Promise.all([create(owner, { Latitude: body.Latitude + 2 }), create(other, { Latitude: body.Latitude + 2 })]);

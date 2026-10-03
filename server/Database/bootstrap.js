@@ -28,7 +28,7 @@ async function getSetupPool({ databaseConfig = config, connect = getPool, Pool =
 
     try {
       // Identifiers cannot be bound parameters; escape closing brackets instead.
-      // CREATE DATABASE must run outside the table migrations' transactions.
+      // CREATE DATABASE must run outside the schema transaction.
       await master.request().batch(`CREATE DATABASE [${name.replace(/]/g, "]]")}]`);
     } catch (error) {
       // Another setup process may have created the database after our check.

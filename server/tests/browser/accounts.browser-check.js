@@ -38,14 +38,14 @@ const app = require("../../server");
         ? route.continue()
         : route.abort(),
     );
-    for (const [email, password, role, level] of [
-      ["admin@gmail.com", "admin@gmail.com4545", "admin", 2],
-      ["personal1@gmail.com", "personal4545", "personnel", 1],
-      ["personal2@gmail.com", "personal4545", "personnel", 1],
+    for (const [email, password, role] of [
+      ["admin@gmail.com", "admin@gmail.com4545", "admin"],
+      ["personal1@gmail.com", "personal4545", "personnel"],
+      ["personal2@gmail.com", "personal4545", "personnel"],
     ]) {
       await page.goto(vite.resolvedUrls.local[0]);
       await page.getByRole("button", { name: "Signup", exact: true }).click();
-      await page.getByRole("button", { name: "Login", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Login", exact: true }).click();
       const admin = page.getByRole("checkbox", {
         name: "Login as admin",
         exact: true,
@@ -69,7 +69,7 @@ const app = require("../../server");
       const failed = page.waitForResponse((response) =>
         response.url().endsWith("/api/login"),
       );
-      await page.getByRole("button", { name: "Login", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Login", exact: true }).click();
       assert.equal((await failed).status(), 401);
       await page.locator(".signup-message-error").waitFor();
       assert.equal(
@@ -95,10 +95,10 @@ const app = require("../../server");
       const success = page.waitForResponse((response) =>
         response.url().endsWith("/api/login"),
       );
-      await page.getByRole("button", { name: "Login", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Login", exact: true }).click();
       const response = await success;
       assert.equal(response.status(), 200);
-      assert.equal((await response.json()).user.Permission_Level, level);
+      assert.equal((await response.json()).user.Role, role);
       await page.getByRole("button", { name: "Logout", exact: true }).waitFor();
       await page
         .getByRole("button", { name: "Open profile", exact: true })
@@ -116,9 +116,9 @@ const app = require("../../server");
       await page.getByRole("button", { name: "Logout", exact: true }).waitFor();
       assert.equal(
         await page.evaluate(
-          () => JSON.parse(localStorage.getItem("userinfo")).Permission_Level,
+          () => JSON.parse(localStorage.getItem("userinfo")).Role,
         ),
-        level,
+        role,
       );
       await page.getByRole("button", { name: "Logout", exact: true }).click();
     }

@@ -40,7 +40,7 @@ test("JSON accounts require OTP, persist exact passwords, isolate sessions and r
     assert.equal(registered.status, 201, JSON.stringify(registered.data));
     const { token, user } = registered.data;
     assert.equal(user.Role, "citizen");
-    assert.equal(user.Permission_Level, 0);
+    assert.equal(user.Permission_Level, undefined);
     assert.equal(user.Account_Store, "json");
     assert.equal(user.Password, undefined);
     assert.equal((await request("/register", body)).status, 400);
@@ -88,13 +88,13 @@ test("JSON accounts require OTP, persist exact passwords, isolate sessions and r
   }
 });
 
-test("startup falls back only for connection failures, preserving migration errors", /* Check that startup falls back only for connection failures, preserving migration errors. */ async () => {
+test("startup falls back only for connection failures, preserving schema errors", /* Check that startup falls back only for connection failures, preserving schema errors. */ async () => {
   const storage = require("../../Authentication/storage");
   const original = process.env.ALLOW_JSON_FALLBACK;
   process.env.ALLOW_JSON_FALLBACK = "false";
   await assert.rejects(storage.initializeStorage(async () => { throw Object.assign(new Error("offline"), { code: "ESOCKET" }); }), /offline/);
   process.env.ALLOW_JSON_FALLBACK = "true";
-  await assert.rejects(storage.initializeStorage(async () => { throw new Error("migration invalid"); }), /migration invalid/);
+  await assert.rejects(storage.initializeStorage(async () => { throw new Error("schema invalid"); }), /schema invalid/);
   await storage.initializeStorage(async () => { throw Object.assign(new Error("offline"), { code: "ESOCKET" }); });
   assert.equal(storage.isFallback(), true);
   if (original === undefined) delete process.env.ALLOW_JSON_FALLBACK; else process.env.ALLOW_JSON_FALLBACK = original;

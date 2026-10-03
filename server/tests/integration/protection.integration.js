@@ -9,7 +9,7 @@ const { setAccountRole } = require("../../Database/account-role");
 const app = require("../../server");
 const { signupFixture } = require("../helpers/signup-fixture");
 
-test("latest Dikshya visibility and durable, concurrent submission limits", /* Check that latest Dikshya visibility and durable, concurrent submission limits. */ async (t) => {
+test("latest Dikshya visibility and report-based, concurrent submission limits", /* Check that latest Dikshya visibility and report-based, concurrent submission limits. */ async (t) => {
   const registerFixture = signupFixture(t);
   process.env.MAIL_USER = "";
   process.env.MAIL_PASS = "";
@@ -60,24 +60,29 @@ test("latest Dikshya visibility and durable, concurrent submission limits", /* C
     const group = (await request("/reports/pending", staff.token)).data.find((r) => r.Report_ID === first.Report_ID);
     assert.equal((await request(`/reports/${first.Report_ID}/status`, staff.token, { Status: "Rejected", Revision: group.Revision }, "PATCH")).status, 200);
     const second = submissions.filter((r) => r.status === 201)[1].data;
-    assert.equal((await request(`/reports/${second.Report_ID}`, owner.token, undefined, "DELETE")).status, 204);
+    assert.equal((await request(`/reports/${second.Report_ID}`, owner.token, undefined, "DELETE")).status, 404);
     assert.equal((await request("/reports", owner.token, body)).status, 429);
     const count = (await pool.request().input("id", sql.Int, owner.user.User_ID)
-      .query("SELECT COUNT(*) AS N FROM dbo.Report_Submissions WHERE User_ID = @id")).recordset[0].N;
-    assert.equal(count, 5, "Rejected and owner-deleted reports still count");
+      .query("SELECT COUNT(*) AS N FROM dbo.Reports WHERE User_ID = @id")).recordset[0].N;
+    assert.equal(count, 5, "Rejected and grouped reports still count; citizen deletion is unavailable");
+    const counted = await request("/reports/block-status", owner.token);
+    assert.equal(counted.data.blocked, true);
     await setupDatabase();
-    assert.equal(await blockedUntil(), before, "Migration reruns preserve blocks");
+    assert.equal(await blockedUntil(), before, "Setup reruns preserve blocks");
 
     // Exercise each established-account window and the longest simultaneous block.
     // Replace a fixture account's submission history to exercise a chosen rate-limit window.
     async function seedHistory(number, minutesAgo) {
       await pool.request().input("id", sql.Int, other.user.User_ID).input("n", sql.Int, number)
         .input("age", sql.Int, minutesAgo).query(`
-          DELETE FROM dbo.Report_Submissions WHERE User_ID = @id;
+          UPDATE dbo.Reports SET Master_Report_ID = NULL
+            WHERE Master_Report_ID IN (SELECT Report_ID FROM dbo.Reports WHERE User_ID = @id);
+          DELETE FROM dbo.Reports WHERE User_ID = @id;
           UPDATE dbo.Users SET Created_At = DATEADD(DAY, -2, SYSUTCDATETIME()), Report_Blocked_Until = NULL WHERE User_ID = @id;
           DECLARE @i INT = 0;
           WHILE @i < @n BEGIN
-            INSERT INTO dbo.Report_Submissions(User_ID, Created_At) VALUES (@id, DATEADD(MINUTE, -@age, SYSUTCDATETIME()));
+            INSERT INTO dbo.Reports(User_ID, Latitude, Longitude, Description, Severity, Condition_Type, Created_At)
+            VALUES (@id, 0, 0, 'Limit fixture', 'Low', 'Other', DATEADD(MINUTE, -@age, SYSDATETIMEOFFSET()));
             SET @i += 1;
           END;`);
     }
@@ -93,7 +98,7 @@ test("latest Dikshya visibility and durable, concurrent submission limits", /* C
     }
     await seedHistory(49, 120);
     await pool.request().input("id", sql.Int, other.user.User_ID).query(`
-      UPDATE TOP (9) dbo.Report_Submissions SET Created_At = SYSUTCDATETIME() WHERE User_ID = @id;`);
+      UPDATE TOP (9) dbo.Reports SET Created_At = SYSUTCDATETIME() WHERE User_ID = @id;`);
     assert.equal((await request("/reports", other.token, body)).status, 201);
     const longest = (await pool.request().input("id", sql.Int, other.user.User_ID)
       .query("SELECT DATEDIFF(SECOND, SYSUTCDATETIME(), Report_Blocked_Until) AS Seconds FROM dbo.Users WHERE User_ID = @id")).recordset[0].Seconds;
@@ -106,11 +111,11 @@ test("latest Dikshya visibility and durable, concurrent submission limits", /* C
     assert.ok(windowFull.data.seconds_left > 21 * 3600);
     assert.ok((await request("/reports/block-status", other.token)).data.seconds_left > 21 * 3600);
     await pool.request().input("id", sql.Int, other.user.User_ID)
-      .query("UPDATE dbo.Report_Submissions SET Created_At = DATEADD(HOUR, -25, SYSUTCDATETIME()) WHERE User_ID = @id");
+      .query("UPDATE dbo.Reports SET Created_At = DATEADD(HOUR, -25, SYSUTCDATETIME()) WHERE User_ID = @id");
     assert.equal((await request("/reports/block-status", other.token)).data.blocked, false);
     assert.equal((await request("/reports", other.token, body)).status, 201);
 
-    // Isolate visibility fixtures, retaining the submission ledger.
+    // Isolate visibility fixtures.
     for (const user of users) await pool.request().input("id", sql.Int, user.user.User_ID).query("UPDATE dbo.Reports SET Master_Report_ID = NULL WHERE Master_Report_ID IN (SELECT Report_ID FROM dbo.Reports WHERE User_ID = @id); DELETE FROM dbo.Reports WHERE User_ID = @id");
     // Create controlled fixture data for the scenarios in this test.
     async function fixture(Status, age, user = owner, condition = "Pothole") {

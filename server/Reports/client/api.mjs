@@ -57,9 +57,6 @@ export const createReport = (body, token) =>
 // Send edited report fields to the report update endpoint.
 export const updateReport = (id, body, token) =>
   request(`/reports/${id}`, { method: "PUT", body, token });
-// Request deletion of an owned report using the session token.
-export const deleteReport = (id, token) =>
-  request(`/reports/${id}`, { method: "DELETE", token });
 // Fetch the personnel review queue using the current session token.
 export const getPendingReports = (token, signal) => request("/reports/pending", { token, signal });
 // Submit a staff review decision and the report revision.

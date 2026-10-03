@@ -8,9 +8,9 @@ const { GROUP_LOCK } = require("../Reports/groups");
 async function listUsers(req, res) {
   const pool = await getPool();
   const result = await pool.request().query(`
-    SELECT u.User_ID, u.UserName, u.Email, u.Role, u.Permission_Level, COUNT(r.Report_ID) AS Report_Count
+    SELECT u.User_ID, u.UserName, u.Email, u.Role, COUNT(r.Report_ID) AS Report_Count
     FROM dbo.Users u LEFT JOIN dbo.Reports r ON r.User_ID = u.User_ID
-    GROUP BY u.User_ID, u.UserName, u.Email, u.Role, u.Permission_Level
+    GROUP BY u.User_ID, u.UserName, u.Email, u.Role
     ORDER BY CASE u.Role WHEN 'admin' THEN 0 WHEN 'personnel' THEN 1 ELSE 2 END, u.User_ID`);
   return res.json(result.recordset);
 }

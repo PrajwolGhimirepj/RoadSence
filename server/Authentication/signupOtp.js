@@ -136,7 +136,7 @@ async function createVerifiedUser(pool, value, id, code) {
         .input("Password", sql.VarChar(255), password)
         .input("Profile_Image", sql.NVarChar(2048), value.Profile_Image)
         .query(`INSERT INTO dbo.Users (UserName, Email, Password, Profile_Image)
-        OUTPUT INSERTED.User_ID, INSERTED.UserName, INSERTED.Email, INSERTED.Profile_Image, INSERTED.Role, INSERTED.Permission_Level
+        OUTPUT INSERTED.User_ID, INSERTED.UserName, INSERTED.Email, INSERTED.Profile_Image, INSERTED.Role
         VALUES (@UserName, @Email, @Password, @Profile_Image)`)
     ).recordset[0];
     await request.query(

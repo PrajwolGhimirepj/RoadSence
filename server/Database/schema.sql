@@ -1,21 +1,20 @@
--- Creates base Users and Reports tables and imports legacy users while preserving their identifiers.
+-- Final schema. Existing databases are not migrated; use db:reset for development resets.
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
-
-DECLARE @ImportLegacy BIT = 0;
-
 IF OBJECT_ID(N'dbo.Users', N'U') IS NULL
 BEGIN
-    SET @ImportLegacy = 1;
     CREATE TABLE dbo.Users (
         User_ID INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Users PRIMARY KEY,
         UserName NVARCHAR(100) NOT NULL,
         Email VARCHAR(254) NOT NULL CONSTRAINT UQ_Users_Email UNIQUE,
         Password VARCHAR(255) NOT NULL,
-        Profile_Image NVARCHAR(2048) NULL
+        Profile_Image NVARCHAR(2048) NULL,
+        Role VARCHAR(20) NOT NULL CONSTRAINT DF_Users_Role DEFAULT 'citizen'
+            CONSTRAINT CK_Users_Role CHECK (Role IN ('citizen', 'personnel', 'admin')),
+        Created_At DATETIME2 NULL CONSTRAINT DF_Users_Created_At DEFAULT SYSUTCDATETIME(),
+        Report_Blocked_Until DATETIME2 NULL
     );
 END;
-
 IF OBJECT_ID(N'dbo.Reports', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Reports (
@@ -25,40 +24,43 @@ BEGIN
         Longitude DECIMAL(9,6) NOT NULL,
         Description NVARCHAR(2000) NOT NULL,
         Severity NVARCHAR(20) NOT NULL,
-        Condition_Type NVARCHAR(50) NOT NULL,
+        Condition_Type NVARCHAR(255) NOT NULL,
         Image_Link NVARCHAR(2048) NULL,
+        Status VARCHAR(10) NOT NULL CONSTRAINT DF_Reports_Status DEFAULT 'Pending'
+            CONSTRAINT CK_Reports_Status CHECK (Status IN ('Pending', 'Verified', 'Rejected')),
+        Created_At DATETIMEOFFSET(7) NULL CONSTRAINT DF_Reports_Created_At
+            DEFAULT SWITCHOFFSET(SYSDATETIMEOFFSET(), '+05:45'),
+        Reviewed_At DATETIMEOFFSET(7) NULL,
+        Reviewed_By INT NULL,
+        Revision INT NOT NULL CONSTRAINT DF_Reports_Revision DEFAULT 0,
+        Master_Report_ID INT NULL,
+        Rejection_Detected_At DATETIMEOFFSET(7) NULL,
         CONSTRAINT FK_Reports_Users FOREIGN KEY (User_ID) REFERENCES dbo.Users(User_ID),
+        CONSTRAINT FK_Reports_Reviewer FOREIGN KEY (Reviewed_By) REFERENCES dbo.Users(User_ID) ON DELETE SET NULL,
+        CONSTRAINT FK_Reports_Master FOREIGN KEY (Master_Report_ID) REFERENCES dbo.Reports(Report_ID),
+        CONSTRAINT CK_Reports_Master CHECK (Master_Report_ID <> Report_ID),
         CONSTRAINT CK_Reports_Latitude CHECK (Latitude BETWEEN -90 AND 90),
         CONSTRAINT CK_Reports_Longitude CHECK (Longitude BETWEEN -180 AND 180),
         CONSTRAINT CK_Reports_Description CHECK (LEN(LTRIM(RTRIM(Description))) > 0),
         CONSTRAINT CK_Reports_Severity CHECK (Severity IN ('Low', 'Moderate', 'High')),
-        CONSTRAINT CK_Reports_Condition CHECK (Condition_Type IN ('Pothole', 'Road Block', 'Flooding', 'Land Slide', 'Construction', 'Other'))
+        CONSTRAINT CK_Reports_Condition CHECK (LEN(LTRIM(RTRIM(Condition_Type))) > 0)
     );
-    CREATE INDEX IX_Reports_User_ID ON dbo.Reports(User_ID);
+    CREATE INDEX IX_Reports_User_Date ON dbo.Reports(User_ID, Created_At);
+    CREATE INDEX IX_Reports_Master ON dbo.Reports(Master_Report_ID);
 END;
-
--- Copy data from the old dbo.User table (left intact), keeping IDs
-IF @ImportLegacy = 1 AND OBJECT_ID(N'dbo.User', N'U') IS NOT NULL
+IF OBJECT_ID(N'dbo.Signup_Challenges', N'U') IS NULL
 BEGIN
-    EXEC sp_executesql N'
-        SET IDENTITY_INSERT dbo.Users ON;
-        INSERT INTO dbo.Users (User_ID, UserName, Email, Password, Profile_Image)
-        SELECT old.User_ID, old.UserName, LOWER(LTRIM(RTRIM(old.Email))), old.Password, old.Profile_Image
-        FROM dbo.[User] old;
-        SET IDENTITY_INSERT dbo.Users OFF;
-    ';
+    CREATE TABLE dbo.Signup_Challenges (
+        Challenge_ID UNIQUEIDENTIFIER NOT NULL PRIMARY KEY,
+        Email VARCHAR(254) NOT NULL,
+        Request_IP VARCHAR(64) NOT NULL,
+        Code_Hash CHAR(64) NULL,
+        Created_At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        Expires_At DATETIME2 NOT NULL,
+        Attempts INT NOT NULL DEFAULT 0,
+        Active BIT NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IX_Signup_Challenges_Email ON dbo.Signup_Challenges(Email, Created_At);
+    CREATE INDEX IX_Signup_Challenges_IP ON dbo.Signup_Challenges(Request_IP, Created_At);
 END;
-
--- Repoint existing Reports FK from dbo.User to dbo.Users
-DECLARE @fk SYSNAME = (
-    SELECT TOP 1 name FROM sys.foreign_keys
-    WHERE parent_object_id = OBJECT_ID(N'dbo.Reports')
-      AND referenced_object_id = OBJECT_ID(N'dbo.User')
-);
-IF @fk IS NOT NULL
-BEGIN
-    EXEC (N'ALTER TABLE dbo.Reports DROP CONSTRAINT ' + N'[' + @fk + N']; '
-        + N'ALTER TABLE dbo.Reports ADD CONSTRAINT FK_Reports_Users FOREIGN KEY (User_ID) REFERENCES dbo.Users(User_ID);');
-END;
-
 COMMIT TRANSACTION;
