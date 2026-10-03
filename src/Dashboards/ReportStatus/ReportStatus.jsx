@@ -7,6 +7,7 @@ const labels = {
   Pending: "Waiting for review",
   Verified: "Verified by road personnel",
   Rejected: "Rejected by road personnel",
+  Resolved: "Resolved by road personnel",
 };
 // Render a recognized status with available submission and review timestamps.
 export default function ReportStatus({ report }) {
@@ -23,6 +24,9 @@ export default function ReportStatus({ report }) {
       )}
       {report.Reviewed_At && (
         <small>Reviewed {formatReportTime(report.Reviewed_At)}</small>
+      )}
+      {report.Resolved_At && (
+        <small>Resolved {formatReportTime(report.Resolved_At)}</small>
       )}
     </div>
   );

@@ -59,6 +59,7 @@ export const updateReport = (id, body, token) =>
   request(`/reports/${id}`, { method: "PUT", body, token });
 // Fetch the personnel review queue using the current session token.
 export const getPendingReports = (token, signal) => request("/reports/pending", { token, signal });
+export const getVerifiedReports = (token, signal) => request("/reports/verified", { token, signal });
 // Submit a staff review decision and the report revision.
 export const reviewReport = (id, body, token) =>
   request(`/reports/${id}/status`, { method: "PATCH", body, token });

@@ -1,4 +1,4 @@
--- Final schema. Existing databases are not migrated; use db:reset for development resets.
+-- Current schema, including the additive resolved-report upgrade for existing databases.
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 IF OBJECT_ID(N'dbo.Users', N'U') IS NULL
@@ -27,10 +27,11 @@ BEGIN
         Condition_Type NVARCHAR(255) NOT NULL,
         Image_Link NVARCHAR(2048) NULL,
         Status VARCHAR(10) NOT NULL CONSTRAINT DF_Reports_Status DEFAULT 'Pending'
-            CONSTRAINT CK_Reports_Status CHECK (Status IN ('Pending', 'Verified', 'Rejected')),
+            CONSTRAINT CK_Reports_Status CHECK (Status IN ('Pending', 'Verified', 'Rejected', 'Resolved')),
         Created_At DATETIMEOFFSET(7) NULL CONSTRAINT DF_Reports_Created_At
             DEFAULT SWITCHOFFSET(SYSDATETIMEOFFSET(), '+05:45'),
         Reviewed_At DATETIMEOFFSET(7) NULL,
+        Resolved_At DATETIMEOFFSET(7) NULL,
         Reviewed_By INT NULL,
         Revision INT NOT NULL CONSTRAINT DF_Reports_Revision DEFAULT 0,
         Master_Report_ID INT NULL,
@@ -47,6 +48,13 @@ BEGIN
     );
     CREATE INDEX IX_Reports_User_Date ON dbo.Reports(User_ID, Created_At);
     CREATE INDEX IX_Reports_Master ON dbo.Reports(Master_Report_ID);
+END;
+IF COL_LENGTH('dbo.Reports', 'Resolved_At') IS NULL
+BEGIN
+    ALTER TABLE dbo.Reports ADD Resolved_At DATETIMEOFFSET(7) NULL;
+    ALTER TABLE dbo.Reports DROP CONSTRAINT CK_Reports_Status;
+    ALTER TABLE dbo.Reports WITH CHECK ADD CONSTRAINT CK_Reports_Status
+        CHECK (Status IN ('Pending', 'Verified', 'Rejected', 'Resolved'));
 END;
 IF OBJECT_ID(N'dbo.Signup_Challenges', N'U') IS NULL
 BEGIN

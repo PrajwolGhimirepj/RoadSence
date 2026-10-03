@@ -271,3 +271,11 @@
   background: #e8f0fe;
   color: #1a56b0;
 }
+.tag-resolved {
+  background: #dff3f4;
+  color: #136269;
+}
+.popcard-marker-icon.ring-resolved {
+  border-color: #16838d;
+  opacity: 0.8;
+}

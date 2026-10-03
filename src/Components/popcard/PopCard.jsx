@@ -9,16 +9,17 @@ const getIcon = (name) => iconFiles[`../Map/ConditionsIcons/${name}.png`] || con
 const ICONS = { Pothole: "pothole", "Road Block": "roadblock", Flooding: "flooding", "Land Slide": "landslide", Construction: "construction", Other: "other" };
 const TIER_TEXT = {
   official: "Official report: verified by road personnel",
+  resolved: "Resolved: leaves the map 24 hours after resolution",
   mine: "Your report: waiting for review",
   community: "Community report: not yet verified",
   pending: "Waiting for personnel review",
 };
 export default function PopCard({ condition, viewerRole, isMine }) {
-  const tier = condition.Status === "Verified" ? "official" : isMine ? "mine" : ["admin", "personnel"].includes(viewerRole) ? "pending" : "community";
+  const tier = condition.Status === "Resolved" ? "resolved" : condition.Status === "Verified" ? "official" : isMine ? "mine" : ["admin", "personnel"].includes(viewerRole) ? "pending" : "community";
   const severity = ["Low", "Moderate", "High"].includes(condition.Severity) ? condition.Severity.toLowerCase() : "low";
   const mainIcon = getIcon(ICONS[reportConditions(condition.Condition_Type)[0]] || "other");
   const badge = tier === "official" ? "verified" : tier === "community" ? "community" : null;
-  const ring = tier === "official" ? "ring-official" : `ring-${severity}${tier === "community" ? " ring-community" : ""}`;
+  const ring = tier === "resolved" ? "ring-resolved" : tier === "official" ? "ring-official" : `ring-${severity}${tier === "community" ? " ring-community" : ""}`;
   const icon = L.divIcon({
     className: "custom-popcard-icon",
     html: `<div class="popcard-marker-icon ${ring}"><img src="${mainIcon}" alt="marker" />${badge ? `<img class="marker-badge" src="${getIcon(badge)}" alt="" />` : ""}</div>`,

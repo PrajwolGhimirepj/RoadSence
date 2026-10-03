@@ -5,6 +5,7 @@ const { groupTransaction } = require("./groups");
 const { SUBMISSION_WINDOW_HOURS } = require("./protection");
 
 const COMMUNITY_REPORT_DAYS = 3;
+const RESOLVED_MAP_HOURS = 24;
 const REJECTED_REPORT_HOURS = 26;
 if (REJECTED_REPORT_HOURS <= SUBMISSION_WINDOW_HOURS) {
   throw new Error("Rejected report retention must exceed the submission-count window.");
@@ -59,4 +60,4 @@ function startReportCleanup(getPool, onError = console.error) {
   return /* Cancel future scheduled cleanup runs. */ () => clearInterval(timer);
 }
 
-module.exports = { COMMUNITY_REPORT_DAYS, REJECTED_REPORT_HOURS, removeExpiredReports, startReportCleanup };
+module.exports = { COMMUNITY_REPORT_DAYS, RESOLVED_MAP_HOURS, REJECTED_REPORT_HOURS, removeExpiredReports, startReportCleanup };

@@ -1,4 +1,4 @@
-// Creates the database, final three-table schema and default staff logins without migrations.
+// Creates the database, upgrades resolved-report fields and seeds default staff logins.
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { getPool } = require("../Connection");

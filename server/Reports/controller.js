@@ -3,7 +3,7 @@ const sql = require("mssql");
 const { getPool } = require("../Connection");
 const { createProtectedReport } = require("./protection");
 const { groupTransaction, attachReport, DETACH_REPORT } = require("./groups");
-const { COMMUNITY_REPORT_DAYS } = require("./lifecycle");
+const { COMMUNITY_REPORT_DAYS, RESOLVED_MAP_HOURS } = require("./lifecycle");
 // Parse a positive SQL integer ID from the route or respond with a validation error.
 function reportID(req, res) {
   const id = Number(req.params.id);
@@ -26,6 +26,7 @@ async function listReports(req, res) {
   const userID = req.user?.User_ID || null;
   request.input("User_ID", sql.Int, userID);
   request.input("CommunityDays", sql.Int, COMMUNITY_REPORT_DAYS);
+  request.input("ResolvedHours", sql.Int, RESOLVED_MAP_HOURS);
   let staff = false;
   if (userID) {
     const account = await request.query("SELECT Role FROM dbo.Users WHERE User_ID = @User_ID");
@@ -33,11 +34,12 @@ async function listReports(req, res) {
     staff = ["admin", "personnel"].includes(account.recordset[0].Role);
   }
   const recent = "r.Created_At > DATEADD(DAY, -@CommunityDays, SYSDATETIMEOFFSET())";
+  const resolved = "(r.Status = 'Resolved' AND r.Resolved_At > DATEADD(HOUR, -@ResolvedHours, SYSDATETIMEOFFSET()))";
   const visibility = mine ? `AND r.User_ID = @User_ID ${staff ? "" : `AND (r.Status <> 'Pending' OR ${recent})`}`
-    : !userID ? "AND r.Status = 'Verified'"
-    : staff ? "" : `AND (r.Status = 'Verified' OR (r.Status = 'Pending' AND ${recent}))`;
+    : !userID ? `AND (r.Status = 'Verified' OR ${resolved})`
+    : staff ? `AND (r.Status <> 'Resolved' OR ${resolved})` : `AND (r.Status = 'Verified' OR ${resolved} OR (r.Status = 'Pending' AND ${recent}))`;
   const result = await request.query(`SELECT r.Report_ID, r.User_ID, r.Latitude, r.Longitude,
-      r.Description, r.Severity, r.Condition_Type, r.Image_Link, r.Status, r.Created_At, r.Reviewed_At, r.Revision, r.Master_Report_ID,
+      r.Description, r.Severity, r.Condition_Type, r.Image_Link, r.Status, r.Created_At, r.Reviewed_At, r.Resolved_At, r.Revision, r.Master_Report_ID,
       CASE WHEN r.User_ID = @User_ID OR EXISTS (SELECT 1 FROM dbo.Reports d
         WHERE d.Master_Report_ID = r.Report_ID AND d.User_ID = @User_ID) THEN 1 ELSE 0 END AS Is_Mine,
       (SELECT COUNT(DISTINCT nearby.User_ID) FROM dbo.Reports nearby
@@ -82,7 +84,7 @@ async function saveReport(req, res) {
     const result = await request.query(
     `UPDATE dbo.Reports SET Latitude = @Latitude, Longitude = @Longitude, Description = @Description,
        Severity = @Severity, Condition_Type = @Condition_Type, Image_Link = @Image_Link,
-       Status = 'Pending', Reviewed_At = NULL, Reviewed_By = NULL, Revision = Revision + 1
+       Status = 'Pending', Reviewed_At = NULL, Reviewed_By = NULL, Resolved_At = NULL, Revision = Revision + 1
        OUTPUT ${output} WHERE Report_ID = @Report_ID AND User_ID = @User_ID`,
   );
     return attachReport(request, result.recordset[0]);

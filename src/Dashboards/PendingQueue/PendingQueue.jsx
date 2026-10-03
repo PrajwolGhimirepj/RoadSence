@@ -1,9 +1,10 @@
-// Displays pending report groups and lets staff verify or reject their evidence.
+// Displays pending or verified groups for staff review and resolution.
 import "../Shared/Dashboards.css";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import {
   getPendingReports,
+  getVerifiedReports,
   reviewReport,
 } from "../../../server/Reports/client/api.mjs";
 import { reportSaved } from "../../Redux/slices/ReportsSlice";
@@ -12,11 +13,13 @@ import "../Shared/ReportCards.css";
 import "./PendingQueue.css";
 import useDashboard from "../hooks/useDashboard";
 import { formatReportTime } from "../../../shared/report-time.mjs";
+import ReportStatus from "../ReportStatus/ReportStatus";
 
-// Load pending report groups and track review requests and errors.
-export default function PendingQueue() {
+// Load report groups and track review or resolution requests and errors.
+export default function PendingQueue({ verified = false }) {
   const { items, error, loading, refresh, token } =
-    useDashboard(getPendingReports);
+    useDashboard(verified ? getVerifiedReports : getPendingReports);
+  const heading = verified ? "Verified reports" : "Report review queue";
   const [busy, setBusy] = useState(null);
   const [actionError, setActionError] = useState("");
   const dispatch = useDispatch();
@@ -43,9 +46,9 @@ export default function PendingQueue() {
     }
   }
   return (
-    <section className="staff-dashboard" aria-label="Report review queue">
+    <section className="staff-dashboard" aria-label={heading}>
       <div className="staff-heading">
-        <h3>Report review queue{items ? ` (${items.length})` : ""}</h3>
+        <h3>{heading}{items ? ` (${items.length})` : ""}</h3>
         <button
           type="button"
           onClick={refresh}
@@ -55,7 +58,7 @@ export default function PendingQueue() {
         </button>
       </div>
       <p>
-        Reports sharing a condition within 100 metres are handled together. Review all linked evidence before deciding on the group.
+        {verified ? "Mark a report resolved when the road issue is fixed. Linked reports are resolved together and leave this dashboard immediately. They remain on the map for 24 hours and in each reporter's Resolved section." : "Reports sharing a condition within 100 metres are handled together. Review all linked evidence before deciding on the group."}
       </p>
       {loading && <p role="status">Loading reports…</p>}
       {(error || actionError) && (
@@ -63,7 +66,7 @@ export default function PendingQueue() {
           {error || actionError}
         </p>
       )}
-      {items?.length === 0 && <p>No reports waiting for review.</p>}
+      {items?.length === 0 && <p>{verified ? "No verified reports awaiting resolution." : "No reports waiting for review."}</p>}
       {items?.map((report) => (
         <article className="staff-card pq-card" key={report.Report_ID}>
           <strong>
@@ -73,6 +76,7 @@ export default function PendingQueue() {
             {report.Severity} severity · By {report.Reporter_Name}
           </p>
           <p>{report.Description}</p>
+          {verified && <ReportStatus report={report} />}
           {report.Image_Link && (
             <a href={report.Image_Link} target="_blank" rel="noreferrer">
               <img src={report.Image_Link} alt="Report evidence" />
@@ -82,7 +86,7 @@ export default function PendingQueue() {
             {Number(report.Latitude).toFixed(6)},{" "}
             {Number(report.Longitude).toFixed(6)}
           </p>
-          {report.Created_At && (
+          {!verified && report.Created_At && (
             <small>{formatReportTime(report.Created_At)}</small>
           )}
           {report.Duplicate_Count > 0 && (
@@ -105,18 +109,18 @@ export default function PendingQueue() {
               type="button"
               disabled={busy !== null}
               className="pq-btn pq-verify"
-              onClick={() => decide(report, "Verified")}
+              onClick={() => decide(report, verified ? "Resolved" : "Verified")}
             >
-              Verify group
+              {verified ? "Mark resolved" : "Verify group"}
             </button>
-            <button
+            {!verified && <button
               type="button"
               disabled={busy !== null}
               className="pq-btn pq-reject"
               onClick={() => decide(report, "Rejected")}
             >
               Reject group
-            </button>
+            </button>}
             {busy === report.Report_ID && <span role="status">Saving…</span>}
           </div>
         </article>

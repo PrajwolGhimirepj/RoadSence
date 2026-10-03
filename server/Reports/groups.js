@@ -41,7 +41,7 @@ async function attachReport(request, report) {
   await request.query(`UPDATE dbo.Reports SET Master_Report_ID = @Master_ID WHERE Report_ID = @New_ID;
     UPDATE dbo.Reports SET Revision = Revision + 1 WHERE Report_ID = @Master_ID;
     -- New evidence reopens the whole group for review, including a verified original.
-    UPDATE dbo.Reports SET Status = 'Pending', Reviewed_At = NULL, Reviewed_By = NULL
+    UPDATE dbo.Reports SET Status = 'Pending', Reviewed_At = NULL, Reviewed_By = NULL, Resolved_At = NULL
       WHERE Report_ID = @Master_ID OR Master_Report_ID = @Master_ID;`);
   return { ...report, Master_Report_ID: master.Report_ID };
 }

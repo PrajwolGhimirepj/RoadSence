@@ -45,6 +45,12 @@ test("review notifications are optional and use only the owning account's email"
     user: "sender@example.com", pass: "abcdefghijklmnop",
   });
   assert.deepEqual(sent.from, { name: "RoadSence", address: "sender@example.com" });
+  await notifyReporter(pool, { ...report, Status: "Resolved", Master_Report_ID: 10 });
+  assert.match(sent.subject, /#12 resolved/);
+  assert.match(sent.text, /Resolved section/);
+  assert.match(sent.text, /24 hours after resolution/);
+  assert.match(sent.text, /nearby report #10/);
+  assert.doesNotMatch(sent.text, /now shown as a verified/);
   await sendSignupOtp("new@example.com", "012345");
   assert.equal(sent.to, "new@example.com");
   assert.match(sent.text, /012345/);

@@ -43,9 +43,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       if (url.pathname === "/api/reports") return send(reports.filter((r) => !r.Master_Report_ID && r.Status !== "Rejected"));
       if (url.pathname === "/api/reports/mine") return send(reports.filter((r) => r.User_ID === user.User_ID));
       if (url.pathname === "/api/reports/block-status") return send({ blocked: false, seconds_left: 0 });
-      if (url.pathname === "/api/reports/pending") {
+      if (["/api/reports/pending", "/api/reports/verified"].includes(url.pathname)) {
         if (denyQueue) return send({ error: "You do not have access to this feature." }, 403);
-        return send(reports.filter((r) => r.Status === "Pending" && !r.Master_Report_ID).map((r) => ({ ...r, Reporter_Name: "Fixture driver", Duplicate_Count: reports.filter((d) => d.Master_Report_ID === r.Report_ID).length, Duplicates: reports.filter((d) => d.Master_Report_ID === r.Report_ID) })));
+        const status = url.pathname.endsWith("/verified") ? "Verified" : "Pending";
+        return send(reports.filter((r) => r.Status === status && !r.Master_Report_ID).map((r) => ({ ...r, Reporter_Name: "Fixture driver", Duplicate_Count: reports.filter((d) => d.Master_Report_ID === r.Report_ID).length, Duplicates: reports.filter((d) => d.Master_Report_ID === r.Report_ID) })));
       }
       if (/\/api\/reports\/\d+\/status$/.test(url.pathname)) {
         assert.equal(method, "PATCH");
@@ -54,7 +55,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
         const body = route.request().postDataJSON();
         const report = reports.find((r) => r.Report_ID === id);
         assert.equal(body.Revision, report.Revision);
-        for (const report of reports.filter((r) => r.Report_ID === id || r.Master_Report_ID === id)) Object.assign(report, { Status: body.Status, Revision: report.Revision + 1, Reviewed_At: "2026-10-01T10:00:00Z" });
+        for (const report of reports.filter((r) => r.Report_ID === id || r.Master_Report_ID === id)) Object.assign(report, { Status: body.Status, Revision: report.Revision + 1, ...(body.Status === "Resolved" ? { Resolved_At: new Date().toISOString() } : { Reviewed_At: "2026-10-01T10:00:00Z" }) });
         return send(report);
       }
       if (url.pathname === "/api/admin/users") return send(accounts);
@@ -108,6 +109,34 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     assert.equal(await queue.getByText("No reports waiting for review.", { exact: true }).count(), 0);
     denyQueue = false;
 
+    await page.getByRole("button", { name: "Verified reports", exact: true }).click();
+    const verifiedQueue = page.getByRole("region", { name: "Verified reports", exact: true });
+    await verifiedQueue.getByText("Original report", { exact: true }).waitFor();
+    await verifiedQueue.getByText("1 linked report(s) - review evidence", { exact: true }).click();
+    await verifiedQueue.getByText("Linked evidence", { exact: true }).waitFor();
+    assert.equal(await verifiedQueue.getByRole("button", { name: "Reject group", exact: true }).count(), 0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const personnelBox = await page.locator(".profile-card").boundingBox();
+    assert.ok(personnelBox.x >= 0 && personnelBox.x + personnelBox.width <= 390);
+    await page.screenshot({ path: path.join(os.tmpdir(), "roadsence-verified-mobile.png") });
+    await verifiedQueue.getByRole("button", { name: "Mark resolved", exact: true }).click();
+    await verifiedQueue.getByText("No verified reports awaiting resolution.", { exact: true }).waitFor();
+    await page.locator(".ring-resolved").waitFor();
+    assert.equal(reports.find((r) => r.Report_ID === 12).Status, "Resolved");
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    user.Role = "citizen";
+    await page.reload();
+    await page.getByRole("button", { name: "Logout", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Open profile" }).click();
+    await page.getByText("No active reports. Double-click the map to add one.", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Resolved", exact: true }).click();
+    const resolvedHistory = page.getByRole("region", { name: "Resolved reports", exact: true });
+    await resolvedHistory.getByText("Original report", { exact: true }).waitFor();
+    await resolvedHistory.getByText("Resolved by road personnel", { exact: true }).waitFor();
+    assert.equal(await resolvedHistory.getByText("Linked evidence", { exact: true }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Verified reports", exact: true }).count(), 0);
+
     user.Role = "admin";
     await page.reload();
     await page.getByRole("button", { name: "Logout", exact: true }).waitFor();
@@ -136,7 +165,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     assert.ok(!requests.some((r) => r.role === "admin" && r.path === "/api/reports/pending"));
     assert.ok(!requests.some((r) => r.role !== "citizen" && ["/api/reports/mine", "/api/reports/block-status"].includes(r.path)));
     assert.deepEqual(errors, []);
-    console.log("Browser checks passed: existing profile editing, role visibility, verify/reject, API errors, deletion confirmation, Redux map sync and mobile fit.");
+    console.log("Browser checks passed: profile editing, role visibility, verify/reject/resolve, linked reports, resolved history, API errors, deletion confirmation, Redux map sync and mobile fit.");
   } finally {
     if (browser) await browser.close();
     await vite.close();

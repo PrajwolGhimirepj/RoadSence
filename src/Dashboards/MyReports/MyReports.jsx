@@ -8,13 +8,14 @@ import "../Shared/ReportCards.css";
 import "./MyReports.css";
 
 // Render the signed-in citizen's report history with refresh and loading states.
-export default function MyReports() {
+export default function MyReports({ resolved = false }) {
   const { items, error, loading, refresh } = useDashboard(getMyReports);
+  const visible = items?.filter((report) => (report.Status === "Resolved") === resolved);
   return (
-    <section className="staff-dashboard" aria-label="My reports">
-      <ReportBlockNotice />
+    <section className="staff-dashboard" aria-label={resolved ? "Resolved reports" : "My reports"}>
+      {!resolved && <ReportBlockNotice />}
       <div className="pq-header">
-        <span>{items ? `${items.length} submitted` : "My reports"}</span>
+        <span>{visible ? `${visible.length} ${resolved ? "resolved" : "submitted"}` : resolved ? "Resolved reports" : "My reports"}</span>
         <button className="pq-refresh" onClick={refresh} disabled={loading}>
           Refresh
         </button>
@@ -25,13 +26,14 @@ export default function MyReports() {
           {error}
         </p>
       )}
-      {items?.length === 0 && (
+      {resolved && <p>Resolved reports stay in your history. They disappear from the map 24 hours after resolution.</p>}
+      {visible?.length === 0 && (
         <p className="pq-empty">
-          No reports yet. Double-click the map to add one.
+          {resolved ? "No resolved reports yet." : "No active reports. Double-click the map to add one."}
         </p>
       )}
       <div className="pq-list">
-        {items?.map((report) => (
+        {visible?.map((report) => (
           <article className="pq-card staff-card" key={report.Report_ID}>
             <div className="pq-top">
               <strong>

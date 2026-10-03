@@ -6,7 +6,7 @@ const { updateProfile } = require("../Authentication/update");
 const userInfo = require("../Authentication/userInfo");
 const verifyToken = require("../Authentication/verifyToken");
 const requireRole = require("../Authentication/requireRole");
-const { pendingReports, reviewReport } = require("./review");
+const { pendingReports, verifiedReports, reviewReport } = require("./review");
 const { listUsers, deleteUser } = require("../Admin/users");
 const { listReports, saveReport } = require("./controller");
 const { getBlockStatus } = require("./protection");
@@ -32,6 +32,7 @@ reports.get("/", /* Authenticate a supplied token while allowing anonymous map r
 reports.get("/mine", verifyToken, listReports);
 reports.get("/block-status", verifyToken, getBlockStatus);
 reports.get("/pending", verifyToken, requireRole("personnel", "admin"), pendingReports);
+reports.get("/verified", verifyToken, requireRole("personnel", "admin"), verifiedReports);
 reports.patch("/:id/status", verifyToken, requireRole("personnel", "admin"), reviewReport);
 reports.post("/", verifyToken, requireRole("citizen"), saveReport);
 reports.put("/:id", verifyToken, requireRole("citizen"), saveReport);
