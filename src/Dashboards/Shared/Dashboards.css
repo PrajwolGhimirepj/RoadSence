@@ -1,0 +1,63 @@
+/* Shared dashboard headings, cards, buttons, errors, and focus styles. */
+.staff-dashboard {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.staff-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.staff-heading h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.staff-dashboard button {
+  padding: 8px 12px;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+  background: white;
+  color: #222;
+  cursor: pointer;
+  font: inherit;
+}
+.staff-dashboard button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.staff-dashboard button:focus-visible {
+  outline: 2px solid #385bd7;
+  outline-offset: 3px;
+}
+.staff-card {
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+.staff-card p {
+  margin: 8px 0;
+}
+.staff-card img {
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.staff-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.staff-error {
+  color: #a93226;
+}
+.staff-nearby {
+  padding: 8px;
+  background: #fff2cd;
+  border-radius: 6px;
+}

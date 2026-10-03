@@ -2,7 +2,7 @@ import { Marker, Popup } from "react-leaflet";
 import L from "leaflet";
 import "./PopCard.css";
 import cone from "../Map/ConditionsIcons/cone.png";
-import ReportStatus from "../../Dashboards/ReportStatus";
+import ReportStatus from "../../Dashboards/ReportStatus/ReportStatus";
 import { reportConditions } from "../../../shared/schema.mjs";
 const iconFiles = import.meta.glob("../Map/ConditionsIcons/*.png", { eager: true, import: "default" });
 const getIcon = (name) => iconFiles[`../Map/ConditionsIcons/${name}.png`] || cone;

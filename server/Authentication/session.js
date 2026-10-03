@@ -1,4 +1,5 @@
 // Creates signed login sessions and exposes only public account fields to the browser.
+
 const jwt = require("jsonwebtoken");
 // Return profile and role fields that are safe to expose in a session response.
 function publicUser(user) {

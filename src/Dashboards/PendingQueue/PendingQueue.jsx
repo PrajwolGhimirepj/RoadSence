@@ -1,21 +1,26 @@
+// Displays pending report groups and lets staff verify or reject their evidence.
+import "../Shared/Dashboards.css";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import {
   getPendingReports,
   reviewReport,
-} from "../../server/Reports/client/api.mjs";
-import { reportSaved } from "../Redux/slices/ReportsSlice";
-import { setNotification } from "../Redux/slices/NotificationSlice";
+} from "../../../server/Reports/client/api.mjs";
+import { reportSaved } from "../../Redux/slices/ReportsSlice";
+import { setNotification } from "../../Redux/slices/NotificationSlice";
+import "../Shared/ReportCards.css";
 import "./PendingQueue.css";
-import useDashboard from "./useDashboard";
-import { formatReportTime } from "../../shared/report-time.mjs";
+import useDashboard from "../hooks/useDashboard";
+import { formatReportTime } from "../../../shared/report-time.mjs";
 
+// Load pending report groups and track review requests and errors.
 export default function PendingQueue() {
   const { items, error, loading, refresh, token } =
     useDashboard(getPendingReports);
   const [busy, setBusy] = useState(null);
   const [actionError, setActionError] = useState("");
   const dispatch = useDispatch();
+  // Submit a revision-checked group decision and refresh stale or updated results.
   async function decide(report, Status) {
     if (busy !== null) return;
     setBusy(report.Report_ID);

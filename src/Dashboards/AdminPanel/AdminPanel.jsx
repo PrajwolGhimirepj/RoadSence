@@ -1,17 +1,21 @@
+// Displays registered accounts and lets administrators confirm eligible account deletions.
+import "../Shared/Dashboards.css";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
-import { getUsers, deleteUser } from "../../server/Reports/client/api.mjs";
-import { reportsByUserDeleted } from "../Redux/slices/ReportsSlice";
-import { setNotification } from "../Redux/slices/NotificationSlice";
+import { getUsers, deleteUser } from "../../../server/Reports/client/api.mjs";
+import { reportsByUserDeleted } from "../../Redux/slices/ReportsSlice";
+import { setNotification } from "../../Redux/slices/NotificationSlice";
 import "./AdminPanel.css";
-import useDashboard from "./useDashboard";
+import useDashboard from "../hooks/useDashboard";
 
+// Load account cards and manage deletion confirmation and request feedback.
 export default function AdminPanel({ user }) {
   const { items, error, loading, refresh, token } = useDashboard(getUsers);
   const [confirming, setConfirming] = useState(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
   const dispatch = useDispatch();
+  // Delete the confirmed account, update map data, and refresh the account list.
   async function remove(account) {
     if (busy) return;
     setBusy(true);

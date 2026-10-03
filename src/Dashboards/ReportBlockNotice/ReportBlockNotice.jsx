@@ -1,11 +1,15 @@
+// Shows a countdown while the signed-in citizen is temporarily blocked from reporting.
+import "./ReportBlockNotice.css";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { getReportBlockStatus } from "../../server/Reports/client/api.mjs";
+import { getReportBlockStatus } from "../../../server/Reports/client/api.mjs";
 
+// Fetch the reporting pause and update its remaining time until it expires.
 export default function ReportBlockNotice() {
   const reportsVersion = useSelector((state) => state.reports.version);
   const token = localStorage.getItem("token");
   const [seconds, setSeconds] = useState(0);
+  // Reload the pause when reports change and stop the timer when this notice unmounts.
   useEffect(() => {
     const controller = new AbortController();
     let timer;
@@ -19,6 +23,7 @@ export default function ReportBlockNotice() {
         const deadline = Date.now() + remaining * 1000;
         setSeconds(remaining);
         if (remaining)
+          // Use the deadline to keep the countdown accurate after background-tab delays.
           timer = setInterval(() => {
             const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
             setSeconds(left);
@@ -28,6 +33,7 @@ export default function ReportBlockNotice() {
       .catch(() => {
         /* The server enforces limits even if this optional notice fails. */
       });
+    // Cancel the pending request and countdown when dependencies change or unmount.
     return () => {
       controller.abort();
       clearInterval(timer);

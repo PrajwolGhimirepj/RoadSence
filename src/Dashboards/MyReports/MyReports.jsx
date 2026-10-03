@@ -1,10 +1,13 @@
-import { getMyReports } from "../../server/Reports/client/api.mjs";
-import useDashboard from "./useDashboard";
-import ReportStatus from "./ReportStatus";
-import ReportBlockNotice from "./ReportBlockNotice";
-import "./PendingQueue.css";
+// Shows the citizen's submitted reports, review status, and reporting-pause notice.
+import "../Shared/Dashboards.css";
+import { getMyReports } from "../../../server/Reports/client/api.mjs";
+import useDashboard from "../hooks/useDashboard";
+import ReportStatus from "../ReportStatus/ReportStatus";
+import ReportBlockNotice from "../ReportBlockNotice/ReportBlockNotice";
+import "../Shared/ReportCards.css";
 import "./MyReports.css";
 
+// Render the signed-in citizen's report history with refresh and loading states.
 export default function MyReports() {
   const { items, error, loading, refresh } = useDashboard(getMyReports);
   return (

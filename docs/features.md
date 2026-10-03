@@ -17,7 +17,7 @@ RoadSence is a road-condition reporting application with an interactive map, cit
 
 - Public registration creates citizen accounts.
 - Personnel and administrators use dedicated account-type options at login.
-- Dashboard tabs depend on the signed-in role: citizens start on **My reports**, personnel on **Pending reports**, and administrators on **Accounts**.
+- Dashboard tabs depend on the signed-in role: citizens have **My reports**, personnel have **Pending reports**, and administrators have **Accounts** only.
 - Server-side role checks use the current database role. Signup and profile editing cannot grant staff privileges.
 
 ## 2. Interactive road-condition map
@@ -188,7 +188,7 @@ The server counts submissions in rolling windows. New accounts are accounts crea
 - Serialize submission checks so simultaneous requests cannot bypass the limits.
 - Count all retained Reports rows, including rejected and linked reports, by User_ID and original Created_At. Citizens cannot delete reports through the API. Cleanup preserves every report in the 24-hour counting window.
 
-## 9. Personnel and administrator report review
+## 9. Personnel report review dashboard
 
 - Open the **Pending reports** dashboard and see the current count of pending original report groups.
 - Review groups in report-ID order, including older pending reports hidden from citizen views.
@@ -293,7 +293,7 @@ This inventory follows current code where older documentation differs, especiall
 - [Location picker](../src/Components/Form/ReportLocationPicker.jsx)
 - [Login](../src/Authentication/Login/Login.jsx) and [signup](../src/Authentication/Signup/Signup.jsx)
 - [Profile management](../src/Authentication/Profile/Profile.jsx)
-- [Role dashboards](../src/Dashboards/AccountDashboard.jsx), [My reports](../src/Dashboards/MyReports.jsx), [review queue](../src/Dashboards/PendingQueue.jsx), and [account management](../src/Dashboards/AdminPanel.jsx)
+- [Role dashboards](../src/Dashboards/AccountDashboard/AccountDashboard.jsx), [My reports](../src/Dashboards/MyReports/MyReports.jsx), [review queue](../src/Dashboards/PendingQueue/PendingQueue.jsx), and [account management](../src/Dashboards/AdminPanel/AdminPanel.jsx)
 - [Report API routes](../server/Reports/routes.js), [report handlers](../server/Reports/controller.js), and [grouping](../server/Reports/groups.js)
 - [Lifecycle rules](../server/Reports/lifecycle.js), [reporting limits](../server/Reports/protection.js), and [staff review](../server/Reports/review.js)
 - [Signup verification](../server/Authentication/signupOtp.js), [account storage selection](../server/Authentication/storage.js), and [mail delivery](../server/Mail/mailer.js)

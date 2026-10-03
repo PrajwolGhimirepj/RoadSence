@@ -1,11 +1,14 @@
-import "./Dashboards.css";
-import { formatReportTime } from "../../shared/report-time.mjs";
+// Displays a report's review status and timestamps in Nepal time.
+import "./ReportStatus.css";
+
+import { formatReportTime } from "../../../shared/report-time.mjs";
 
 const labels = {
   Pending: "Waiting for review",
   Verified: "Verified by road personnel",
   Rejected: "Rejected by road personnel",
 };
+// Render a recognized status with available submission and review timestamps.
 export default function ReportStatus({ report }) {
   if (!labels[report.Status]) return null;
   return (

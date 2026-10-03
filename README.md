@@ -133,7 +133,7 @@ See [the selective Dikshya integration](docs/IntergrationLogs/dikshya-integratio
 
 The integration logs describe earlier implementations; the current schema and setup behavior are documented above. Grouped reviews, multiple conditions, verified-only guest maps, retained rejection history, role dashboards, and JSON account fallback remain supported.
 
-Default staff logins are listed above. Select **Login as admin** or **Login as personnel** to match the account role; leave both unchecked for a citizen. Personnel start on **Pending reports**; admins start on **Accounts** and can switch to **Pending reports**. Citizens have **My reports**. The backend checks the current database role on protected requests, so role changes affect existing sessions immediately. Signup and profile updates cannot assign privileges.
+Default staff logins are listed above. Select **Login as admin** or **Login as personnel** to match the account role; leave both unchecked for a citizen. Personnel have **Pending reports**; admins have **Accounts** only. Citizens have **My reports**. The backend checks the current database role on protected requests, so role changes affect existing sessions immediately. Signup and profile updates cannot assign privileges.
 
 Use `npm run user:role --prefix server -- <email> <citizen|personnel|admin>` to change an existing account's role without changing its ID or report relationships.
 

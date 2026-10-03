@@ -1,0 +1,16 @@
+/* Expandable staff review and account-management sections. */
+.staff-tools {
+  margin-top: 18px;
+}
+.staff-tools details {
+  border-top: 1px solid #ddd;
+  padding: 12px 0;
+}
+.staff-tools summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.staff-tools summary:focus-visible {
+  outline: 2px solid #385bd7;
+  outline-offset: 3px;
+}

@@ -104,8 +104,12 @@ const app = require("../../server");
         .getByRole("button", { name: "Open profile", exact: true })
         .click();
       await page
-        .getByRole("button", { name: "Pending reports", exact: true })
+        .getByRole("button", { name: role === "admin" ? "Accounts" : "Pending reports", exact: true })
         .waitFor();
+      assert.equal(
+        await page.getByRole("button", { name: "Pending reports", exact: true }).count(),
+        role === "personnel" ? 1 : 0,
+      );
       assert.equal(
         await page
           .getByRole("button", { name: "Accounts", exact: true })

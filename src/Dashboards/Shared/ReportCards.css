@@ -1,3 +1,4 @@
+/* Shared report lists, cards, severity badges, and empty states. */
 .pq-header {
   display: flex;
   justify-content: space-between;
@@ -74,45 +75,6 @@
   margin: 6px 0 0;
   font-size: 11px;
   color: #777;
-}
-
-.pq-dup {
-  margin: 8px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: #b26a00;
-}
-
-.pq-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.pq-btn {
-  flex: 1;
-  border-radius: 8px;
-  padding: 8px 0;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pq-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.pq-verify {
-  border: none;
-  background: #2e9e5b;
-  color: #fff;
-}
-
-.pq-reject {
-  border: 1px solid #e53935;
-  background: #fff;
-  color: #e53935;
 }
 
 .pq-empty {
