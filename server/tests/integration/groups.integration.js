@@ -1,16 +1,17 @@
+// Exercises the live SQL/API flow for duplicate groups, review revisions, notifications and deletion using temporary or mocked test fixtures.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const sql = require("mssql");
-const { getPool } = require("../Connection");
-const { setupDatabase } = require("../Database/setup");
-const { setAccountRole } = require("../Database/account-role");
-const { signupFixture } = require("../Authentication/signup-fixture");
+const { getPool } = require("../../Connection");
+const { setupDatabase } = require("../../Database/setup");
+const { setAccountRole } = require("../../Database/account-role");
+const { signupFixture } = require("../helpers/signup-fixture");
 
-test("multi-condition groups, stale reviews, notifications, rejected history, edits and deletion", async (t) => {
+test("multi-condition groups, stale reviews, notifications, rejected history, edits and deletion", /* Check that multi-condition groups, stale reviews, notifications, rejected history, edits and deletion. */ async (t) => {
   const notifications = [];
-  t.mock.method(require("../Mail/mailer"), "notifyReporter", async (_pool, report) => notifications.push(report));
-  const app = require("../server");
+  t.mock.method(require("../../Mail/mailer"), "notifyReporter", async (_pool, report) => notifications.push(report));
+  const app = require("../../server");
   const register = signupFixture(t);
   await setupDatabase();
   const pool = await getPool();
@@ -18,6 +19,7 @@ test("multi-condition groups, stale reviews, notifications, rejected history, ed
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}/api`;
   const emails = Array.from({ length: 4 }, () => `groups-${randomUUID()}@example.com`);
+  // Send a fixture API request and return its response details for assertions.
   async function request(route, token, body, method = body ? "POST" : "GET") {
     const response = await fetch(base + route, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     return { status: response.status, data: response.status === 204 ? null : await response.json() };
@@ -35,11 +37,13 @@ test("multi-condition groups, stale reviews, notifications, rejected history, ed
     await setAccountRole(pool, admin.user.Email, "admin");
     for (const user of users) await pool.request().input("id", sql.Int, user.user.User_ID)
       .query("UPDATE dbo.Users SET Created_At = DATEADD(DAY, -2, SYSUTCDATETIME()) WHERE User_ID = @id");
+    // Create a fixture report and assert the expected creation response.
     const create = async (user, changes = {}) => {
       const result = await request("/reports", user.token, { ...body, ...changes });
       assert.equal(result.status, 201, JSON.stringify(result.data));
       return result.data;
     };
+    // Load the fixture personnel account's pending report queue.
     const queue = async () => (await request("/reports/pending", staff.token)).data;
     const master = await create(owner);
     assert.equal(master.Condition_Type, "Pothole, Flooding");
@@ -53,6 +57,7 @@ test("multi-condition groups, stale reviews, notifications, rejected history, ed
     assert.equal(before.Duplicate_Count, 1);
     assert.equal(before.Duplicates[0].Report_ID, duplicate.Report_ID);
     assert.ok(before.Revision > master.Revision);
+    // Submit a fixture report review with the supplied status and revision.
     const review = (id, Status, Revision) => request(`/reports/${id}/status`, staff.token, { Status, Revision }, "PATCH");
     assert.equal((await review(master.Report_ID, "Verified", master.Revision)).status, 409);
     assert.equal((await review(duplicate.Report_ID, "Verified", duplicate.Revision)).status, 409);

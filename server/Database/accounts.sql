@@ -1,3 +1,4 @@
+-- Adds permission levels and staff membership tables, synchronizing membership with account roles.
 -- Staff records share the existing identity so profile/report foreign keys stay valid.
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;

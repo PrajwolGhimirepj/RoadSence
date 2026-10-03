@@ -1,3 +1,4 @@
+// Seeds demo admin/personnel accounts transactionally, preserving existing passwords, profiles and matching roles.
 const sql = require("mssql");
 const bcrypt = require("bcryptjs");
 
@@ -7,13 +8,14 @@ const testAccounts = [
   { name: "Test Personnel 2", email: "personal2@gmail.com", password: "personal4545", role: "personnel" },
 ];
 
+// Hash fixture passwords and insert missing demo accounts and staff memberships in one transaction.
 async function seedTestAccounts(pool, accounts = testAccounts) {
-  const hashed = await Promise.all(accounts.map(async (account) => ({
+  const hashed = await Promise.all(accounts.map(/* Prepare a bcrypt hash for this demo account. */ async (account) => ({
     ...account, hash: await bcrypt.hash(account.password, 10),
   })));
   const transaction = new sql.Transaction(pool);
   let rolledBack = false;
-  transaction.on("rollback", () => { rolledBack = true; });
+  transaction.on("rollback", /* Avoid rolling back a transaction twice. */ () => { rolledBack = true; });
   await transaction.begin();
   try {
     for (const account of hashed) {
@@ -47,9 +49,9 @@ async function seedTestAccounts(pool, accounts = testAccounts) {
 module.exports = { seedTestAccounts };
 
 if (require.main === module) {
-  (async () => {
-    const { setupDatabase } = require("./setup");
+  (/* Run database setup when this fixture is invoked as an operator command. */ async () => {
+    const { setupDatabase } = require("../../Database/setup");
     await setupDatabase();
     console.log("Default admin and personnel accounts are ready. Existing passwords and profiles were preserved.");
-  })().catch((error) => { console.error(error.message); process.exitCode = 1; });
+  })().catch(/* Report seeding failure to the command-line caller. */ (error) => { console.error(error.message); process.exitCode = 1; });
 }

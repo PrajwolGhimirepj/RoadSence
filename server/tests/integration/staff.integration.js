@@ -1,15 +1,16 @@
+// Exercises the live SQL/API flow for personnel/admin tools, review permissions and account deletion using temporary or mocked test fixtures.
 // Live SQL integration: touches only uniquely named fixture accounts/reports.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const sql = require("mssql");
-const { getPool } = require("../Connection");
-const { setupDatabase } = require("../Database/setup");
-const { setAccountRole } = require("../Database/account-role");
-const app = require("../server");
-const { signupFixture } = require("../Authentication/signup-fixture");
+const { getPool } = require("../../Connection");
+const { setupDatabase } = require("../../Database/setup");
+const { setAccountRole } = require("../../Database/account-role");
+const app = require("../../server");
+const { signupFixture } = require("../helpers/signup-fixture");
 
-test("additive migration, permissions, nearby detection, review conflicts and safe account deletion", async (t) => {
+test("additive migration, permissions, nearby detection, review conflicts and safe account deletion", /* Check that additive migration, permissions, nearby detection, review conflicts and safe account deletion. */ async (t) => {
   const registerFixture = signupFixture(t);
   // Never send email to fixture addresses, even when the local app has mail configured.
   process.env.MAIL_USER = "";
@@ -23,6 +24,7 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
     { length: 4 },
     () => `roadsence-staff-${randomUUID()}@example.com`,
   );
+  // Send a fixture API request and return its response details for assertions.
   async function request(route, { method = "GET", token, body } = {}) {
     const response = route === "/register" ? await registerFixture(base, body) : await fetch(`${base}${route}`, {
       method,
@@ -37,6 +39,7 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
       data: response.status === 204 ? null : await response.json(),
     };
   }
+  // Change a fixture account's database role for permission checks.
   async function role(user, Role) {
     await setAccountRole(pool, user.user.Email, Role);
   }
@@ -98,6 +101,11 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
       Image_Link: "https://example.com/fixture.png",
     };
     const reports = [];
+    for (const user of [staff, admin]) {
+      assert.equal((await request("/reports", {
+        method: "POST", token: user.token, body,
+      })).status, 403, "Staff cannot submit reports, including with a token issued as a citizen");
+    }
     for (const [user, extra] of [
       [owner, {}],
       [other, { Latitude: body.Latitude + 0.0001 }],
@@ -115,6 +123,13 @@ test("additive migration, permissions, nearby detection, review conflicts and sa
       reports.push(result.data);
     }
     const report = reports[0];
+    for (const Role of ["personnel", "admin"]) {
+      await role(owner, Role);
+      assert.equal((await request(`/reports/${report.Report_ID}`, {
+        method: "PUT", token: owner.token, body,
+      })).status, 403, "Promoted staff cannot resubmit their existing reports");
+    }
+    await role(owner, "citizen");
     const queue = await request("/reports/pending", { token: staff.token });
     assert.equal(queue.status, 200, JSON.stringify(queue.data));
     assert.equal(

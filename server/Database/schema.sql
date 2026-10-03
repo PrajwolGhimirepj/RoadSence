@@ -1,3 +1,4 @@
+-- Creates base Users and Reports tables and imports legacy users while preserving their identifiers.
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 

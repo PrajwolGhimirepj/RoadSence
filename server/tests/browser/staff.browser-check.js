@@ -1,3 +1,4 @@
+// Uses Playwright to check personnel/admin tools, review permissions and account deletion using temporary or mocked test fixtures.
 // Browser contract checks use fixture API responses: no real accounts, reports or emails.
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -6,7 +7,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 (async () => {
   const { createServer } = await import("vite");
-  const vite = await createServer({ root: path.resolve(__dirname, "../.."), server: { host: "127.0.0.1", port: 0 } });
+  const vite = await createServer({ root: path.resolve(__dirname, "../../.."), server: { host: "127.0.0.1", port: 0 } });
   await vite.listen();
   let browser;
   try {
@@ -26,11 +27,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     let accounts = [{ ...user, Role: "admin", Report_Count: 1 }, { User_ID: 2, UserName: "Other Driver", Email: "other@example.com", Role: "citizen", Report_Count: 1 }];
     let denyQueue = false;
     let deletions = 0;
+    const requests = [];
     await page.route("**/*", async (route) => {
       const url = new URL(route.request().url());
       if (url.hostname !== "127.0.0.1") return route.abort();
       if (!url.pathname.startsWith("/api/")) return route.continue();
       const method = route.request().method();
+      requests.push({ role: user.Role, path: url.pathname, method });
+      // Return a controlled response for the current test request.
       const send = (data, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
       if (url.pathname === "/api/profile") {
         if (method === "PUT") user = { ...user, ...route.request().postDataJSON() };
@@ -66,12 +70,19 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await page.getByRole("button", { name: "Logout", exact: true }).waitFor();
     await page.getByRole("button", { name: "Open profile" }).click();
     await page.getByText("Original report", { exact: true }).waitFor();
+    await page.waitForLoadState("networkidle");
+    assert.ok(requests.some((r) => r.path === "/api/reports/mine"));
+    const blockRequests = requests.filter((r) => r.path === "/api/reports/block-status").length;
+    assert.ok(blockRequests > 0);
+    assert.ok(!requests.some((r) => ["/api/reports/pending", "/api/admin/users"].includes(r.path)));
     assert.equal(await page.locator(".staff-tools").count(), 0);
     await page.getByRole("button", { name: "Edit profile", exact: true }).click();
     await page.getByRole("textbox", { name: "User name", exact: true }).fill("Updated Driver");
     await page.getByRole("button", { name: "Save profile", exact: true }).click();
     await page.locator(".profile-name").filter({ hasText: "Updated Driver" }).waitFor();
     assert.equal(user.UserName, "Updated Driver");
+    await page.waitForLoadState("networkidle");
+    assert.equal(requests.filter((r) => r.path === "/api/reports/block-status").length, blockRequests, "Reloading map data must not repeat dashboard block-status requests");
 
     user.Role = "personnel";
     await page.reload();
@@ -89,9 +100,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await queue.getByRole("heading", { name: "Report review queue (1)", exact: true }).waitFor();
     await queue.getByRole("button", { name: "Reject group", exact: true }).click();
     await queue.getByText("No reports waiting for review.", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "My reports", exact: true }).click();
-    await page.getByRole("region", { name: "My reports" }).getByText("Verified by road personnel", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Pending reports", exact: true }).click();
+    assert.equal(await page.getByRole("button", { name: "My reports", exact: true }).count(), 0);
+    assert.ok(!requests.some((r) => r.role === "personnel" && ["/api/reports/mine", "/api/reports/block-status", "/api/admin/users"].includes(r.path)));
     denyQueue = true;
     await queue.getByRole("button", { name: "Refresh", exact: true }).click();
     await queue.getByRole("alert").filter({ hasText: "You do not have access" }).waitFor();
@@ -105,6 +115,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await page.getByRole("button", { name: "Accounts", exact: true }).click();
     const panel = page.getByRole("region", { name: "Account management" });
     await panel.getByText("Other Driver", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "My reports", exact: true }).count(), 0);
+    assert.ok(!requests.some((r) => r.role === "admin" && ["/api/reports/mine", "/api/reports/block-status", "/api/reports/pending"].includes(r.path)));
     assert.equal(await panel.getByRole("button", { name: "Delete account", exact: true }).count(), 1);
     await panel.getByRole("button", { name: "Delete account", exact: true }).click();
     assert.equal(deletions, 0);
@@ -119,6 +131,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     const box = await page.locator(".profile-card").boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= 390, "Staff tools should fit the mobile profile");
     await page.screenshot({ path: path.join(os.tmpdir(), "roadsence-staff-mobile.png") });
+    await page.getByRole("button", { name: "Pending reports", exact: true }).click();
+    await queue.getByText("No reports waiting for review.", { exact: true }).waitFor();
+    assert.ok(requests.some((r) => r.role === "admin" && r.path === "/api/reports/pending"));
+    assert.ok(!requests.some((r) => r.role !== "citizen" && ["/api/reports/mine", "/api/reports/block-status"].includes(r.path)));
     assert.deepEqual(errors, []);
     console.log("Browser checks passed: existing profile editing, role visibility, verify/reject, API errors, deletion confirmation, Redux map sync and mobile fit.");
   } finally {

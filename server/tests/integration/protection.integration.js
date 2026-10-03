@@ -1,14 +1,15 @@
+// Exercises the live SQL/API flow for submission limits, reporting blocks and role-based visibility using temporary or mocked test fixtures.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const sql = require("mssql");
-const { getPool } = require("../Connection");
-const { setupDatabase } = require("../Database/setup");
-const { setAccountRole } = require("../Database/account-role");
-const app = require("../server");
-const { signupFixture } = require("../Authentication/signup-fixture");
+const { getPool } = require("../../Connection");
+const { setupDatabase } = require("../../Database/setup");
+const { setAccountRole } = require("../../Database/account-role");
+const app = require("../../server");
+const { signupFixture } = require("../helpers/signup-fixture");
 
-test("latest Dikshya visibility and durable, concurrent submission limits", async (t) => {
+test("latest Dikshya visibility and durable, concurrent submission limits", /* Check that latest Dikshya visibility and durable, concurrent submission limits. */ async (t) => {
   const registerFixture = signupFixture(t);
   process.env.MAIL_USER = "";
   process.env.MAIL_PASS = "";
@@ -18,6 +19,7 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}/api`;
   const emails = Array.from({ length: 3 }, () => `roadsence-protection-${randomUUID()}@example.com`);
+  // Send a fixture API request and return its response details for assertions.
   async function request(route, token, body, method = body ? "POST" : "GET") {
     const response = route === "/register" ? await registerFixture(base, body) : await fetch(base + route, {
       method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -49,6 +51,7 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
     assert.equal(refused.length, 3);
     assert.ok(refused.every((r) => Number(r.retry) > 7100 && r.data.seconds_left > 7100));
     const first = submissions.find((r) => r.status === 201).data;
+    // Read the owner's stored reporting deadline to check that retries do not extend it.
     const blockedUntil = async () => (await pool.request().input("id", sql.Int, owner.user.User_ID)
       .query("SELECT Report_Blocked_Until FROM dbo.Users WHERE User_ID = @id")).recordset[0].Report_Blocked_Until.toISOString();
     const before = await blockedUntil();
@@ -66,6 +69,7 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
     assert.equal(await blockedUntil(), before, "Migration reruns preserve blocks");
 
     // Exercise each established-account window and the longest simultaneous block.
+    // Replace a fixture account's submission history to exercise a chosen rate-limit window.
     async function seedHistory(number, minutesAgo) {
       await pool.request().input("id", sql.Int, other.user.User_ID).input("n", sql.Int, number)
         .input("age", sql.Int, minutesAgo).query(`
@@ -108,6 +112,7 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
 
     // Isolate visibility fixtures, retaining the submission ledger.
     for (const user of users) await pool.request().input("id", sql.Int, user.user.User_ID).query("UPDATE dbo.Reports SET Master_Report_ID = NULL WHERE Master_Report_ID IN (SELECT Report_ID FROM dbo.Reports WHERE User_ID = @id); DELETE FROM dbo.Reports WHERE User_ID = @id");
+    // Create controlled fixture data for the scenarios in this test.
     async function fixture(Status, age, user = owner, condition = "Pothole") {
       return (await pool.request().input("id", sql.Int, user.user.User_ID).input("status", sql.VarChar(10), Status)
         .input("age", sql.Int, age).input("condition", sql.NVarChar(50), condition).query(`
@@ -116,12 +121,13 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
             DATEADD(HOUR, -@age, SYSUTCDATETIME()))`)).recordset[0].Report_ID;
     }
     const recent = await fixture("Pending", 1);
-    const old = await fixture("Pending", 49);
+    const old = await fixture("Pending", 73);
     const unknown = await fixture("Pending", null);
     const verified = await fixture("Verified", 80);
     const rejected = await fixture("Rejected", 1);
     await fixture("Pending", 1, other);
     await fixture("Pending", 1, other, "Flooding");
+    // Fetch map reports for the supplied test session.
     const rows = async (token) => (await request("/reports", token)).data;
     const guests = await rows();
     assert.ok(guests.some((r) => r.Report_ID === verified));
@@ -131,13 +137,15 @@ test("latest Dikshya visibility and durable, concurrent submission limits", asyn
     const community = await rows(other.token);
     assert.equal(community.find((r) => r.Report_ID === recent).Reporter_Count, 1, "Unlinked historical reports count only their own reporter");
     assert.ok(!community.some((r) => [old, unknown, rejected].includes(r.Report_ID)));
-    for (const token of [owner.token, staff.token]) {
+    const ownerMap = await rows(owner.token);
+    assert.ok(!ownerMap.some((r) => [old, unknown].includes(r.Report_ID)), "Expired reports are staff-only, including for their owner");
+    for (const token of [staff.token]) {
       const reports = await rows(token);
       for (const id of [recent, old, unknown, verified]) assert.ok(reports.some((r) => r.Report_ID === id));
       assert.ok(!reports.some((r) => r.Report_ID === rejected));
     }
     const mine = (await request("/reports/mine", owner.token)).data;
-    assert.equal(mine.length, 5);
+    assert.equal(mine.length, 3);
     assert.ok(mine.every((r) => r.User_ID === owner.user.User_ID));
     await setAccountRole(pool, staff.user.Email, "citizen");
     assert.ok(!(await rows(staff.token)).some((r) => r.Report_ID === old), "Staff visibility is revoked immediately");

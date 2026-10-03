@@ -1,15 +1,16 @@
+// Exercises the live SQL/API flow for Nepal report time formatting and timestamp migration using temporary or mocked test fixtures.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const { getPool } = require("../Connection");
+const { getPool } = require("../../Connection");
 
-test("Nepal timestamp migration preserves instants, defaults, NULLs and repeat runs", async () => {
+test("Nepal timestamp migration preserves instants, defaults, NULLs and repeat runs", /* Check that Nepal timestamp migration preserves instants, defaults, NULLs and repeat runs. */ async () => {
   const pool = await getPool();
   const suffix = randomUUID().replaceAll("-", "");
   const table = `dbo.ReportTimeTest_${suffix}`;
-  const migration = (await fs.readFile(path.join(__dirname, "../Database/report-time.sql"), "utf8"))
+  const migration = (await fs.readFile(path.join(__dirname, "../../Database/report-time.sql"), "utf8"))
     .replaceAll("dbo.Reports", table)
     .replaceAll("DF_Reports_Created_At", `DF_ReportTimeTest_${suffix}`);
   try {

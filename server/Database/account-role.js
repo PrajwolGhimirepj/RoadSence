@@ -1,6 +1,8 @@
+// Changes an account role and its Admin/Personnel membership together in one SQL transaction.
 const sql = require("mssql");
 
 // Keep the shared identity and its staff membership in one transaction.
+// Update an account role and its staff membership atomically by normalized email.
 async function setAccountRole(pool, email, role) {
   if (!["citizen", "personnel", "admin"].includes(role)) throw new Error("Invalid account role");
   const result = await pool.request()

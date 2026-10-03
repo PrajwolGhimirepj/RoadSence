@@ -1,6 +1,8 @@
+// Connects to the configured database and creates it through SQL Server master only when it is missing.
 const sql = require("mssql");
 const { config, getPool } = require("../Connection");
 
+// Connect to the database, creating a missing database with a safely quoted identifier.
 async function getSetupPool({ databaseConfig = config, connect = getPool, Pool = sql.ConnectionPool } = {}) {
   const name = databaseConfig.database;
   if (typeof name !== "string" || !name.trim() || name.length > 128) {

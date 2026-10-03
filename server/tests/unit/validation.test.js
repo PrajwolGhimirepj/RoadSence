@@ -1,3 +1,4 @@
+// Checks report fields, conditions, coordinates and image-link validation with Node assertions and controlled fixtures.
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const valid = {
@@ -9,8 +10,8 @@ const valid = {
   Image_Link: null,
 };
 
-test("report validation accepts coordinate boundaries and strips client-owned IDs", async () => {
-  const { validateReport } = await import("../../shared/schema.mjs");
+test("report validation accepts coordinate boundaries and strips client-owned IDs", /* Check that report validation accepts coordinate boundaries and strips client-owned IDs. */ async () => {
+  const { validateReport } = await import("../../../shared/schema.mjs");
   for (const [Latitude, Longitude] of [
     [0, 0],
     [-90, -180],
@@ -28,8 +29,8 @@ test("report validation accepts coordinate boundaries and strips client-owned ID
     assert.equal(value.Report_ID, undefined);
   }
 });
-test("invalid coordinates, unknown conditions and unsupported severity are rejected", async () => {
-  const { validateReport } = await import("../../shared/schema.mjs");
+test("invalid coordinates, unknown conditions and unsupported severity are rejected", /* Check that invalid coordinates, unknown conditions and unsupported severity are rejected. */ async () => {
+  const { validateReport } = await import("../../../shared/schema.mjs");
   for (const [field, values] of [
     [
       "Latitude",
@@ -46,8 +47,8 @@ test("invalid coordinates, unknown conditions and unsupported severity are rejec
         `${field}: ${value}`,
       );
 });
-test("multiple conditions normalize to a stable deduplicated list and legacy singles remain valid", async () => {
-  const { validateReport, CONDITIONS } = await import("../../shared/schema.mjs");
+test("multiple conditions normalize to a stable deduplicated list and legacy singles remain valid", /* Check that multiple conditions normalize to a stable deduplicated list and legacy singles remain valid. */ async () => {
+  const { validateReport, CONDITIONS } = await import("../../../shared/schema.mjs");
   for (const Condition_Type of [["Flooding", "Pothole", "Pothole"], "Flooding, Pothole"]) {
     const result = validateReport({ ...valid, Condition_Type });
     assert.deepEqual(result.errors, {});
@@ -55,8 +56,8 @@ test("multiple conditions normalize to a stable deduplicated list and legacy sin
   }
   assert.deepEqual(validateReport({ ...valid, Condition_Type: CONDITIONS }).errors, {});
 });
-test("image links accept uploaded paths or HTTP(S) URLs, rejecting unsafe or oversized values", async () => {
-  const { validImageLink } = await import("../../shared/schema.mjs");
+test("image links accept uploaded paths or HTTP(S) URLs, rejecting unsafe or oversized values", /* Check that image links accept uploaded paths or HTTP(S) URLs, rejecting unsafe or oversized values. */ async () => {
+  const { validImageLink } = await import("../../../shared/schema.mjs");
   for (const value of [
     null,
     "",

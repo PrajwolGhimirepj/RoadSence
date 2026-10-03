@@ -1,3 +1,4 @@
+-- Creates the signup challenge table and indexes used for code expiry, request limits and verification attempts.
 IF OBJECT_ID(N'dbo.Signup_Challenges', N'U') IS NULL
 BEGIN
   CREATE TABLE dbo.Signup_Challenges (

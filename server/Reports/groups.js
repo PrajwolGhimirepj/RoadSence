@@ -1,3 +1,4 @@
+// Groups nearby reports with matching conditions and serializes membership changes using a SQL application lock.
 const sql = require("mssql");
 
 // All group membership changes and reviews share this transaction-owned lock.
@@ -6,6 +7,7 @@ const GROUP_LOCK = `DECLARE @groupLock INT;
     @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
   IF @groupLock < 0 THROW 50001, 'Report groups are busy. Please retry.', 1;`;
 
+// Run a report-group change while holding the shared transaction-owned SQL application lock.
 async function groupTransaction(pool, action) {
   const tx = new sql.Transaction(pool);
   await tx.begin();
@@ -15,7 +17,7 @@ async function groupTransaction(pool, action) {
     await tx.commit();
     return result;
   } catch (error) {
-    await tx.rollback().catch(() => {});
+    await tx.rollback().catch(/* Preserve the original error if rollback also fails. */ () => {});
     throw error;
   }
 }
@@ -31,6 +33,7 @@ const FIND_MASTER = `SELECT TOP (1) r.Report_ID FROM dbo.Reports r
         ON LTRIM(RTRIM(existing.value)) = LTRIM(RTRIM(incoming.value)))
   ORDER BY r.Report_ID`;
 
+// Link a report to a nearby matching original and reopen that group for personnel review.
 async function attachReport(request, report) {
   const master = (await request.input("Exclude_ID", sql.Int, report.Report_ID).query(FIND_MASTER)).recordset[0];
   if (!master) return report;

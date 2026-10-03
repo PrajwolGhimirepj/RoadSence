@@ -1,9 +1,16 @@
+// Reads the signed-in account from SQL or JSON and returns its public profile.
 const sql = require("mssql");
 const { getPool } = require("../Connection");
+// Fetch the authenticated account and return public profile fields or a missing-user response.
 async function userInfo(req, res) {
   if (req.user.Store === "json") {
-    const user = await require("./userStore").findUser("User_ID", req.user.User_ID);
-    return user ? res.json(require("./session").publicUser(user)) : res.status(404).json({ error: "User not found" });
+    const user = await require("./userStore").findUser(
+      "User_ID",
+      req.user.User_ID,
+    );
+    return user
+      ? res.json(require("./session").publicUser(user))
+      : res.status(404).json({ error: "User not found" });
   }
   const pool = await getPool();
   const result = await pool

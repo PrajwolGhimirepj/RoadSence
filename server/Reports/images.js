@@ -1,8 +1,10 @@
+// Validates uploaded image bytes and size before sending them to Cloudinary; retains the legacy upload path.
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const cloudinary = require("cloudinary").v2;
 // Keep serving images uploaded before the Cloudinary migration.
-const uploadDirectory = path.join(__dirname, "uploads");
+const uploadDirectory = path.join(__dirname, "./uploads");
+// Validate image format, file signature, size and purpose, then upload it to Cloudinary.
 async function uploadImage(req, res) {
   const purpose = req.body?.purpose ?? "report";
   if (!["profile", "report"].includes(purpose)) return res.status(400).json({ error: "Choose a profile or report image upload." });
@@ -20,7 +22,7 @@ async function uploadImage(req, res) {
     api_key: process.env.CLOUDINARY_API_KEY?.trim(),
     api_secret: process.env.CLOUDINARY_API_SECRET?.trim(),
   };
-  if (Object.values(credentials).some((value) => !value)) {
+  if (Object.values(credentials).some(/* Detect a missing Cloudinary configuration value. */ (value) => !value)) {
     return res.status(503).json({ error: "Image uploads are not configured yet. Please contact the administrator." });
   }
   try {

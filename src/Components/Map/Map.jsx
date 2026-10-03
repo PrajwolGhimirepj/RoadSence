@@ -79,6 +79,7 @@ export default function Map() {
   const recenter = useSelector((state) => state.Actions.recenter);
   const terrainMode = useSelector((state) => state.Actions.terrainMode);
   const user = useSelector((state) => state.auth.userinfo);
+  const canReport = user?.Role === "citizen";
   const reports = useSelector((state) => state.reports);
   const [userLocation, setUserLocation] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -120,7 +121,8 @@ export default function Map() {
   useEffect(() => {
     const controller = new AbortController();
     dispatch(reportsLoading());
-    getReports(controller.signal, user ? localStorage.getItem("token") : null)
+    let timer;
+    const refresh = () => getReports(controller.signal, user ? localStorage.getItem("token") : null)
       .then((items) => {
         if (!controller.signal.aborted) dispatch(reportsLoaded(items));
       })
@@ -132,12 +134,23 @@ export default function Map() {
             type: "error",
           }));
         }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) timer = setTimeout(refresh, 60_000);
       });
-    return () => controller.abort();
+    void refresh();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [dispatch, user, reports.version]);
 
   useEffect(() => {
     if (reportLocationMode !== "locating" || !user) return;
+    if (!canReport) {
+      dispatch(setReportLocationMode("idle"));
+      return;
+    }
     dispatch(setNotification({ message: "Finding your location…", type: "info" }));
     let settled = false;
     return locateUser(navigator.geolocation, (position) => {
@@ -156,9 +169,10 @@ export default function Map() {
         type: "info",
       }));
     });
-  }, [reportLocationMode, user, dispatch]);
+  }, [reportLocationMode, user, canReport, dispatch]);
 
   function selectLocation(coordinates) {
+    if (user && !canReport) return;
     if (draft) return;
     if (!user) {
       dispatch(callLogin());
@@ -174,6 +188,7 @@ export default function Map() {
     setDraft({ Latitude: coordinates[0], Longitude: coordinates[1] });
   }
   async function saveReport(data) {
+    if (!canReport) throw new Error("Only citizen accounts can submit reports.");
     const token = localStorage.getItem("token");
     const saved = draft.Report_ID
       ? await updateReport(draft.Report_ID, data, token)
@@ -226,7 +241,7 @@ export default function Map() {
                 condition={report}
                 viewerRole={user?.Role}
                 isMine={Boolean(report.Is_Mine) || user?.User_ID === report.User_ID}
-                canEdit={user?.User_ID === report.User_ID}
+                canEdit={canReport && user?.User_ID === report.User_ID}
                 deleting={deleting === report.Report_ID}
                 onEdit={() => setDraft(report)}
                 onDelete={() => removeReport(report.Report_ID)}
@@ -235,7 +250,7 @@ export default function Map() {
             <LocationMarker onSelect={selectLocation} selecting={reportLocationMode !== "idle"} />
             <RecenterMap location={userLocation} />
           </MapContainer>
-          {draft && user && (
+          {draft && canReport && (
             <Form
               key={draft.Report_ID || `${draft.Latitude},${draft.Longitude}`}
               initialData={draft}

@@ -1,15 +1,16 @@
+// Exercises the live SQL/API flow for report API validation, persistence, ownership and editing using temporary or mocked test fixtures.
 // Explicit live SQL integration test. Only unique users/reports created here are removed.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const cloudinary = require("cloudinary").v2;
 const sql = require("mssql");
-const { getPool } = require("../Connection");
-const { setupDatabase } = require("../Database/setup");
-const app = require("../server");
-const { signupFixture } = require("../Authentication/signup-fixture");
+const { getPool } = require("../../Connection");
+const { setupDatabase } = require("../../Database/setup");
+const app = require("../../server");
+const { signupFixture } = require("../helpers/signup-fixture");
 
-test("SQL-backed signup, login, profile, report CRUD, image persistence and ownership", async (t) => {
+test("SQL-backed signup, login, profile, report CRUD, image persistence and ownership", /* Check that SQL-backed signup, login, profile, report CRUD, image persistence and ownership. */ async (t) => {
   const registerFixture = signupFixture(t);
   await setupDatabase();
   const pool = await getPool();
@@ -22,6 +23,7 @@ test("SQL-backed signup, login, profile, report CRUD, image persistence and owne
   const users = [];
   let uploaded;
   let uploadedPublicId;
+  // Send a fixture API request and return its response details for assertions.
   async function request(route, { method = "GET", body, token } = {}) {
     const response = route === "/register" ? await registerFixture(base, body) : await fetch(`${base}${route}`, {
       method,

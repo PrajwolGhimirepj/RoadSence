@@ -1,3 +1,4 @@
+// Uses Playwright to check map marker tiers, report counts and authentication controls using temporary or mocked test fixtures.
 // Fixture-only browser coverage for the latest commit; no external writes.
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -6,7 +7,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 (async () => {
   const { createServer } = await import("vite");
-  const vite = await createServer({ root: path.resolve(__dirname, "../.."), server: { host: "127.0.0.1", port: 0 } });
+  const vite = await createServer({ root: path.resolve(__dirname, "../../.."), server: { host: "127.0.0.1", port: 0 } });
   await vite.listen();
   let browser;
   try {
@@ -31,6 +32,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       const url = new URL(req.url());
       if (url.hostname !== "127.0.0.1") return route.abort();
       if (!url.pathname.startsWith("/api/")) return route.continue();
+      // Return a controlled response for the current test request.
       const send = (data, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
       if (url.pathname === "/api/profile") return send(user);
       if (url.pathname === "/api/login") {

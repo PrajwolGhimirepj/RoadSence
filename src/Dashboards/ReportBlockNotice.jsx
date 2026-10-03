@@ -3,12 +3,14 @@ import { useSelector } from "react-redux";
 import { getReportBlockStatus } from "../../server/Reports/client/api.mjs";
 
 export default function ReportBlockNotice() {
-  const reports = useSelector((state) => state.reports.items);
+  const reportsVersion = useSelector((state) => state.reports.version);
+  const token = localStorage.getItem("token");
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     let timer;
-    getReportBlockStatus(localStorage.getItem("token"), controller.signal)
+    if (!token) return;
+    getReportBlockStatus(token, controller.signal)
       .then((status) => {
         if (controller.signal.aborted) return;
         const remaining = status.blocked
@@ -30,7 +32,7 @@ export default function ReportBlockNotice() {
       controller.abort();
       clearInterval(timer);
     };
-  }, [reports]);
+  }, [reportsVersion, token]);
   if (!seconds) return null;
   const minutes = Math.ceil(seconds / 60);
   const wait = [

@@ -1,3 +1,4 @@
+-- Adds account reporting blocks and a durable submission ledger so deletion cannot bypass rate limits.
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 IF COL_LENGTH('dbo.Users', 'Created_At') IS NULL

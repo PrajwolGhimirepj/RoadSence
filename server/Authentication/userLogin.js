@@ -1,8 +1,10 @@
+// Validates login details, checks the selected account type and password, and returns a signed session.
 const sql = require("mssql");
 const bcrypt = require("bcryptjs");
 const { getPool } = require("../Connection");
 const { generateSessionToken } = require("./session");
 const { isFallback } = require("./storage");
+// Validate credentials and account type, compare the password hash, and issue a session.
 async function loginUser(req, res) {
   const accountType = req.body?.AccountType ?? "citizen";
   if (!["citizen", "personnel", "admin"].includes(accountType))
@@ -13,15 +15,17 @@ async function loginUser(req, res) {
     password: req.body?.Password,
   });
   if (Object.keys(errors).length)
-    return res
-      .status(400)
-      .json({
-        error: Object.values(errors)[0],
-        errors: { Email: errors.email, Password: errors.password },
-      });
+    return res.status(400).json({
+      error: Object.values(errors)[0],
+      errors: { Email: errors.email, Password: errors.password },
+    });
   if (isFallback()) {
     const user = await require("./userStore").findUser("Email", email);
-    if (accountType !== "citizen" || !user || !(await bcrypt.compare(password, user.Password)))
+    if (
+      accountType !== "citizen" ||
+      !user ||
+      !(await bcrypt.compare(password, user.Password))
+    )
       return res.status(401).json({ error: "Invalid credentials" });
     return res.json(generateSessionToken(user));
   }

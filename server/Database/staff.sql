@@ -1,3 +1,4 @@
+-- Adds account roles and report review metadata, constraints and indexes without replacing existing records.
 -- Additive migration: keep every existing user, report and image URL.
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;

@@ -1,7 +1,10 @@
+// Handles report listing, creation, editing and deletion with visibility, ownership and group consistency checks.
 const sql = require("mssql");
 const { getPool } = require("../Connection");
 const { createProtectedReport } = require("./protection");
 const { groupTransaction, attachReport, DETACH_REPORT } = require("./groups");
+const { COMMUNITY_REPORT_DAYS } = require("./lifecycle");
+// Parse a positive SQL integer ID from the route or respond with a validation error.
 function reportID(req, res) {
   const id = Number(req.params.id);
   if (
@@ -15,12 +18,14 @@ function reportID(req, res) {
   }
   return id;
 }
+// Load map or owner reports according to verified status, community age and current staff access.
 async function listReports(req, res) {
   const pool = await getPool();
   const request = pool.request();
   const mine = req.path.replace(/\/$/, "") === "/mine";
   const userID = req.user?.User_ID || null;
   request.input("User_ID", sql.Int, userID);
+  request.input("CommunityDays", sql.Int, COMMUNITY_REPORT_DAYS);
   let staff = false;
   if (userID) {
     const account = await request.query(`SELECT u.Role,
@@ -30,11 +35,10 @@ async function listReports(req, res) {
     if (!account.recordset[0]) return res.status(401).json({ error: "Please log in again." });
     staff = ["admin", "personnel"].includes(account.recordset[0].Role) && Boolean(account.recordset[0].StaffMember);
   }
-  const visibility = mine ? "AND r.User_ID = @User_ID" : !userID ? "AND r.Status = 'Verified'"
-    : staff ? "" : `AND (r.Status = 'Verified' OR r.User_ID = @User_ID
-      OR r.Created_At > DATEADD(HOUR, -48, SYSUTCDATETIME())
-      OR EXISTS (SELECT 1 FROM dbo.Reports d WHERE d.Master_Report_ID = r.Report_ID
-        AND (d.User_ID = @User_ID OR d.Created_At > DATEADD(HOUR, -48, SYSUTCDATETIME()))))`;
+  const recent = "r.Created_At > DATEADD(DAY, -@CommunityDays, SYSDATETIMEOFFSET())";
+  const visibility = mine ? `AND r.User_ID = @User_ID ${staff ? "" : `AND (r.Status <> 'Pending' OR ${recent})`}`
+    : !userID ? "AND r.Status = 'Verified'"
+    : staff ? "" : `AND (r.Status = 'Verified' OR (r.Status = 'Pending' AND ${recent}))`;
   const result = await request.query(`SELECT r.Report_ID, r.User_ID, r.Latitude, r.Longitude,
       r.Description, r.Severity, r.Condition_Type, r.Image_Link, r.Status, r.Created_At, r.Reviewed_At, r.Revision, r.Master_Report_ID,
       CASE WHEN r.User_ID = @User_ID OR EXISTS (SELECT 1 FROM dbo.Reports d
@@ -45,6 +49,7 @@ async function listReports(req, res) {
     FROM dbo.Reports r WHERE ${mine ? "1 = 1" : "r.Status <> 'Rejected' AND r.Master_Report_ID IS NULL"} ${visibility} ORDER BY r.Report_ID DESC`);
   return res.json(result.recordset);
 }
+// Validate report fields, then create or update an owned report using group and submission protections.
 async function saveReport(req, res) {
   const id = req.params.id === undefined ? null : reportID(req, res);
   if (req.params.id !== undefined && id === null) return;
@@ -53,6 +58,7 @@ async function saveReport(req, res) {
   if (Object.keys(errors).length)
     return res.status(400).json({ error: Object.values(errors)[0], errors });
   const pool = await getPool();
+  // Bind validated report fields as typed SQL parameters for an insert or update.
   const bindReport = (request) => request
     .input("User_ID", sql.Int, req.user.User_ID)
     .input("Latitude", sql.Decimal(9, 6), value.Latitude)
@@ -64,14 +70,14 @@ async function saveReport(req, res) {
   const output =
     "INSERTED.Report_ID, INSERTED.User_ID, INSERTED.Latitude, INSERTED.Longitude, INSERTED.Description, INSERTED.Severity, INSERTED.Condition_Type, INSERTED.Image_Link, INSERTED.Status, INSERTED.Created_At, INSERTED.Reviewed_At, INSERTED.Revision, INSERTED.Master_Report_ID";
   if (!id) {
-    return createProtectedReport(pool, req, res, async (request) => {
+    return createProtectedReport(pool, req, res, /* Insert validated fields and attach the new report to any matching group. */ async (request) => {
       const result = await bindReport(request).query(`INSERT INTO dbo.Reports
         (User_ID, Latitude, Longitude, Description, Severity, Condition_Type, Image_Link)
         OUTPUT ${output} VALUES (@User_ID, @Latitude, @Longitude, @Description, @Severity, @Condition_Type, @Image_Link)`);
       return attachReport(request, result.recordset[0]);
     });
   }
-  const saved = await groupTransaction(pool, async (tx) => {
+  const saved = await groupTransaction(pool, /* Check ownership, detach old links and save the edited report for review. */ async (tx) => {
     const request = bindReport(new sql.Request(tx)).input("Report_ID", sql.Int, id);
     const owned = await request.query("SELECT Report_ID FROM dbo.Reports WHERE Report_ID = @Report_ID AND User_ID = @User_ID");
     if (!owned.recordset[0]) return null;
@@ -90,11 +96,12 @@ async function saveReport(req, res) {
       .json({ error: "Report not found or you do not own it." });
   return res.json(saved);
 }
+// Check report ownership, detach affected group links and delete the report in one transaction.
 async function deleteReport(req, res) {
   const id = reportID(req, res);
   if (id === null) return;
   const pool = await getPool();
-  const deleted = await groupTransaction(pool, async (tx) => {
+  const deleted = await groupTransaction(pool, /* Check ownership and remove the report after releasing its group links. */ async (tx) => {
     const request = new sql.Request(tx)
     .input("Report_ID", sql.Int, id)
     .input("User_ID", sql.Int, req.user.User_ID);

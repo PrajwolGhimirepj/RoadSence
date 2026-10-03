@@ -1,13 +1,14 @@
+// Checks image validation, Cloudinary requests and browser upload helpers with Node assertions and controlled fixtures.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const jwt = require("jsonwebtoken");
 const cloudinary = require("cloudinary").v2;
-const app = require("../server");
+const app = require("../../server");
 
 const photo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aFEcAAAAASUVORK5CYII=";
 const imageUrl = "https://res.cloudinary.com/test/image/upload/v1/roadsence/reports/test.png";
 
-test("authenticated Cloudinary uploads validate files, separate purposes and handle failures", async (t) => {
+test("authenticated Cloudinary uploads validate files, separate purposes and handle failures", /* Check that authenticated Cloudinary uploads validate files, separate purposes and handle failures. */ async (t) => {
   const settings = {
     JWT_SECRET: "image-test-secret",
     CLOUDINARY_CLOUD_NAME: "test-cloud",
@@ -29,6 +30,7 @@ test("authenticated Cloudinary uploads validate files, separate purposes and han
   await new Promise((resolve) => server.once("listening", resolve));
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const token = jwt.sign({ User_ID: 1 }, settings.JWT_SECRET);
+  // Return a controlled response for the current test request.
   async function send(body, authenticated = true) {
     const response = await fetch(`http://127.0.0.1:${server.address().port}/api/images`, {
       method: "POST",
@@ -71,10 +73,10 @@ test("authenticated Cloudinary uploads validate files, separate purposes and han
   assert.equal(failure.data.error, "Image upload failed. Please try again.");
 });
 
-test("browser upload helper sends purpose and preserves existing image URLs", async (t) => {
-  const { persistImage } = await import("./client/api.mjs");
+test("browser upload helper sends purpose and preserves existing image URLs", /* Check that browser upload helper sends purpose and preserves existing image URLs. */ async (t) => {
+  const { persistImage } = await import("../../Reports/client/api.mjs");
   const requests = t.mock.method(globalThis, "fetch", async () => ({
-    ok: true, status: 201, json: async () => ({ Image_Link: imageUrl }),
+    ok: true, status: 201, /* Return or record the JSON payload used by the test response. */ json: async () => ({ Image_Link: imageUrl }),
   }));
   assert.equal(await persistImage(null, "token"), null);
   assert.equal(await persistImage(imageUrl, "token"), imageUrl);

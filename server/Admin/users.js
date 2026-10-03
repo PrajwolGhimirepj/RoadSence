@@ -1,8 +1,10 @@
+// Provides admin account listing and deletion through SQL, preserving protected accounts and report links.
 const sql = require("mssql");
 const { getPool } = require("../Connection");
 const { reportID } = require("../Reports/controller");
 const { GROUP_LOCK } = require("../Reports/groups");
 
+// Return admin-visible account fields and report counts from SQL.
 async function listUsers(req, res) {
   const pool = await getPool();
   const result = await pool.request().query(`
@@ -13,10 +15,14 @@ async function listUsers(req, res) {
   return res.json(result.recordset);
 }
 
+// Delete an eligible account and its reports while preserving surviving group links and admin accounts.
 async function deleteUser(req, res) {
   const id = reportID(req, res);
   if (id === null) return;
-  if (id === req.user.User_ID) return res.status(400).json({ error: "You cannot delete your own account." });
+  if (id === req.user.User_ID)
+    return res
+      .status(400)
+      .json({ error: "You cannot delete your own account." });
   const pool = await getPool();
   // Lock the target through deletion so a simultaneous promotion cannot delete an admin.
   const result = await pool.request().input("User_ID", sql.Int, id).query(`
@@ -43,8 +49,10 @@ async function deleteUser(req, res) {
     COMMIT;
     SELECT 204 AS Code;`);
   const code = result.recordset[0].Code;
-  if (code === 404) return res.status(404).json({ error: "Account not found." });
-  if (code === 403) return res.status(403).json({ error: "Admin accounts cannot be deleted." });
+  if (code === 404)
+    return res.status(404).json({ error: "Account not found." });
+  if (code === 403)
+    return res.status(403).json({ error: "Admin accounts cannot be deleted." });
   return res.status(204).end();
 }
 module.exports = { listUsers, deleteUser };

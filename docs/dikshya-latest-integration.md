@@ -15,10 +15,10 @@ Source: **5c5c2a305dc44e0b77c5fafbeeb51cd7c27554c0**, compared only with its par
 ## Submission limits
 
 | Rolling window | Existing accounts | Accounts under 24 hours old | Block after reaching limit |
-| --- | --- | --- | --- |
-| 5 minutes | 10 | 5 | 2 hours |
-| 1 hour | 20 | 10 | 2 hours |
-| 24 hours | 50 | 20 | 6 hours |
+| -------------- | ----------------- | --------------------------- | -------------------------- |
+| 5 minutes      | 10                | 5                           | 2 hours                    |
+| 1 hour         | 20                | 10                          | 2 hours                    |
+| 24 hours       | 50                | 20                          | 6 hours                    |
 
 The report reaching a limit succeeds; subsequent submissions return HTTP 429 with `Retry-After` and `seconds_left`. The longest triggered block wins. Retries do not extend a block. When a block expires while a rolling window is still full, submissions wait for that window to clear without starting another block. The countdown includes this remaining window time.
 
@@ -40,9 +40,9 @@ npm run test:integration --prefix server
 npm run test:staff --prefix server
 npm run test:accounts --prefix server
 npm run test:protection --prefix server
-node server/Reports/latest.browser-check.js
-node server/Reports/staff.browser-check.js
-node server/Authentication/accounts.browser-check.js
+node server/tests/browser/latest.browser-check.js
+node server/tests/browser/staff.browser-check.js
+node server/tests/browser/accounts.browser-check.js
 ```
 
 Browser scripts use Playwright, optionally located with `PLAYWRIGHT_MODULE`. The latest-feature and staff browser scripts use fixture responses; the account browser script checks the existing local testing accounts. SQL integration tests create and remove their own fixtures and disable review mail. The protection suite covers parallel submissions, both account ages, every rate window, non-extending blocks, rejection/deletion, migration reruns, visibility and immediate role revocation. Browser checks cover marker assets/tiers, countdown, auth controls, exact passwords, remembered email, dismissal and mobile layout.

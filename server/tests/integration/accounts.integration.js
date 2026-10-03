@@ -1,16 +1,17 @@
+// Exercises the live SQL/API flow for account roles, seeded staff access and session permissions using temporary or mocked test fixtures.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const sql = require("mssql");
 const bcrypt = require("bcryptjs");
-const { getPool } = require("../Connection");
-const { setupDatabase } = require("../Database/setup");
-const { seedTestAccounts } = require("../Database/seed-test-accounts");
-const { setAccountRole } = require("../Database/account-role");
-const app = require("../server");
-const { signupFixture } = require("./signup-fixture");
+const { getPool } = require("../../Connection");
+const { setupDatabase } = require("../../Database/setup");
+const { seedTestAccounts } = require("../fixtures/seed-test-accounts");
+const { setAccountRole } = require("../../Database/account-role");
+const app = require("../../server");
+const { signupFixture } = require("../helpers/signup-fixture");
 
-test("staff logins enforce account type, membership and permission levels; seeding preserves accounts", async (t) => {
+test("staff logins enforce account type, membership and permission levels; seeding preserves accounts", /* Check that staff logins enforce account type, membership and permission levels; seeding preserves accounts. */ async (t) => {
   const registerFixture = signupFixture(t);
   await setupDatabase();
   const pool = await getPool();
@@ -35,6 +36,7 @@ test("staff logins enforce account type, membership and permission levels; seedi
   const accounts = ["admin", "personnel", "personnel", "citizen", "admin"].map((role) => ({
     name: "Login fixture", email: `roadsence-login-${randomUUID()}@example.com`, password: "fixture-password4545", role,
   }));
+  // Send a fixture API request and return its response details for assertions.
   async function request(path, body, token) {
     const response = path === "/register" ? await registerFixture(base, body) : await fetch(`${base}${path}`, {
       method: body ? "POST" : "GET",
@@ -43,6 +45,7 @@ test("staff logins enforce account type, membership and permission levels; seedi
     });
     return { status: response.status, data: await response.json() };
   }
+  // Submit login credentials and the selected account type.
   const login = (account, AccountType = account.role, Password = account.password) => request("/login", {
     Email: account.email.toUpperCase(), Password, ...(AccountType === null ? {} : { AccountType }),
   });

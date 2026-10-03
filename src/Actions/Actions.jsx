@@ -37,6 +37,7 @@ const Controls = () => {
   };
 
   const addReport = () => {
+    if (userinfo && userinfo.Role !== "citizen") return;
     Dispatch(setReportLocationMode("locating"));
     if (!userinfo) {
       Dispatch(callLogin());
@@ -60,7 +61,7 @@ const Controls = () => {
           )}
 
           <div className="bottom">
-            <button
+            {(!userinfo || userinfo.Role === "citizen") && <button
               type="button"
               className="reCenter add-report-action"
               onClick={addReport}
@@ -72,7 +73,7 @@ const Controls = () => {
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
               </svg>
-            </button>
+            </button>}
             <img
               onClick={() => handelRecenter()}
               title="Recenter"

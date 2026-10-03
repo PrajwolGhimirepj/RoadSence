@@ -1,3 +1,4 @@
+// Checks JSON account persistence, OTP signup and storage fallback rules with Node assertions and controlled fixtures.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
@@ -5,25 +6,27 @@ const path = require("node:path");
 const os = require("node:os");
 const jwt = require("jsonwebtoken");
 
-test("JSON accounts require OTP, persist exact passwords, isolate sessions and reject staff escalation", async (t) => {
+test("JSON accounts require OTP, persist exact passwords, isolate sessions and reject staff escalation", /* Check that JSON accounts require OTP, persist exact passwords, isolate sessions and reject staff escalation. */ async (t) => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "roadsence-accounts-"));
   const previous = { ...process.env };
   process.env.AUTH_STORE = "json";
   process.env.USER_STORE_FILE = path.join(directory, "accounts.json");
   process.env.JWT_SECRET = "fallback-test-only-secret";
-  const mailer = require("../Mail/mailer");
+  const mailer = require("../../Mail/mailer");
   const codes = new Map();
   t.mock.method(mailer, "sendSignupOtp", async (email, code) => codes.set(email, code));
-  const app = require("../server");
+  const app = require("../../server");
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}/api`;
+  // Send a fixture API request and return its response details for assertions.
   async function request(route, body, token, method = body ? "POST" : "GET") {
     const response = await fetch(base + route, { method, headers: {
       "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}),
     }, ...(body ? { body: JSON.stringify(body) } : {}) });
     return { status: response.status, data: await response.json() };
   }
+  // Build valid account details for a test with optional field overrides.
   const details = (n) => ({ UserName: `Local ${n}`, Email: `local${n}@example.com`, Password: " exact password ", Role: "admin" });
   try {
     assert.equal((await request("/register", details(1))).status, 400);
@@ -85,8 +88,8 @@ test("JSON accounts require OTP, persist exact passwords, isolate sessions and r
   }
 });
 
-test("startup falls back only for connection failures, preserving migration errors", async () => {
-  const storage = require("./storage");
+test("startup falls back only for connection failures, preserving migration errors", /* Check that startup falls back only for connection failures, preserving migration errors. */ async () => {
+  const storage = require("../../Authentication/storage");
   const original = process.env.ALLOW_JSON_FALLBACK;
   process.env.ALLOW_JSON_FALLBACK = "false";
   await assert.rejects(storage.initializeStorage(async () => { throw Object.assign(new Error("offline"), { code: "ESOCKET" }); }), /offline/);

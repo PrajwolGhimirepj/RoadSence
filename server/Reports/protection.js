@@ -1,3 +1,4 @@
+// Enforces rolling submission limits through a durable SQL ledger and serialized per-account checks.
 const sql = require("mssql");
 const { getPool } = require("../Connection");
 const { GROUP_LOCK } = require("./groups");
@@ -8,10 +9,12 @@ const RULES = [
   { key: "daily", minutes: 1440, limit: 50, newLimit: 20, hours: 6 },
 ];
 
+// Find submission windows whose count reaches the applicable new or established account limit.
 function reachedRules(counts, isNew, extra = 0) {
-  return RULES.filter((rule) => Number(counts[rule.key]) + extra >= (isNew ? rule.newLimit : rule.limit));
+  return RULES.filter(/* Compare this window's count with the applicable account limit. */ (rule) => Number(counts[rule.key]) + extra >= (isNew ? rule.newLimit : rule.limit));
 }
 
+// Send a reporting-paused response with an HTTP retry header and remaining seconds.
 function blockedResponse(res, seconds) {
   const wait = Math.max(1, Math.ceil(seconds));
   res.set("Retry-After", String(wait));
@@ -22,6 +25,7 @@ function blockedResponse(res, seconds) {
   });
 }
 
+// Read recent submission counts and calculate the remaining block or rolling-window wait.
 async function submissionState(request, userID) {
   const result = await request.input("User_ID", sql.Int, userID).query(`
     SELECT DATEDIFF(SECOND, SYSUTCDATETIME(), Report_Blocked_Until) AS Seconds_Left,
@@ -29,7 +33,7 @@ async function submissionState(request, userID) {
     FROM dbo.Users WHERE User_ID = @User_ID`);
   const user = result.recordset[0];
   if (!user) return null;
-  const counts = await request.query(`SELECT ${RULES.map((rule) =>
+  const counts = await request.query(`SELECT ${RULES.map(/* Build a SQL count expression for this configured submission window. */ (rule) =>
     `COUNT(CASE WHEN Created_At > DATEADD(MINUTE, -${rule.minutes}, SYSUTCDATETIME()) THEN 1 END) AS ${rule.key}`
   ).join(", ")} FROM dbo.Report_Submissions
     WHERE User_ID = @User_ID AND Created_At > DATEADD(DAY, -1, SYSUTCDATETIME())`);
@@ -47,6 +51,7 @@ async function submissionState(request, userID) {
   return { seconds, counts: counts.recordset[0], isNew: Boolean(user.Is_New) };
 }
 
+// Return whether the signed-in account can submit reports and how long it must wait.
 async function getBlockStatus(req, res) {
   const state = await submissionState((await getPool()).request(), req.user.User_ID);
   if (!state) return res.status(401).json({ error: "Please log in again." });
@@ -54,6 +59,7 @@ async function getBlockStatus(req, res) {
 }
 
 // Serialize count/check/insert per account, including parallel HTTP submissions.
+// Serialize account submission checks, insert the report and ledger entry, and apply any new block.
 async function createProtectedReport(pool, req, res, insert) {
   const tx = new sql.Transaction(pool);
   await tx.begin();
@@ -83,14 +89,14 @@ async function createProtectedReport(pool, req, res, insert) {
     const reached = reachedRules(state.counts, state.isNew, 1);
     if (reached.length) {
       await new sql.Request(tx).input("User_ID", sql.Int, req.user.User_ID)
-        .input("Hours", sql.Int, Math.max(...reached.map((rule) => rule.hours)))
+        .input("Hours", sql.Int, Math.max(...reached.map(/* Read block durations to select the longest applicable wait. */ (rule) => rule.hours)))
         .query(`UPDATE dbo.Users SET Report_Blocked_Until = DATEADD(HOUR, @Hours, SYSUTCDATETIME())
           WHERE User_ID = @User_ID AND (Report_Blocked_Until IS NULL OR Report_Blocked_Until <= SYSUTCDATETIME())`);
     }
     await tx.commit();
     return res.status(201).json(report);
   } catch (error) {
-    await tx.rollback().catch(() => {});
+    await tx.rollback().catch(/* Preserve the original error if rollback also fails. */ () => {});
     throw error;
   }
 }

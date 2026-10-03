@@ -1,3 +1,4 @@
+-- Allows multiple conditions and adds the self-referencing report link used to group nearby submissions.
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 IF OBJECT_ID('dbo.CK_Reports_Condition', 'C') IS NOT NULL

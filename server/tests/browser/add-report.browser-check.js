@@ -1,3 +1,4 @@
+// Uses Playwright to check map location selection and report-form submission using temporary or mocked test fixtures.
 // Fixture-only browser checks: never create reports in the real database.
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -6,7 +7,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 (async () => {
   const { createServer } = await import("vite");
-  const vite = await createServer({ root: path.resolve(__dirname, "../.."), server: { host: "127.0.0.1", port: 0 } });
+  const vite = await createServer({ root: path.resolve(__dirname, "../../.."), server: { host: "127.0.0.1", port: 0 } });
   await vite.listen();
   let browser;
   try {
@@ -21,12 +22,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       window.geoMode = "success";
       window.geoCallbacks = [];
       Object.defineProperty(navigator, "geolocation", { value: {
+        // Provide a controlled browser location result for the report form.
         watchPosition(success, failure) {
           window.geoCallbacks.push(success);
           if (window.geoMode === "success") setTimeout(() => success({ coords: { latitude: 27.7172, longitude: 85.324, accuracy: 10 } }), 20);
           if (window.geoMode === "denied") setTimeout(() => failure({ code: 1 }), 20);
           return window.geoCallbacks.length;
         },
+        // Stub geolocation cleanup for the browser fixture.
         clearWatch() {}, // Deliberately deliver late callbacks to check cancellation.
       } });
     });
@@ -35,6 +38,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       const url = new URL(req.url());
       if (url.hostname !== "127.0.0.1") return route.abort();
       if (!url.pathname.startsWith("/api/")) return route.continue();
+      // Return a controlled response for the current test request.
       const send = (data, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
       if (url.pathname === "/api/profile") return send(user);
       if (url.pathname === "/api/login") return send({ user, token: "fixture-token" });
@@ -58,6 +62,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await form.waitFor();
     await form.getByText("27.717200, 85.324000", { exact: true }).waitFor();
     assert.equal(saved.length, 0, "Opening a report must not submit it");
+    // Complete the browser report form and submit it for validation.
     async function fillAndSubmit(description) {
       await form.getByRole("button", { name: "Pothole", exact: true }).click();
       await form.getByRole("button", { name: "Flooding", exact: true }).click();
@@ -118,8 +123,25 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await form.waitFor();
     await form.getByRole("button", { name: "Cancel", exact: true }).click();
     assert.equal(saved.length, 2);
+    // Guest report intent must not open a form after signing in as staff.
+    for (const role of ["admin", "personnel"]) {
+      await page.getByRole("button", { name: "Logout", exact: true }).click();
+      user.Role = role;
+      await page.getByRole("button", { name: "Add report", exact: true }).click();
+      const login = page.getByRole("dialog", { name: "Login", exact: true });
+      await login.getByLabel("Email address", { exact: true }).fill(user.Email);
+      await login.getByLabel("Password", { exact: true }).fill("fixture-password");
+      await login.getByRole("checkbox", { name: `Login as ${role}`, exact: true }).check();
+      await login.getByRole("button", { name: "Login", exact: true }).click();
+      await login.waitFor({ state: "hidden" });
+      assert.equal(await page.getByRole("button", { name: "Add report", exact: true }).count(), 0);
+      await page.locator(".map-wrapper > .leaflet-container").dblclick({ position: { x: 130, y: 320 } });
+      await page.evaluate(() => window.geoCallbacks.forEach((callback) => callback({ coords: { latitude: 28, longitude: 84, accuracy: 10 } })));
+      assert.equal(await form.count(), 0, `${role} must not open a report form`);
+      assert.equal(saved.length, 2, `${role} must not submit reports`);
+    }
     assert.deepEqual(errors, []);
-    console.log("Add report browser checks passed: login, GPS, adjusted pin, submit-only saving, denied GPS, manual selection, cancellation, mobile layout and double-click.");
+    console.log("Add report browser checks passed: citizen submission, GPS, cancellation, mobile layout, double-click and staff submission restrictions.");
   } finally {
     if (browser) await browser.close();
     await vite.close();

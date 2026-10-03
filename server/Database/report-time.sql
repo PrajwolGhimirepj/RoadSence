@@ -1,3 +1,4 @@
+-- Converts legacy UTC report timestamps to offset-aware Nepal time while preserving instants and unknown dates.
 -- Legacy DATETIME2 report values are UTC. Preserve each instant while storing
 -- its Nepal local time and explicit offset. Unknown historical dates stay NULL.
 SET XACT_ABORT ON;

@@ -24,7 +24,7 @@ Set `MAIL_USER` to the sending Gmail address and `MAIL_PASS` to that account's G
 
 Run `npm run mail:check --prefix server` to check the configured SMTP connection and authentication without sending any email. A successful check does not guarantee inbox delivery. Gmail's `534 5.7.9` / `EAUTH` error means an App Password is required; check that it belongs to `MAIL_USER`. Review failures and skipped notifications appear in the API console.
 
-The additive `server/Database/signup-otp.sql` migration runs at API startup (or with `npm run db:setup --prefix server`). For the mobile signup browser check, run `node server/Authentication/signup.browser-check.js` with Playwright installed or `PLAYWRIGHT_MODULE` set; it captures OTP email locally and removes its fixture account afterward.
+The additive `server/Database/signup-otp.sql` migration runs at API startup (or with `npm run db:setup --prefix server`). For the mobile signup browser check, run `node server/tests/browser/signup.browser-check.js` with Playwright installed or `PLAYWRIGHT_MODULE` set; it captures OTP email locally and removes its fixture account afterward.
 
 ## Database and migration
 
@@ -71,8 +71,9 @@ Both profile photos and road report photos use authenticated server-side uploads
 
 - `server/Database/`: SQL schema and setup runner.
 - `server/Authentication/`: authentication, sessions and profile handlers.
-- `server/Reports/`: API route registration, report handlers, image uploads and integration checks.
+- `server/Reports/`: API route registration, report handlers, lifecycle cleanup and image uploads.
 - `server/Reports/client/`: browser request functions and image-reading helpers. All application `fetch` calls are here; React components call these helpers. These browser modules never import SQL connection code or secrets.
+- `server/tests/`: unit tests, SQL/API integration tests, browser checks, shared test helpers and demo-account fixtures. See [the test guide](server/tests/README.md) for commands and requirements.
 - `shared/`: shared field validation and condition/severity choices.
 - `src/Redux/slices/ReportsSlice.js`: shared report state for the map and profile.
 
@@ -107,11 +108,13 @@ npm run test:groups --prefix server
 npm run test:accounts --prefix server
 npm run test:signup --prefix server
 npm run test:protection --prefix server
+npm run test:lifecycle --prefix server
+npm run test:integration:all --prefix server
 ```
 
 The integration check uses the configured SQL database and Cloudinary account, creates uniquely named test users, reports and an image, verifies persistence and ownership through HTTP, and removes its test records and Cloudinary asset afterward. Signup tests capture mail in-process without sending real emails or bypassing verification. `test:signup` covers expiry, attempts, cooldown, rate limits, resend, mail failure, replay and concurrent registration. Unit tests mock Cloudinary and do not require its credentials.
 
-For the optional browser check, run `node server/Reports/browser-check.js` with Playwright installed (or `PLAYWRIGHT_MODULE` pointing to its module). It starts isolated API/Vite servers, checks signup, report validation/CRUD, profile editing, reload persistence and mobile profile layout, then removes its test data.
+For the optional browser check, run `node server/tests/browser/reports.browser-check.js` with Playwright installed (or `PLAYWRIGHT_MODULE` pointing to its module). It starts isolated API/Vite servers, checks signup, report validation/CRUD, profile editing, reload persistence and mobile profile layout, then removes its test data.
 
 For production, serve the Vite build and proxy `/api` to Express. Keep database credentials and JWT secrets exclusively on the server.
 
@@ -131,4 +134,4 @@ Database setup creates these default accounts automatically after creating/updat
 
 Only one checkbox can be selected. Leave both unchecked for a regular user (permission 0). After login, open your profile: personnel start on **Pending reports**; admins start on **Accounts** and can switch to **Pending reports**. Everyone can open **My reports**. The server checks the current database role, permission and staff membership on protected requests. Signup and profile updates cannot assign privileges. Use `npm run user:role --prefix server -- <email> <citizen|personnel|admin>` to change roles and membership atomically.
 
-The optional `node server/Authentication/accounts.browser-check.js` checks these seeded accounts through the real API, including checkbox selection, mobile layout, login failures, dashboard visibility and reload persistence. It uses the same `PLAYWRIGHT_MODULE` setting as the other browser checks.
+The optional `node server/tests/browser/accounts.browser-check.js` checks these seeded accounts through the real API, including checkbox selection, mobile layout, login failures, dashboard visibility and reload persistence. It uses the same `PLAYWRIGHT_MODULE` setting as the other browser checks.

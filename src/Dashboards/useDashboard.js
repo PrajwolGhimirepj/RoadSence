@@ -8,15 +8,23 @@ export default function useDashboard(load) {
   const token = localStorage.getItem("token");
   useEffect(() => {
     const controller = new AbortController();
-    load(token, controller.signal)
+    let timer;
+    const reload = () => load(token, controller.signal)
       .then((items) => {
         if (!controller.signal.aborted) setState({ items, error: "" });
       })
       .catch((error) => {
         if (!controller.signal.aborted)
           setState({ items: null, error: error.message });
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) timer = setTimeout(reload, 60_000);
       });
-    return () => controller.abort();
+    void reload();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [load, token, version, reportsVersion]);
   function refresh() {
     setState({ items: null, error: "" });

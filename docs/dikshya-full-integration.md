@@ -33,4 +33,4 @@ The fallback is an account store only. Reports and staff tools return a clear un
 - Live SQL suites: report groups, staff review, submission protection, report CRUD/Cloudinary, account roles, OTP signup and report timestamps. Fixtures are cleaned up; review/signup emails are mocked or disabled.
 - Fixture browser checks: role dashboards, linked evidence, grouped decisions, map refresh, profile editing, deletion confirmation, multiple conditions, location selection and mobile layout.
 
-Run `npm run test:groups --prefix server` for group lifecycle coverage. Browser checks are `node server/Reports/staff.browser-check.js` and `node server/Reports/add-report.browser-check.js`, with Playwright installed or `PLAYWRIGHT_MODULE` pointing to its module.
+Run `npm run test:groups --prefix server` for group lifecycle coverage. Browser checks are `node server/tests/browser/staff.browser-check.js` and `node server/tests/browser/add-report.browser-check.js`, with Playwright installed or `PLAYWRIGHT_MODULE` pointing to its module.

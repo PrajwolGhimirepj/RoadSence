@@ -1,8 +1,9 @@
+// Checks Nepal report time formatting and timestamp migration with Node assertions and controlled fixtures.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
-test("report dates use Nepal midnight and the Nepal clock", async () => {
-  const { formatReportTime } = await import("../../shared/report-time.mjs");
+test("report dates use Nepal midnight and the Nepal clock", /* Check that report dates use Nepal midnight and the Nepal clock. */ async () => {
+  const { formatReportTime } = await import("../../../shared/report-time.mjs");
   const now = new Date("2026-10-01T18:15:00Z"); // October 2, midnight in Nepal
   assert.equal(formatReportTime("2026-10-01T18:15:00Z", now), "Today, 12:00 AM NPT");
   assert.equal(formatReportTime("2026-10-01T18:14:59Z", now), "Yesterday, 11:59 PM NPT");
@@ -13,8 +14,8 @@ test("report dates use Nepal midnight and the Nepal clock", async () => {
   assert.equal(formatReportTime("invalid", now), "");
 });
 
-test("Yesterday works across month, year and leap day boundaries", async () => {
-  const { formatReportTime } = await import("../../shared/report-time.mjs");
+test("Yesterday works across month, year and leap day boundaries", /* Check that Yesterday works across month, year and leap day boundaries. */ async () => {
+  const { formatReportTime } = await import("../../../shared/report-time.mjs");
   for (const [today, yesterday] of [
     ["2027-01-01", "2026-12-31"],
     ["2026-10-01", "2026-09-30"],

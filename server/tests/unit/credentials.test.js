@@ -1,12 +1,13 @@
+// Checks credential validation and signed-session checks with Node assertions and controlled fixtures.
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const { generateSessionToken } = require("./session");
-const verifyToken = require("./verifyToken");
+const { generateSessionToken } = require("../../Authentication/session");
+const verifyToken = require("../../Authentication/verifyToken");
 
-test("credentials normalize email and preserve exact passwords", async () => {
-  const { validateCredentials } = await import("../../shared/credentials.mjs");
+test("credentials normalize email and preserve exact passwords", /* Check that credentials normalize email and preserve exact passwords. */ async () => {
+  const { validateCredentials } = await import("../../../shared/credentials.mjs");
   for (const password of ["12345678", "a".repeat(72), "😀".repeat(18), " password123 "]) {
     const result = validateCredentials({ email: " Person+tag@Example.COM ", password });
     assert.deepEqual(result.errors, {});
@@ -18,8 +19,8 @@ test("credentials normalize email and preserve exact passwords", async () => {
   assert.equal(await bcrypt.compare("password123", hash), false);
 });
 
-test("invalid email, blank passwords and bcrypt byte overflow are rejected", async () => {
-  const { validateCredentials } = await import("../../shared/credentials.mjs");
+test("invalid email, blank passwords and bcrypt byte overflow are rejected", /* Check that invalid email, blank passwords and bcrypt byte overflow are rejected. */ async () => {
+  const { validateCredentials } = await import("../../../shared/credentials.mjs");
   for (const email of ["person", "person@", "person@example", "person@-example.com", "a..b@example.com", ".a@example.com", "a.@example.com", "a b@example.com", "a".repeat(65) + "@example.com"]) {
     assert.ok(validateCredentials({ email, password: "password123" }).errors.email);
   }
@@ -28,8 +29,8 @@ test("invalid email, blank passwords and bcrypt byte overflow are rejected", asy
   }
 });
 
-test("User schema requires a name and exposes only safe profile fields in sessions", async () => {
-  const { validateUser } = await import("../../shared/schema.mjs");
+test("User schema requires a name and exposes only safe profile fields in sessions", /* Check that User schema requires a name and exposes only safe profile fields in sessions. */ async () => {
+  const { validateUser } = await import("../../../shared/schema.mjs");
   assert.ok(validateUser({ Email: "a@example.com", Password: "password123" }, { registration: true }).errors.UserName);
   const { value, errors } = validateUser({ UserName: " Driver ", Email: " A@EXAMPLE.COM ", Password: "password123", Profile_Image: "https://example.com/avatar.png" }, { registration: true });
   assert.deepEqual(errors, {});
@@ -43,13 +44,13 @@ test("User schema requires a name and exposes only safe profile fields in sessio
   assert.equal(jwt.verify(session.token, process.env.JWT_SECRET).User_ID, 7);
 });
 
-test("authentication rejects missing, invalid, expired and legacy tokens", () => {
+test("authentication rejects missing, invalid, expired and legacy tokens", /* Check that authentication rejects missing, invalid, expired and legacy tokens. */ () => {
   process.env.JWT_SECRET = "unit-test-secret-not-for-production";
   const expired = jwt.sign({ User_ID: 1 }, process.env.JWT_SECRET, { expiresIn: -1 });
   const legacy = jwt.sign({ id: 1 }, process.env.JWT_SECRET);
   for (const authorization of [undefined, "Basic token", "Bearer invalid", `Bearer ${expired}`, `Bearer ${legacy}`]) {
     let status;
-    verifyToken({ headers: { authorization } }, { status(code) { status = code; return this; }, json() {} }, () => assert.fail("Should not authenticate"));
+    verifyToken({ headers: { authorization } }, { /* Record the response status and preserve the mock response chain. */ status(code) { status = code; return this; }, /* Return or record the JSON payload used by the test response. */ json() {} }, () => assert.fail("Should not authenticate"));
     assert.equal(status, 401);
   }
   const token = generateSessionToken({ User_ID: 7 }).token;

@@ -1,14 +1,15 @@
+// Uses Playwright to check report API validation, persistence, ownership and editing using temporary or mocked test fixtures.
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const path = require("node:path");
 const os = require("node:os");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const sql = require("mssql");
-const { getPool } = require("../Connection");
-const app = require("../server");
-const { setupDatabase } = require("../Database/setup");
+const { getPool } = require("../../Connection");
+const app = require("../../server");
+const { setupDatabase } = require("../../Database/setup");
 const { mock } = require("node:test");
-const mailer = require("../Mail/mailer");
+const mailer = require("../../Mail/mailer");
 
 (async () => {
   const email = `roadsence-browser-${randomUUID()}@example.com`;
@@ -22,8 +23,8 @@ const mailer = require("../Mail/mailer");
   await new Promise((resolve) => server.once("listening", resolve));
   const { createServer } = await import("vite");
   const vite = await createServer({
-    root: path.resolve(__dirname, "../.."),
-    configFile: path.resolve(__dirname, "../../vite.config.js"),
+    root: path.resolve(__dirname, "../../.."),
+    configFile: path.resolve(__dirname, "../../../vite.config.js"),
     server: {
       host: "127.0.0.1",
       port: 0,
