@@ -1,9 +1,6 @@
-// Validates uploaded image bytes and size before sending them to Cloudinary; retains the legacy upload path.
-const path = require("node:path");
+// Validates uploaded image bytes and size before sending them to Cloudinary.
 const { randomUUID } = require("node:crypto");
 const cloudinary = require("cloudinary").v2;
-// Keep serving images uploaded before the Cloudinary migration.
-const uploadDirectory = path.join(__dirname, "./uploads");
 // Validate image format, file signature, size and purpose, then upload it to Cloudinary.
 async function uploadImage(req, res) {
   const purpose = req.body?.purpose ?? "report";
@@ -41,4 +38,4 @@ async function uploadImage(req, res) {
     return res.status(502).json({ error: "Image upload failed. Please try again." });
   }
 }
-module.exports = { uploadImage, uploadDirectory };
+module.exports = { uploadImage };

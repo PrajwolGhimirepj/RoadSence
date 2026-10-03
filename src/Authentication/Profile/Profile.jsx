@@ -114,8 +114,7 @@ function ProfileEditor({ user, onSaved }) {
             type="url"
             placeholder="https://example.com/photo.jpg"
             value={
-              values.Profile_Image.startsWith("data:") ||
-              values.Profile_Image.startsWith("/api/")
+              values.Profile_Image.startsWith("data:")
                 ? ""
                 : values.Profile_Image
             }

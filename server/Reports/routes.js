@@ -10,7 +10,7 @@ const { pendingReports, reviewReport } = require("./review");
 const { listUsers, deleteUser } = require("../Admin/users");
 const { listReports, saveReport, deleteReport } = require("./controller");
 const { getBlockStatus } = require("./protection");
-const { uploadImage, uploadDirectory } = require("./images");
+const { uploadImage } = require("./images");
 const { isFallback } = require("../Authentication/storage");
 const { getPool } = require("../Connection");
 const { removeExpiredReports } = require("./lifecycle");
@@ -21,7 +21,6 @@ router.post("/login", loginUser);
 router.get("/profile", verifyToken, userInfo);
 router.put("/profile", verifyToken, updateProfile);
 router.post("/images", verifyToken, express.json({ limit: "7mb" }), uploadImage);
-router.use("/images", express.static(uploadDirectory, { dotfiles: "deny", /* Prevent browsers from guessing the content type of legacy uploaded files. */ setHeaders: (res) => res.setHeader("X-Content-Type-Options", "nosniff") }));
 const reports = express.Router();
 router.use(["/reports", "/admin"], /* Reject SQL-only report and admin requests while JSON fallback is active. */ (req, res, next) => isFallback()
   ? res.status(503).json({ error: "Reports and staff tools are temporarily unavailable. Please try again when the report service is restored." }) : next());

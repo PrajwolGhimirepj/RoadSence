@@ -7,7 +7,6 @@ export const SEVERITIES = ["Low", "Moderate", "High"];
 export function validImageLink(value) {
   if (value === null || value === undefined || value === "") return true;
   if (typeof value !== "string" || value.length > 2048) return false;
-  if (/^\/api\/images\/[a-f0-9-]+\.(png|jpg|webp)$/.test(value)) return true;
   try {
     const url = new URL(value);
     return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;

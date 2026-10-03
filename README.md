@@ -53,7 +53,7 @@ When the Users table is first created, setup copies existing `dbo.[User]` IDs, n
 
 SQL is the source of truth. The old automatic `users.json` fallback has been removed so user IDs cannot diverge from report foreign keys. The existing JSON file and browser `roadConditions` data are left untouched; they are not automatically imported because browser reports have no verified owner. Those reports can be resubmitted after login.
 
-Uploaded JPEG, PNG and WebP files (maximum 5 MB each) are stored in Cloudinary. The database stores their HTTPS URLs. Existing files under `server/Reports/uploads/` remain available through `/api/images/`; preserve that directory for legacy images. External HTTP(S) profile image URLs are also supported. Replaced/unlinked uploads are retained; automatic asset cleanup is not implemented.
+Uploaded JPEG, PNG and WebP files (maximum 5 MB each) are stored and served exclusively through Cloudinary. The database stores their HTTPS URLs. External HTTP(S) profile image URLs are also supported. Replaced/unlinked uploads are retained; automatic asset cleanup is not implemented.
 
 ## Cloudinary setup
 

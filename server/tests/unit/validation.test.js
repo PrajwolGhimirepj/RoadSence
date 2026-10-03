@@ -56,13 +56,13 @@ test("multiple conditions normalize to a stable deduplicated list and legacy sin
   }
   assert.deepEqual(validateReport({ ...valid, Condition_Type: CONDITIONS }).errors, {});
 });
-test("image links accept uploaded paths or HTTP(S) URLs, rejecting unsafe or oversized values", /* Check that image links accept uploaded paths or HTTP(S) URLs, rejecting unsafe or oversized values. */ async () => {
+test("image links accept HTTP(S) URLs, rejecting local paths and unsafe or oversized values", /* Check that image links accept HTTP(S) URLs, rejecting local paths and unsafe or oversized values. */ async () => {
   const { validImageLink } = await import("../../../shared/schema.mjs");
   for (const value of [
     null,
     "",
     "https://example.com/road.jpg",
-    "/api/images/abcdef-1234.png",
+    "https://res.cloudinary.com/test/image/upload/v1/roadsence/reports/test.png",
   ])
     assert.ok(validImageLink(value));
   for (const value of [
@@ -72,6 +72,7 @@ test("image links accept uploaded paths or HTTP(S) URLs, rejecting unsafe or ove
     "https://user:pass@example.com",
     "https://example.com/" + "a".repeat(2048),
     {},
+    "/api/images/abcdef-1234.png",
     "/api/images/../secret",
   ])
     assert.equal(validImageLink(value), false);
