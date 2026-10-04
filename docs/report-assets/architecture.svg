@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="790" viewBox="0 0 1000 790">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="#25364a"/></marker></defs>
+<rect width="1000" height="790" fill="white"/>
+<rect x="160" y="30" width="680" height="150" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="161" y="31" width="678" height="42" fill="#edf1f5"/>
+<text x="500.0" y="59" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#17212b">Presentation layer</text>
+<text x="174" y="102" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">React + Redux Toolkit + CSS</text>
+<text x="174" y="132" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">Leaflet / React Leaflet map and role-based dashboards</text>
+<rect x="160" y="320" width="680" height="170" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="161" y="321" width="678" height="42" fill="#edf1f5"/>
+<text x="500.0" y="349" text-anchor="middle" font-family="Arial" font-size="21" font-weight="bold" fill="#17212b">Application layer</text>
+<text x="174" y="392" text-anchor="start" font-family="Arial" font-size="21" font-weight="normal" fill="#17212b">Node.js + Express API</text>
+<text x="174" y="421" text-anchor="start" font-family="Arial" font-size="21" font-weight="normal" fill="#17212b">Validation, JWT authentication and role checks</text>
+<text x="174" y="450" text-anchor="start" font-family="Arial" font-size="21" font-weight="normal" fill="#17212b">Report grouping, decisions, retention and account management</text>
+<rect x="160" y="635" width="680" height="110" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="161" y="636" width="678" height="42" fill="#edf1f5"/>
+<text x="500.0" y="664" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#17212b">Data layer</text>
+<text x="174" y="707" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">Microsoft SQL Server — seven application tables</text>
+<polyline points="400,180 400,320" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="400,320 395.0,308.0 405.0,308.0" fill="#25364a"/>
+<text x="292" y="257" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">HTTPS requests</text>
+<polyline points="600,320 600,180" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="600,180 605.0,192.0 595.0,192.0" fill="#25364a"/>
+<text x="710" y="257" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">JSON responses</text>
+<polyline points="400,490 400,635" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="400,635 395.0,623.0 405.0,623.0" fill="#25364a"/>
+<text x="275" y="568" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Parameterized SQL</text>
+<polyline points="600,635 600,490" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="600,490 605.0,502.0 595.0,502.0" fill="#25364a"/>
+<text x="704" y="568" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Query results</text>
+<text x="500" y="778" text-anchor="middle" font-family="Arial" font-size="21" font-weight="normal" fill="#17212b">Supporting services: OpenStreetMap tiles · Cloudinary images · SMTP email</text>
+</svg>

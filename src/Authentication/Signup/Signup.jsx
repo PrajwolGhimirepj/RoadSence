@@ -197,7 +197,9 @@ const Signup = () => {
           if (event.target === event.currentTarget) dispatch(closeAuth());
         }}
       >
-        <div className="display-image-card"></div>
+        <div className="display-image-card">
+          <img src="image.png" alt="Signup" />
+        </div>
         <div
           className="signup-panel"
           role="dialog"

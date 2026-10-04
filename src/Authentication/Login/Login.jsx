@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 
-import { callSignup, closeAuth, closeProfile } from "../../Redux/slices/ActionsSlice";
+import {
+  callSignup,
+  closeAuth,
+  closeProfile,
+} from "../../Redux/slices/ActionsSlice";
 import { setNotification } from "../../Redux/slices/NotificationSlice";
 import { setUserinfo } from "../../Redux/slices/auth/authSlice";
 import "../Signup/Signup.css";
@@ -55,7 +59,11 @@ const Login = () => {
     e.preventDefault();
     if (isSubmitting) return;
     setMessage("");
-    const { email, password, errors: fieldErrors } = validateCredentials(formData);
+    const {
+      email,
+      password,
+      errors: fieldErrors,
+    } = validateCredentials(formData);
     setErrors(fieldErrors);
     if (Object.keys(fieldErrors).length) {
       e.currentTarget.elements.namedItem(Object.keys(fieldErrors)[0])?.focus();
@@ -64,7 +72,11 @@ const Login = () => {
     setIsSubmitting(true);
 
     try {
-      const data = await login({ Email: email, Password: password, AccountType: accountType });
+      const data = await login({
+        Email: email,
+        Password: password,
+        AccountType: accountType,
+      });
 
       const token = data?.token;
       const userInfo = data.user;
@@ -84,7 +96,11 @@ const Login = () => {
       );
       dispatch(closeAuth());
     } catch (err) {
-      setErrors({ UserName: err.errors?.UserName, email: err.errors?.Email, password: err.errors?.Password });
+      setErrors({
+        UserName: err.errors?.UserName,
+        email: err.errors?.Email,
+        password: err.errors?.Password,
+      });
       const errorMessage =
         err instanceof Error ? err.message : "Something went wrong";
       setMessage(errorMessage);
@@ -97,13 +113,25 @@ const Login = () => {
   };
 
   return (
-    <div className="signup-overlay font" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) dispatch(closeAuth());
-    }}>
+    <div
+      className="signup-overlay font"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) dispatch(closeAuth());
+      }}
+    >
       <div className="display-image-card">
+        <img src="image.png" alt="Signup" />
       </div>
-      <div className="signup-panel" role="dialog" aria-modal="true" aria-label="Login">
-        <CloseButton label="Close login" onClick={() => dispatch(closeAuth())} />
+      <div
+        className="signup-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Login"
+      >
+        <CloseButton
+          label="Close login"
+          onClick={() => dispatch(closeAuth())}
+        />
         <div className="signup-card">
           <h1 className="signup-title font">LOGIN</h1>
 
@@ -124,7 +152,15 @@ const Login = () => {
               onChange={handleChange}
               required
             />
-            {errors.email && <p id="login-email-error" className="signup-field-error" role="alert">{errors.email}</p>}
+            {errors.email && (
+              <p
+                id="login-email-error"
+                className="signup-field-error"
+                role="alert"
+              >
+                {errors.email}
+              </p>
+            )}
 
             <PasswordInput
               ref={passwordInput}
@@ -133,22 +169,39 @@ const Login = () => {
               autoComplete="current-password"
               minLength={8}
               aria-invalid={Boolean(errors.password)}
-              aria-describedby={errors.password ? "login-password-error" : undefined}
+              aria-describedby={
+                errors.password ? "login-password-error" : undefined
+              }
               placeholder="Password"
               value={formData.password}
               onChange={handleChange}
               required
             />
-            {errors.password && <p id="login-password-error" className="signup-field-error" role="alert">{errors.password}</p>}
+            {errors.password && (
+              <p
+                id="login-password-error"
+                className="signup-field-error"
+                role="alert"
+              >
+                {errors.password}
+              </p>
+            )}
 
             <label className="signup-remember">
-              <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(event) => setRemember(event.target.checked)}
+              />
               Remember my email
             </label>
 
             <fieldset className="login-account-types" disabled={isSubmitting}>
               <legend>Account type</legend>
-              {[ ["admin", "Login as admin"], ["personnel", "Login as personnel"] ].map(([type, label]) => (
+              {[
+                ["admin", "Login as admin"],
+                ["personnel", "Login as personnel"],
+              ].map(([type, label]) => (
                 <label key={type}>
                   <input
                     type="checkbox"
@@ -193,7 +246,11 @@ const Login = () => {
               </button>
             </div>
           </form>
-          {message && <p className="signup-message signup-message-error" role="alert">{message}</p>}
+          {message && (
+            <p className="signup-message signup-message-error" role="alert">
+              {message}
+            </p>
+          )}
         </div>
       </div>
     </div>

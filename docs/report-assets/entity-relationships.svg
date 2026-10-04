@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="840" viewBox="0 0 1000 840">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="#25364a"/></marker></defs>
+<rect width="1000" height="840" fill="white"/>
+<rect x="30" y="25" width="380" height="130" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="31" y="26" width="378" height="42" fill="#edf1f5"/>
+<text x="220.0" y="54" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#17212b">Users</text>
+<text x="44" y="97" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">PK User_ID</text>
+<text x="44" y="127" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">Citizen accounts</text>
+<rect x="590" y="25" width="380" height="130" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="591" y="26" width="378" height="42" fill="#edf1f5"/>
+<text x="780.0" y="54" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#17212b">Personnel</text>
+<text x="604" y="97" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">PK Personnel_ID</text>
+<text x="604" y="127" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">Staff accounts</text>
+<rect x="30" y="295" width="380" height="155" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="31" y="296" width="378" height="42" fill="#edf1f5"/>
+<text x="220.0" y="324" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#17212b">Reports</text>
+<text x="44" y="367" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">PK Report_ID</text>
+<text x="44" y="397" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">FK User_ID</text>
+<text x="44" y="427" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">FK Master_Report_ID (optional)</text>
+<rect x="590" y="295" width="380" height="155" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="591" y="296" width="378" height="42" fill="#edf1f5"/>
+<text x="780.0" y="324" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#17212b">Report_Actions</text>
+<text x="604" y="367" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">PK Action_ID / FK Report_ID</text>
+<text x="604" y="397" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">FK Actor_User_ID (optional)</text>
+<text x="604" y="427" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">FK Actor_Personnel_ID (optional)</text>
+<rect x="30" y="590" width="380" height="120" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="31" y="591" width="378" height="42" fill="#edf1f5"/>
+<text x="220.0" y="619" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#17212b">Report_Conditions</text>
+<text x="44" y="662" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">PK / FK Report_ID</text>
+<text x="44" y="692" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">PK Condition_Type</text>
+<rect x="590" y="550" width="380" height="110" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="591" y="551" width="378" height="42" fill="#edf1f5"/>
+<text x="780.0" y="579" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#17212b">Admin</text>
+<text x="604" y="622" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">PK Admin_ID</text>
+<text x="604" y="652" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">No report-action foreign key</text>
+<rect x="590" y="700" width="380" height="110" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="591" y="701" width="378" height="42" fill="#edf1f5"/>
+<text x="780.0" y="729" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#17212b">Signup_Challenges</text>
+<text x="604" y="772" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">PK Challenge_ID</text>
+<text x="604" y="802" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#17212b">Email verification challenges</text>
+<polyline points="215,155 215,295" fill="none" stroke="#25364a" stroke-width="2" />
+<text x="295" y="230" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">owns: 1 → N</text>
+<polyline points="410,360 590,360" fill="none" stroke="#25364a" stroke-width="2" />
+<text x="500" y="345" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">1 → N</text>
+<polyline points="215,450 215,590" fill="none" stroke="#25364a" stroke-width="2" />
+<text x="275" y="530" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">1 → N</text>
+<polyline points="780,155 780,295" fill="none" stroke="#25364a" stroke-width="2" />
+<text x="780" y="230" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">0..1 actor → N actions</text>
+<polyline points="410,105 500,105 500,275 650,275 650,295" fill="none" stroke="#25364a" stroke-width="2" />
+<text x="505" y="85" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">0..1 citizen actor</text>
+<polyline points="30,350 7,350 7,480 115,480 115,450" fill="none" stroke="#25364a" stroke-width="2" />
+<text x="265" y="509" text-anchor="middle" font-family="Arial" font-size="17" font-weight="normal" fill="#17212b">Optional master; one master has many linked reports</text>
+<text x="500" y="835" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Personnel deletion may leave a review action without a personnel actor.</text>
+</svg>

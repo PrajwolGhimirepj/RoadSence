@@ -41,13 +41,19 @@
   height: 600px;
   width: 100%;
   max-width: 520px;
-  padding: 50px 60px 40px;
+  /* padding: 50px 60px 40px; */
   transform: translateX(20px);
   background: #ffffff;
   border-radius: 20px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
-  background-color: #a3a3a3;
+  background-color: #8d1818;
   z-index: 4;
+  overflow: hidden;
+}
+.display-image-card img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
 }
 .signup-panel {
   position: relative;

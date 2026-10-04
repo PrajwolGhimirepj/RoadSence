@@ -136,8 +136,9 @@ test("latest Dikshya visibility and report-based, concurrent submission limits",
     // Fetch map reports for the supplied test session.
     const rows = async (token) => (await request("/reports", token)).data;
     const guests = await rows();
+    assert.ok(guests.every((r) => ["Verified", "Resolved"].includes(r.Status)), "Guests only receive verified or resolved reports");
     assert.ok(guests.some((r) => r.Report_ID === verified));
-    assert.ok(!guests.some((r) => r.Report_ID === recent), "Guests only see verified reports");
+    assert.ok(!guests.some((r) => r.Report_ID === recent), "Guests cannot see pending reports");
     assert.ok(guests.every((r) => !r.Is_Mine));
     assert.ok(!guests.some((r) => [old, unknown, rejected].includes(r.Report_ID)));
     const community = await rows(other.token);

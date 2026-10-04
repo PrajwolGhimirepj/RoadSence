@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="730" viewBox="0 0 1000 730">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="#25364a"/></marker></defs>
+<rect width="1000" height="730" fill="white"/>
+<rect x="355" y="230" width="290" height="205" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="356" y="231" width="288" height="42" fill="#edf1f5"/>
+<text x="500.0" y="259" text-anchor="middle" font-family="Arial" font-size="20" font-weight="bold" fill="#17212b">0. RoadSence</text>
+<text x="369" y="302" text-anchor="start" font-family="Arial" font-size="20" font-weight="normal" fill="#17212b">Authenticate accounts</text>
+<text x="369" y="330" text-anchor="start" font-family="Arial" font-size="20" font-weight="normal" fill="#17212b">Store and group reports</text>
+<text x="369" y="358" text-anchor="start" font-family="Arial" font-size="20" font-weight="normal" fill="#17212b">Review and display status</text>
+<text x="369" y="386" text-anchor="start" font-family="Arial" font-size="20" font-weight="normal" fill="#17212b">Manage eligible accounts</text>
+<rect x="355" y="20" width="290" height="80" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="356" y="21" width="288" height="42" fill="#edf1f5"/>
+<text x="500.0" y="49" text-anchor="middle" font-family="Arial" font-size="20" font-weight="bold" fill="#17212b">Guest</text>
+<text x="369" y="92" text-anchor="start" font-family="Arial" font-size="20" font-weight="normal" fill="#17212b">Public map / registration</text>
+<rect x="15" y="240" width="230" height="85" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="16" y="241" width="228" height="42" fill="#edf1f5"/>
+<text x="130.0" y="269" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Citizen</text>
+<text x="29" y="312" text-anchor="start" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Report and account input</text>
+<rect x="755" y="240" width="230" height="85" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="756" y="241" width="228" height="42" fill="#edf1f5"/>
+<text x="870.0" y="269" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Personnel</text>
+<text x="769" y="312" text-anchor="start" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Review decisions</text>
+<rect x="355" y="605" width="290" height="90" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="356" y="606" width="288" height="42" fill="#edf1f5"/>
+<text x="500.0" y="634" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Administrator</text>
+<text x="369" y="677" text-anchor="start" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Account-management input</text>
+<polyline points="470,100 470,230" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="470,230 465.0,218.0 475.0,218.0" fill="#25364a"/>
+<text x="405" y="162" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Requests</text>
+<polyline points="550,230 550,100" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="550,100 555.0,112.0 545.0,112.0" fill="#25364a"/>
+<text x="665" y="172" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Map / signup result</text>
+<polyline points="245,265 355,265" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="355,265 343.0,270.0 343.0,260.0" fill="#25364a"/>
+<text x="299" y="251" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Input</text>
+<polyline points="355,390 130,390 130,325" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="130,325 135.0,337.0 125.0,337.0" fill="#25364a"/>
+<text x="165" y="418" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Status / history / account result</text>
+<polyline points="755,265 645,265" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="645,265 657.0,260.0 657.0,270.0" fill="#25364a"/>
+<text x="701" y="251" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Decision</text>
+<polyline points="645,390 870,390 870,325" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="870,325 875.0,337.0 865.0,337.0" fill="#25364a"/>
+<text x="828" y="418" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Queues / review result</text>
+<polyline points="470,605 470,435" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="470,435 475.0,447.0 465.0,447.0" fill="#25364a"/>
+<text x="399" y="530" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Requests</text>
+<polyline points="550,435 550,605" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="550,605 545.0,593.0 555.0,593.0" fill="#25364a"/>
+<text x="665" y="548" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Account list / result</text>
+</svg>

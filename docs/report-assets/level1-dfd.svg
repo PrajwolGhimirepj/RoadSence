@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="1150" viewBox="0 0 1040 1150">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="#25364a"/></marker></defs>
+<rect width="1040" height="1150" fill="white"/>
+<rect x="10" y="65" width="245" height="95" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="11" y="66" width="243" height="42" fill="#edf1f5"/>
+<text x="132.5" y="94" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Guest / all roles</text>
+<rect x="380" y="65" width="265" height="95" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="381" y="66" width="263" height="42" fill="#edf1f5"/>
+<text x="512.5" y="94" text-anchor="middle" font-family="Arial" font-size="21" font-weight="bold" fill="#17212b">1.0 Authentication</text>
+<rect x="770" y="50" width="260" height="125" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="771" y="51" width="258" height="42" fill="#edf1f5"/>
+<text x="900.0" y="79" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Data stores</text>
+<text x="784" y="122" text-anchor="start" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Users / Admin / Personnel</text>
+<text x="784" y="148" text-anchor="start" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Signup_Challenges</text>
+<polyline points="255,85 380,85" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="380,85 368.0,90.0 368.0,80.0" fill="#25364a"/>
+<text x="310" y="48" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Details / code / credentials</text>
+<polyline points="380,138 255,138" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="255,138 267.0,133.0 267.0,143.0" fill="#25364a"/>
+<text x="307" y="194" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Session / validation result</text>
+<polyline points="645,110 770,110" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<polygon points="770,110 758.0,115.0 758.0,105.0" fill="#25364a"/>
+<polygon points="645,110 657.0,105.0 657.0,115.0" fill="#25364a"/>
+<text x="815" y="215" text-anchor="middle" font-family="Arial" font-size="17" font-weight="normal" fill="#17212b">Read / write account data</text>
+<rect x="10" y="279" width="245" height="95" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="11" y="280" width="243" height="42" fill="#edf1f5"/>
+<text x="132.5" y="308" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Citizen</text>
+<rect x="380" y="279" width="265" height="95" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="381" y="280" width="263" height="42" fill="#edf1f5"/>
+<text x="512.5" y="308" text-anchor="middle" font-family="Arial" font-size="21" font-weight="bold" fill="#17212b">2.0 Report submission</text>
+<rect x="770" y="264" width="260" height="125" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="771" y="265" width="258" height="42" fill="#edf1f5"/>
+<text x="900.0" y="293" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Data stores</text>
+<text x="784" y="336" text-anchor="start" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Reports / Report_Conditions</text>
+<text x="784" y="362" text-anchor="start" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Report_Actions</text>
+<polyline points="255,299 380,299" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="380,299 368.0,304.0 368.0,294.0" fill="#25364a"/>
+<text x="310" y="262" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Report details / photo URL</text>
+<polyline points="380,352 255,352" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="255,352 267.0,347.0 267.0,357.0" fill="#25364a"/>
+<text x="307" y="408" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Saved report / validation result</text>
+<polyline points="645,324 770,324" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<polygon points="770,324 758.0,329.0 758.0,319.0" fill="#25364a"/>
+<polygon points="645,324 657.0,319.0 657.0,329.0" fill="#25364a"/>
+<text x="815" y="429" text-anchor="middle" font-family="Arial" font-size="17" font-weight="normal" fill="#17212b">Read / write reports and actions</text>
+<rect x="10" y="493" width="245" height="95" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="11" y="494" width="243" height="42" fill="#edf1f5"/>
+<text x="132.5" y="522" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Personnel</text>
+<rect x="380" y="493" width="265" height="95" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="381" y="494" width="263" height="42" fill="#edf1f5"/>
+<text x="512.5" y="522" text-anchor="middle" font-family="Arial" font-size="21" font-weight="bold" fill="#17212b">3.0 Report review</text>
+<rect x="770" y="478" width="260" height="125" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="771" y="479" width="258" height="42" fill="#edf1f5"/>
+<text x="900.0" y="507" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Data stores</text>
+<text x="784" y="550" text-anchor="start" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Reports / Report_Actions</text>
+<polyline points="255,513 380,513" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="380,513 368.0,518.0 368.0,508.0" fill="#25364a"/>
+<text x="310" y="476" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Status decision / revision</text>
+<polyline points="380,566 255,566" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="255,566 267.0,561.0 267.0,571.0" fill="#25364a"/>
+<text x="307" y="622" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Queue / decision result</text>
+<polyline points="645,538 770,538" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<polygon points="770,538 758.0,543.0 758.0,533.0" fill="#25364a"/>
+<polygon points="645,538 657.0,533.0 657.0,543.0" fill="#25364a"/>
+<text x="815" y="643" text-anchor="middle" font-family="Arial" font-size="17" font-weight="normal" fill="#17212b">Read queue / write status and action</text>
+<rect x="10" y="707" width="245" height="95" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="11" y="708" width="243" height="42" fill="#edf1f5"/>
+<text x="132.5" y="736" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Guest / signed-in roles</text>
+<rect x="380" y="707" width="265" height="95" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="381" y="708" width="263" height="42" fill="#edf1f5"/>
+<text x="512.5" y="736" text-anchor="middle" font-family="Arial" font-size="21" font-weight="bold" fill="#17212b">4.0 Map and history</text>
+<rect x="770" y="692" width="260" height="125" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="771" y="693" width="258" height="42" fill="#edf1f5"/>
+<text x="900.0" y="721" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Data stores</text>
+<text x="784" y="764" text-anchor="start" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Reports / Report_Conditions</text>
+<text x="784" y="790" text-anchor="start" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Report_Actions</text>
+<polyline points="255,727 380,727" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="380,727 368.0,732.0 368.0,722.0" fill="#25364a"/>
+<text x="310" y="690" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Map / own-history request</text>
+<polyline points="380,780 255,780" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="255,780 267.0,775.0 267.0,785.0" fill="#25364a"/>
+<text x="307" y="836" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Visible reports / action history</text>
+<polyline points="645,752 770,752" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<polygon points="770,752 758.0,757.0 758.0,747.0" fill="#25364a"/>
+<polygon points="645,752 657.0,747.0 657.0,757.0" fill="#25364a"/>
+<text x="815" y="857" text-anchor="middle" font-family="Arial" font-size="17" font-weight="normal" fill="#17212b">Read permitted report data</text>
+<rect x="10" y="921" width="245" height="95" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="11" y="922" width="243" height="42" fill="#edf1f5"/>
+<text x="132.5" y="950" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Administrator</text>
+<rect x="380" y="921" width="265" height="95" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="381" y="922" width="263" height="42" fill="#edf1f5"/>
+<text x="512.5" y="950" text-anchor="middle" font-family="Arial" font-size="21" font-weight="bold" fill="#17212b">5.0 Account management</text>
+<rect x="770" y="906" width="260" height="125" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
+<rect x="771" y="907" width="258" height="42" fill="#edf1f5"/>
+<text x="900.0" y="935" text-anchor="middle" font-family="Arial" font-size="18" font-weight="bold" fill="#17212b">Data stores</text>
+<text x="784" y="978" text-anchor="start" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Users / Personnel</text>
+<text x="784" y="1004" text-anchor="start" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Reports</text>
+<polyline points="255,941 380,941" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="380,941 368.0,946.0 368.0,936.0" fill="#25364a"/>
+<text x="310" y="904" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">List / delete request</text>
+<polyline points="380,994 255,994" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" />
+<polygon points="255,994 267.0,989.0 267.0,999.0" fill="#25364a"/>
+<text x="307" y="1050" text-anchor="middle" font-family="Arial" font-size="19" font-weight="normal" fill="#17212b">Account list / deletion result</text>
+<polyline points="645,966 770,966" fill="none" stroke="#25364a" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<polygon points="770,966 758.0,971.0 758.0,961.0" fill="#25364a"/>
+<polygon points="645,966 657.0,961.0 657.0,971.0" fill="#25364a"/>
+<text x="815" y="1071" text-anchor="middle" font-family="Arial" font-size="17" font-weight="normal" fill="#17212b">Read / update / delete eligible data</text>
+<text x="520" y="1130" text-anchor="middle" font-family="Arial" font-size="18" font-weight="normal" fill="#17212b">Repeated store labels refer to the same database tables. Supporting services appear in the architecture diagram.</text>
+</svg>

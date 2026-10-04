@@ -293,7 +293,7 @@ export default function Profile({ onLogin }) {
             />
           ) : (
             <p className="profile-guest-note">
-              You are browsing verified road reports. Log in to report a problem
+              You are browsing verified and resolved road reports. Log in to report a problem
               and see community reports.
             </p>
           )}
