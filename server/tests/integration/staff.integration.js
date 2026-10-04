@@ -22,7 +22,7 @@ test("repeatable setup, permissions, nearby detection, review conflicts and safe
   const base = `http://127.0.0.1:${server.address().port}/api`;
   const emails = Array.from(
     { length: 4 },
-    () => `roadsence-staff-${randomUUID()}@example.com`,
+    () => `roadsense-staff-${randomUUID()}@example.com`,
   );
   // Send a fixture API request and return its response details for assertions.
   async function request(route, { method = "GET", token, body } = {}) {

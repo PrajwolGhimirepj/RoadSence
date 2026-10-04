@@ -89,7 +89,7 @@ const app = require("../../server");
           "Login must fit mobile width",
         );
         await page.screenshot({
-          path: path.join(os.tmpdir(), "roadsence-staff-login-mobile.png"),
+          path: path.join(os.tmpdir(), "roadsense-staff-login-mobile.png"),
         });
       }
       const success = page.waitForResponse((response) =>

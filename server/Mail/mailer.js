@@ -80,9 +80,9 @@ async function notifyReporter(pool, report) {
       ? "It is no longer shown on the map. You can see the decision in My reports."
       : "It is now shown as a verified road condition on the map.";
   await transport.sendMail({
-    from: { name: "RoadSence", address: process.env.MAIL_USER.trim() },
+    from: { name: "RoadSense", address: process.env.MAIL_USER.trim() },
     to: email,
-    subject: `RoadSence: report #${report.Report_ID} ${report.Status.toLowerCase()}`,
+    subject: `RoadSense: report #${report.Report_ID} ${report.Status.toLowerCase()}`,
     text: `Your ${report.Condition_Type} report #${report.Report_ID} has been ${report.Status.toLowerCase()} by road personnel.${report.Master_Report_ID ? `\nIt was handled together with nearby report #${report.Master_Report_ID}.` : ""}\n\n${outcome}`,
   });
 }
@@ -94,10 +94,10 @@ async function sendSignupOtp(email, code) {
       code: "EAUTH",
     });
   await transport.sendMail({
-    from: { name: "RoadSence", address: process.env.MAIL_USER.trim() },
+    from: { name: "RoadSense", address: process.env.MAIL_USER.trim() },
     to: email,
-    subject: "RoadSence: verify your email",
-    text: `Your RoadSence signup verification code is: ${code}\n\nThis code expires in 10 minutes. Enter it in the signup window to create your account.\n\nIf you didn't request this code, you can ignore this email.`,
+    subject: "RoadSense: verify your email",
+    text: `Your RoadSense signup verification code is: ${code}\n\nThis code expires in 10 minutes. Enter it in the signup window to create your account.\n\nIf you didn't request this code, you can ignore this email.`,
   });
 }
 module.exports = {

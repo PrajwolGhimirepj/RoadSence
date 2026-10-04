@@ -44,7 +44,7 @@ test("review notifications are optional and use only the owning account's email"
   assert.deepEqual(transport.mock.calls[1].arguments[0].auth, {
     user: "sender@example.com", pass: "abcdefghijklmnop",
   });
-  assert.deepEqual(sent.from, { name: "RoadSence", address: "sender@example.com" });
+  assert.deepEqual(sent.from, { name: "RoadSense", address: "sender@example.com" });
   await notifyReporter(pool, { ...report, Status: "Resolved", Master_Report_ID: 10 });
   assert.match(sent.subject, /#12 resolved/);
   assert.match(sent.text, /Resolved section/);

@@ -7,7 +7,7 @@ const os = require("node:os");
 const jwt = require("jsonwebtoken");
 
 test("JSON accounts require OTP, persist exact passwords, isolate sessions and reject staff escalation", /* Check that JSON accounts require OTP, persist exact passwords, isolate sessions and reject staff escalation. */ async (t) => {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "roadsence-accounts-"));
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "roadsense-accounts-"));
   const previous = { ...process.env };
   process.env.AUTH_STORE = "json";
   process.env.USER_STORE_FILE = path.join(directory, "accounts.json");
@@ -80,7 +80,7 @@ test("JSON accounts require OTP, persist exact passwords, isolate sessions and r
   } finally {
     await new Promise((resolve) => server.close(resolve));
     assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
-    assert.ok(path.basename(directory).startsWith("roadsence-accounts-"));
+    assert.ok(path.basename(directory).startsWith("roadsense-accounts-"));
     await fs.rm(directory, { recursive: true, force: true });
     for (const key of ["AUTH_STORE", "USER_STORE_FILE", "JWT_SECRET"]) {
       if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key];

@@ -19,7 +19,7 @@ test("SQL-backed signup, login, profile, report creation/editing and rejected de
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}/api`;
   const emails = [0, 1].map(
-    (index) => `roadsence-test-${randomUUID()}-${index}@example.com`,
+    (index) => `roadsense-test-${randomUUID()}-${index}@example.com`,
   );
   const users = [];
   let uploaded;

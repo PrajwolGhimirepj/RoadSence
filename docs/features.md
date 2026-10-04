@@ -1,6 +1,6 @@
-# RoadSence feature list
+# RoadSense feature list
 
-RoadSence is a road-condition reporting application with an interactive map, citizen accounts, personnel review tools, and administrator account management. This inventory describes the current source code, reviewed on 3 October 2026. Features that exist only in the API or are not exposed by the current interface are identified explicitly.
+RoadSense is a road-condition reporting application with an interactive map, citizen accounts, personnel review tools, and administrator account management. This inventory describes the current source code, reviewed on 3 October 2026. Features that exist only in the API or are not exposed by the current interface are identified explicitly.
 
 ## 1. Account roles and access
 
@@ -237,7 +237,7 @@ Staff provisioning is available through a maintenance command, not through the A
 - Create missing tables directly from schema.sql; normal setup preserves existing data and seeds missing default staff accounts.
 - No migrations are performed. Use a new database or npm run db:reset --prefix server to discard application data and recreate an older development schema.
 - Provision one default administrator and two default personnel accounts during setup while preserving existing passwords and profiles. Setup rejects conflicting roles.
-- Provision separate staff accounts with `ROADSENCE_ACCOUNT_PASSWORD` and `npm run account:create --prefix server -- <admin|personnel> <email> <name>`; existing accounts do not change roles.
+- Provision separate staff accounts with `ROADSENSE_ACCOUNT_PASSWORD` and `npm run account:create --prefix server -- <admin|personnel> <email> <name>`; existing accounts do not change roles.
 
 ### Account fallback mode
 

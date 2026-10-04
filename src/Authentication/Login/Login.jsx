@@ -120,7 +120,18 @@ const Login = () => {
       }}
     >
       <div className="display-image-card">
-        <img src="image.png" alt="Signup" />
+        <span className="auth-display-brand">RoadSense</span>
+        <div className="auth-display-copy">
+          <p className="auth-display-eyebrow">Welcome back</p>
+          <h2 className="auth-display-title">
+            Better roads.<br />Start with you.
+          </h2>
+          <p className="auth-display-description">
+            Log in to report road issues, follow their progress, and keep your
+            community moving safely.
+          </p>
+        </div>
+        <p className="auth-display-footer">Your community. Your roads. Your impact.</p>
       </div>
       <div
         className="signup-panel"

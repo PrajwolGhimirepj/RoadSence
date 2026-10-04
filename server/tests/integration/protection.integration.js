@@ -18,7 +18,7 @@ test("latest Dikshya visibility and report-based, concurrent submission limits",
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}/api`;
-  const emails = Array.from({ length: 3 }, () => `roadsence-protection-${randomUUID()}@example.com`);
+  const emails = Array.from({ length: 3 }, () => `roadsense-protection-${randomUUID()}@example.com`);
   // Send a fixture API request and return its response details for assertions.
   async function request(route, token, body, method = body ? "POST" : "GET") {
     const response = route === "/register" ? await registerFixture(base, body) : await fetch(base + route, {

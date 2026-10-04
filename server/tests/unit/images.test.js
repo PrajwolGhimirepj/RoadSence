@@ -6,7 +6,7 @@ const cloudinary = require("cloudinary").v2;
 const app = require("../../server");
 
 const photo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aFEcAAAAASUVORK5CYII=";
-const imageUrl = "https://res.cloudinary.com/test/image/upload/v1/roadsence/reports/test.png";
+const imageUrl = "https://res.cloudinary.com/test/image/upload/v1/roadsense/reports/test.png";
 
 test("authenticated Cloudinary uploads validate files, separate purposes and handle failures", /* Check that authenticated Cloudinary uploads validate files, separate purposes and handle failures. */ async (t) => {
   const settings = {
@@ -24,7 +24,7 @@ test("authenticated Cloudinary uploads validate files, separate purposes and han
     }
   });
   const upload = t.mock.method(cloudinary.uploader, "upload", async () => ({
-    secure_url: imageUrl, public_id: "roadsence/reports/test",
+    secure_url: imageUrl, public_id: "roadsense/reports/test",
   }));
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
@@ -58,7 +58,7 @@ test("authenticated Cloudinary uploads validate files, separate purposes and han
     assert.equal(result.data.Image_Link, imageUrl);
     const [file, options] = upload.mock.calls.at(-1).arguments;
     assert.equal(file, photo);
-    assert.equal(options.folder, `roadsence/${purpose === "profile" ? "profiles" : "reports"}`);
+    assert.equal(options.folder, `roadsense/${purpose === "profile" ? "profiles" : "reports"}`);
     assert.equal(options.api_secret, settings.CLOUDINARY_API_SECRET);
     assert.equal(options.resource_type, "image");
     assert.equal(options.overwrite, false);

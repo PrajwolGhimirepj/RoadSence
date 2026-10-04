@@ -1,4 +1,4 @@
-# RoadSence
+# RoadSense
 
 React/Vite road-condition map with an Express API and SQL Server storage.
 
@@ -46,7 +46,7 @@ Each account table has a fixed role. Identities use both role and ID because IDs
 # Create a missing database/tables and seed missing default accounts; preserve existing data.
 npm run db:setup --prefix server
 
-# Development reset: discard RoadSence application data and recreate the seven tables/default logins.
+# Development reset: discard RoadSense application data and recreate the seven tables/default logins.
 npm run db:reset --prefix server
 ```
 
@@ -78,7 +78,7 @@ CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
 ```
 
-Both profile photos and road report photos use authenticated server-side uploads; no upload preset is required. Assets go into `roadsence/profiles` and `roadsence/reports`. The API secret must stay on the server: never use a `VITE_` prefix or commit your `.env` file. Missing configuration returns a clear upload error while other API features remain available.
+Both profile photos and road report photos use authenticated server-side uploads; no upload preset is required. Assets go into `roadsense/profiles` and `roadsense/reports`. The API secret must stay on the server: never use a `VITE_` prefix or commit your `.env` file. Missing configuration returns a clear upload error while other API features remain available.
 
 ## Code organization
 
@@ -139,6 +139,6 @@ The integration logs describe earlier implementations; the current schema and se
 
 Default staff logins are listed above. Select **Login as admin** or **Login as personnel** to match the account role; leave both unchecked for a citizen. Personnel have **Pending reports**; admins have **Accounts** only. Citizens have **My reports**. The backend checks the current database role on protected requests, so role changes affect existing sessions immediately. Signup and profile updates cannot assign privileges.
 
-To provision staff, set `ROADSENCE_ACCOUNT_PASSWORD`, then use `npm run account:create --prefix server -- <admin|personnel> <email> <name>`. Accounts do not change roles or move between tables. Only personnel can verify, reject, or resolve reports.
+To provision staff, set `ROADSENSE_ACCOUNT_PASSWORD`, then use `npm run account:create --prefix server -- <admin|personnel> <email> <name>`. Accounts do not change roles or move between tables. Only personnel can verify, reject, or resolve reports.
 
 The optional `node server/tests/browser/accounts.browser-check.js` checks these seeded accounts through the real API, including checkbox selection, mobile layout, login failures, dashboard visibility and reload persistence. It uses the same `PLAYWRIGHT_MODULE` setting as the other browser checks.

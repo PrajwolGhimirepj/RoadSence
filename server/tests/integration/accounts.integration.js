@@ -30,7 +30,7 @@ test("staff logins enforce account type and current roles; seeding preserves acc
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}/api`;
   const accounts = ["admin", "personnel", "personnel", "citizen", "admin"].map((role) => ({
-    name: "Login fixture", email: `roadsence-login-${randomUUID()}@example.com`, password: "fixture-password4545", role,
+    name: "Login fixture", email: `roadsense-login-${randomUUID()}@example.com`, password: "fixture-password4545", role,
   }));
   // Send a fixture API request and return its response details for assertions.
   async function request(path, body, token) {

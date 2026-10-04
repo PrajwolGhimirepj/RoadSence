@@ -198,7 +198,18 @@ const Signup = () => {
         }}
       >
         <div className="display-image-card">
-          <img src="image.png" alt="Signup" />
+          <span className="auth-display-brand">RoadSense</span>
+          <div className="auth-display-copy">
+            <p className="auth-display-eyebrow">Make a difference</p>
+            <h2 className="auth-display-title">
+              Safer roads.<br />Together.
+            </h2>
+            <p className="auth-display-description">
+              Join RoadSense to report road issues and track updates. A better
+              journey for everyone starts with your first report.
+            </p>
+          </div>
+          <p className="auth-display-footer">Spot it. Report it. Be part of the change.</p>
         </div>
         <div
           className="signup-panel"
@@ -423,7 +434,7 @@ const Signup = () => {
               </p>
             )}
             <p className="signup-notice">
-              Only a Road Sence account holder is allowed to report a problem.
+              Only a RoadSense account holder is allowed to report a problem.
               This helps protect the integrity of submitted reports.
             </p>
           </div>

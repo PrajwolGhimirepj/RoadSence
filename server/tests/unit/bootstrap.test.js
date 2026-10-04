@@ -4,7 +4,7 @@ const { test } = require("node:test");
 const { getSetupPool } = require("../../Database/bootstrap");
 
 // Create controlled fixture data for the scenarios in this test.
-function fixture({ name = "RoadSence", existing = false, initialError, createError, masterError } = {}) {
+function fixture({ name = "RoadSense", existing = false, initialError, createError, masterError } = {}) {
   const loginError = initialError || Object.assign(new Error("Cannot open database"), { code: "ELOGIN" });
   const state = { connections: 0, closed: false, batches: [], inputs: [] };
   const target = {};
@@ -47,8 +47,8 @@ test("creates a missing database through master and reconnects to the target", /
   assert.equal(state.masterConfig.database, "master");
   assert.equal(state.masterConfig.server, "test-host");
   assert.deepEqual(state.masterConfig.options, { encrypt: true });
-  assert.deepEqual(state.inputs, [{ key: "databaseName", value: "RoadSence" }]);
-  assert.deepEqual(state.batches, ["CREATE DATABASE [RoadSence]"]);
+  assert.deepEqual(state.inputs, [{ key: "databaseName", value: "RoadSense" }]);
+  assert.deepEqual(state.batches, ["CREATE DATABASE [RoadSense]"]);
   assert.equal(state.connections, 2);
   assert.equal(state.closed, true);
 });

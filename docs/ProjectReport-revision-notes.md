@@ -5,7 +5,7 @@ Edited 4 October 2026. The original Word file is preserved as ProjectReport.befo
 The supplied DOCX was newer than the reviewed PDF: it already contained Chapter 5, a project-report cover, and some corrected wording. Those updates were retained and refined.
 
 Changes applied:
-- Standardized RoadSence branding and corrected grammar, headings, captions, numbering, and duplicated text.
+- Standardized RoadSense branding and corrected grammar, headings, captions, numbering, and duplicated text.
 - Removed stray caption digits and rebuilt contents, figure/table lists, and the abbreviations section using Word fields.
 - Aligned objectives, scope, modules, visibility, retention, notifications, and editing claims with the current code.
 - Rebuilt role, ER, DFD, architecture, and schema diagrams. Editable SVGs and embedded PNG sources are in report-assets.

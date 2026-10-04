@@ -62,7 +62,7 @@ test("image links accept HTTP(S) URLs, rejecting local paths and unsafe or overs
     null,
     "",
     "https://example.com/road.jpg",
-    "https://res.cloudinary.com/test/image/upload/v1/roadsence/reports/test.png",
+    "https://res.cloudinary.com/test/image/upload/v1/roadsense/reports/test.png",
   ])
     assert.ok(validImageLink(value));
   for (const value of [

@@ -100,7 +100,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await form.waitFor();
     const box = await form.boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= 390);
-    await page.screenshot({ path: path.join(os.tmpdir(), "roadsence-add-report-mobile.png") });
+    await page.screenshot({ path: path.join(os.tmpdir(), "roadsense-add-report-mobile.png") });
     await form.getByRole("button", { name: "Cancel", exact: true }).click();
     assert.equal(saved.length, 2);
 

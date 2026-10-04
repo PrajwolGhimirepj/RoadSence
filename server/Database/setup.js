@@ -27,7 +27,7 @@ async function setupDatabase({ reset = false } = {}) {
              OR COL_LENGTH('dbo.Report_Actions', 'Status') IS NULL))`);
     if (legacy.recordset.length) {
       throw new Error(
-        "An older RoadSence schema exists. Use a new DB_NAME or run npm run db:reset --prefix server to discard application data and create the seven-table schema. No migrations are performed.",
+        "An older RoadSense schema exists. Use a new DB_NAME or run npm run db:reset --prefix server to discard application data and create the seven-table schema. No migrations are performed.",
       );
     }
   }

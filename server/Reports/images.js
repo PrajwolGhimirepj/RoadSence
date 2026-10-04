@@ -26,7 +26,7 @@ async function uploadImage(req, res) {
     const result = await cloudinary.uploader.upload(req.body.image, {
       ...credentials,
       resource_type: "image",
-      folder: `roadsence/${purpose === "profile" ? "profiles" : "reports"}`,
+      folder: `roadsense/${purpose === "profile" ? "profiles" : "reports"}`,
       public_id: randomUUID(),
       overwrite: false,
       allowed_formats: ["jpg", "jpeg", "png", "webp"],

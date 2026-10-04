@@ -12,7 +12,7 @@ const { mock } = require("node:test");
 const mailer = require("../../Mail/mailer");
 
 (async () => {
-  const email = `roadsence-browser-${randomUUID()}@example.com`;
+  const email = `roadsense-browser-${randomUUID()}@example.com`;
   await setupDatabase();
   let signupCode;
   mock.method(mailer, "sendSignupOtp", async (recipient, code) => {
@@ -116,7 +116,7 @@ const mailer = require("../../Mail/mailer");
     const box = await page.locator(".profile-card").boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= 390);
     await page.screenshot({
-      path: path.join(os.tmpdir(), "roadsence-profile-mobile.png"),
+      path: path.join(os.tmpdir(), "roadsense-profile-mobile.png"),
     });
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -139,7 +139,7 @@ const mailer = require("../../Mail/mailer");
     );
     console.error("Browser errors:", errors);
     await page.screenshot({
-      path: path.join(os.tmpdir(), "roadsence-browser-failure.png"),
+      path: path.join(os.tmpdir(), "roadsense-browser-failure.png"),
     });
     throw error;
   } finally {

@@ -10,7 +10,7 @@ function accountTable(role) {
   return TABLES[role];
 }
 const ACCOUNT_LOCK = `DECLARE @accountLock INT;
-  EXEC @accountLock = sys.sp_getapplock @Resource = 'roadsence-account-emails',
+  EXEC @accountLock = sys.sp_getapplock @Resource = 'roadsense-account-emails',
     @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
   IF @accountLock < 0 THROW 50001, 'Accounts are busy. Please retry.', 1;`;
 const ALL_ACCOUNTS = Object.entries(TABLES).map(([role, { table, id, name }]) =>

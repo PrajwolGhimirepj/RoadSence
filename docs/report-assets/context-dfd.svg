@@ -3,7 +3,7 @@
 <rect width="1000" height="730" fill="white"/>
 <rect x="355" y="230" width="290" height="205" rx="4" fill="white" stroke="#25364a" stroke-width="2"/>
 <rect x="356" y="231" width="288" height="42" fill="#edf1f5"/>
-<text x="500.0" y="259" text-anchor="middle" font-family="Arial" font-size="20" font-weight="bold" fill="#17212b">0. RoadSence</text>
+<text x="500.0" y="259" text-anchor="middle" font-family="Arial" font-size="20" font-weight="bold" fill="#17212b">0. RoadSense</text>
 <text x="369" y="302" text-anchor="start" font-family="Arial" font-size="20" font-weight="normal" fill="#17212b">Authenticate accounts</text>
 <text x="369" y="330" text-anchor="start" font-family="Arial" font-size="20" font-weight="normal" fill="#17212b">Store and group reports</text>
 <text x="369" y="358" text-anchor="start" font-family="Arial" font-size="20" font-weight="normal" fill="#17212b">Review and display status</text>

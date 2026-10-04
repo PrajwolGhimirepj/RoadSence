@@ -45,7 +45,7 @@ async function issueChallenge(pool, email, ip) {
     // Serialize reservations across API processes, without holding a lock during SMTP.
     await new sql.Request(transaction).query(`
       DECLARE @lock INT;
-      EXEC @lock = sp_getapplock @Resource = 'roadsence-signup-otp',
+      EXEC @lock = sp_getapplock @Resource = 'roadsense-signup-otp',
         @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
       IF @lock < 0 THROW 50001, 'Signup verification is busy.', 1;
       DELETE FROM dbo.Signup_Challenges WHERE Created_At < DATEADD(HOUR, -1, SYSUTCDATETIME());`);

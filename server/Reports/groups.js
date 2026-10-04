@@ -3,7 +3,7 @@ const sql = require("mssql");
 
 // All group membership changes and reviews share this transaction-owned lock.
 const GROUP_LOCK = `DECLARE @groupLock INT;
-  EXEC @groupLock = sys.sp_getapplock @Resource = 'roadsence-report-groups',
+  EXEC @groupLock = sys.sp_getapplock @Resource = 'roadsense-report-groups',
     @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
   IF @groupLock < 0 THROW 50001, 'Report groups are busy. Please retry.', 1;`;
 

@@ -1,4 +1,4 @@
--- Explicit development reset: discard only the named RoadSence application tables.
+-- Explicit development reset: discard only the named RoadSense application tables.
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 DROP TABLE IF EXISTS dbo.Report_Actions;
