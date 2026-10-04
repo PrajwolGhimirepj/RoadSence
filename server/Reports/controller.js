@@ -59,7 +59,7 @@ async function saveReport(req, res) {
       (User_ID, Latitude, Longitude, Description, Severity, Image_Link)
       OUTPUT INSERTED.* VALUES (@User_ID, @Latitude, @Longitude, @Description, @Severity, @Image_Link)`)).recordset[0];
     await setConditions(tx, row.Report_ID, value.Condition_Type);
-    await recordAction(tx, row, req.user, "Submit", null);
+    await recordAction(tx, row, req.user, "Submit");
     return attachReport(tx, { ...row, Condition_Type: value.Condition_Type }, req.user);
   });
   const saved = await groupTransaction(pool, async (tx) => {
@@ -73,7 +73,7 @@ async function saveReport(req, res) {
       Status = 'Pending', Reviewed_At = NULL, Resolved_At = NULL, Rejection_Detected_At = NULL, Revision = Revision + 1
       OUTPUT INSERTED.* WHERE Report_ID = @Report_ID AND User_ID = @User_ID`)).recordset[0];
     await setConditions(tx, id, value.Condition_Type);
-    await recordAction(tx, row, req.user, previous.Status === "Pending" ? "Edit" : "Reopen", previous.Status);
+    await recordAction(tx, row, req.user, previous.Status === "Pending" ? "Edit" : "Reopen");
     return attachReport(tx, { ...row, Condition_Type: value.Condition_Type }, req.user);
   });
   return saved ? res.json(saved) : res.status(404).json({ error: "Report not found or you do not own it." });

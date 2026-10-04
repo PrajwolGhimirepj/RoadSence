@@ -78,7 +78,7 @@ test("community expiry is staff-only and rejection retention starts at review", 
     await pool.request().query(`UPDATE dbo.Reports SET Reviewed_At = DATEADD(HOUR, -24, SYSDATETIMEOFFSET())
       WHERE Report_ID IN (${expired}, ${expiredChild}, ${expiredSibling});
       UPDATE dbo.Reports SET Created_At = DATEADD(HOUR, -24, SYSDATETIMEOFFSET()) WHERE Report_ID = ${legacy};
-      INSERT INTO dbo.Report_Actions (Report_ID, Actor_User_ID, Action_Type, New_Status)
+      INSERT INTO dbo.Report_Actions (Report_ID, Actor_User_ID, Action_Type, Status)
         SELECT Report_ID, User_ID, 'Submit', 'Pending' FROM dbo.Reports WHERE Report_ID = ${expired};
       INSERT INTO dbo.Report_Conditions (Report_ID, Condition_Type) VALUES (${expired}, 'Pothole');`);
     for (const token of [undefined, owner.token, citizen.token, personnel.token]) {

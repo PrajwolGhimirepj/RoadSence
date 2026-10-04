@@ -19,7 +19,10 @@ async function setupDatabase({ reset = false } = {}) {
          OR (OBJECT_ID('dbo.Reports', 'U') IS NOT NULL AND COL_LENGTH('dbo.Reports', 'Archived_At') IS NULL)
          OR (OBJECT_ID('dbo.Report_Actions', 'U') IS NOT NULL AND
            (COL_LENGTH('dbo.Report_Actions', 'Actor_Admin_ID') IS NOT NULL
-             OR COL_LENGTH('dbo.Report_Actions', 'Notes') IS NOT NULL))`);
+             OR COL_LENGTH('dbo.Report_Actions', 'Notes') IS NOT NULL
+             OR COL_LENGTH('dbo.Report_Actions', 'Previous_Status') IS NOT NULL
+             OR COL_LENGTH('dbo.Report_Actions', 'New_Status') IS NOT NULL
+             OR COL_LENGTH('dbo.Report_Actions', 'Status') IS NULL))`);
     if (legacy.recordset.length) {
       throw new Error("An older RoadSence schema exists. Use a new DB_NAME or run npm run db:reset --prefix server to discard application data and create the seven-table schema. No migrations are performed.");
     }

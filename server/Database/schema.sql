@@ -85,8 +85,7 @@ BEGIN
         Actor_User_ID INT NULL CONSTRAINT FK_Actions_User REFERENCES dbo.Users(User_ID),
         Actor_Personnel_ID INT NULL CONSTRAINT FK_Actions_Personnel REFERENCES dbo.Personnel(Personnel_ID) ON DELETE SET NULL,
         Action_Type VARCHAR(12) NOT NULL CHECK (Action_Type IN ('Submit', 'Edit', 'Reopen', 'Verify', 'Reject', 'Resolve')),
-        Previous_Status VARCHAR(10) NULL CHECK (Previous_Status IN ('Pending', 'Verified', 'Rejected', 'Resolved')),
-        New_Status VARCHAR(10) NOT NULL CHECK (New_Status IN ('Pending', 'Verified', 'Rejected', 'Resolved')),
+        Status VARCHAR(10) NOT NULL CHECK (Status IN ('Pending', 'Verified', 'Rejected', 'Resolved')),
         Created_At DATETIMEOFFSET(7) NOT NULL DEFAULT SWITCHOFFSET(SYSDATETIMEOFFSET(), '+05:45'),
         -- A removed personnel account leaves its review history with an unknown actor.
         CONSTRAINT CK_Actions_Actor CHECK (

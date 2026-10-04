@@ -21,7 +21,7 @@ export default function ReportHistory({ report }) {
       {!result.rows && !result.error && <p role="status">Loading history...</p>}
       {result.rows?.length === 0 && <p>No actions recorded.</p>}
       {result.rows?.map((action) => <div className="report-history-entry" key={action.Action_ID}>
-        <strong>{action.Action_Type} — {action.New_Status}</strong>
+        <strong>{action.Action_Type} — {action.Status}</strong>
         <small>{action.Actor_Name} ({action.Actor_Role}) · {formatReportTime(action.Created_At)}</small>
       </div>)}
     </>}

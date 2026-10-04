@@ -12,7 +12,7 @@ async function setConditions(tx, id, types) {
     INSERT INTO dbo.Report_Conditions(Report_ID, Condition_Type)
       SELECT @ID, LTRIM(RTRIM(value)) FROM STRING_SPLIT(@Types, ',');`);
 }
-async function recordAction(tx, report, actor, type, previous) {
+async function recordAction(tx, report, actor, type) {
   if (!["citizen", "personnel"].includes(actor.Role))
     throw Object.assign(new Error("This account cannot change reports."), { status: 403 });
   const account = accountTable(actor.Role);
@@ -22,11 +22,11 @@ async function recordAction(tx, report, actor, type, previous) {
   await new sql.Request(tx).input("Report", sql.Int, report.Report_ID)
     .input("Citizen", sql.Int, actor.Role === "citizen" ? actor.User_ID : null)
     .input("Personnel", sql.Int, actor.Role === "personnel" ? actor.User_ID : null)
-    .input("Type", sql.VarChar(12), type).input("Previous", sql.VarChar(10), previous)
+    .input("Type", sql.VarChar(12), type)
     .input("Status", sql.VarChar(10), report.Status)
     .query(`INSERT INTO dbo.Report_Actions
-      (Report_ID, Actor_User_ID, Actor_Personnel_ID, Action_Type, Previous_Status, New_Status)
-      VALUES (@Report, @Citizen, @Personnel, @Type, @Previous, @Status)`);
+      (Report_ID, Actor_User_ID, Actor_Personnel_ID, Action_Type, Status)
+      VALUES (@Report, @Citizen, @Personnel, @Type, @Status)`);
 }
 async function getReport(tx, id) {
   return (await new sql.Request(tx).input("ID", sql.Int, id)

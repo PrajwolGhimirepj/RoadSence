@@ -82,6 +82,8 @@ test("only personnel resolve groups, which are deleted with their history after 
       const report = (await rows("/reports/mine", account.token)).find((r) => r.Report_ID === reportID);
       assert.equal(report.Status, "Resolved");
       assert.equal(report.Resolved_At, saved.Resolved_At);
+      const history = await rows(`/reports/${reportID}/actions`, account.token);
+      assert.deepEqual(history.map(({ Status }) => Status), ["Resolved", "Verified", "Pending"]);
     }
     for (const minutes of [0, 1439, 1440, 1441]) {
       await pool.request().input("id", sql.Int, id).input("minutes", sql.Int, minutes).query(`

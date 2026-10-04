@@ -7,6 +7,8 @@ the report is deleted, with a null personnel reference shown as "Deleted account
 Users still use `Deleted_At` for citizen account deletion.
 
 `Report_Actions` records citizen submissions/edits and personnel decisions.
+Each action stores one `Status`: the report status resulting from that action.
+The history API and display use this same field, without previous/new status pairs.
 It has neither `Actor_Admin_ID` nor `Notes`. Admins can view reports but cannot
 submit, edit, verify, reject, or resolve them.
 

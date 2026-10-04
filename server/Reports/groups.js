@@ -45,7 +45,7 @@ async function attachReport(tx, report, actor) {
     UPDATE dbo.Reports SET Status = 'Pending', Reviewed_At = NULL, Resolved_At = NULL, Rejection_Detected_At = NULL
       WHERE (Report_ID = @Master OR Master_Report_ID = @Master) AND Archived_At IS NULL;`);
   for (const row of previous) {
-    if (row.Status !== "Pending") await recordAction(tx, { ...row, Status: "Pending" }, actor, "Reopen", row.Status);
+    if (row.Status !== "Pending") await recordAction(tx, { ...row, Status: "Pending" }, actor, "Reopen");
   }
   return getReport(tx, report.Report_ID);
 }

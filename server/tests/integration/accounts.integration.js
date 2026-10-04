@@ -98,7 +98,7 @@ test("staff logins enforce account type and current roles; seeding preserves acc
     const schema = await pool.request().query(`SELECT name FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo') ORDER BY name;
       SELECT name FROM sys.columns WHERE (object_id = OBJECT_ID('dbo.Users') AND name = 'Permission_Level')
         OR (object_id IN (OBJECT_ID('dbo.Admin'), OBJECT_ID('dbo.Personnel')) AND name = 'Deleted_At')
-        OR (object_id = OBJECT_ID('dbo.Report_Actions') AND name IN ('Actor_Admin_ID', 'Notes'))`);
+        OR (object_id = OBJECT_ID('dbo.Report_Actions') AND name IN ('Actor_Admin_ID', 'Notes', 'Previous_Status', 'New_Status'))`);
     assert.deepEqual(schema.recordsets[0].map((row) => row.name), ["Admin", "Personnel", "Report_Actions", "Report_Conditions", "Reports", "Signup_Challenges", "Users"]);
     assert.equal(schema.recordsets[1].length, 0);
   } finally {

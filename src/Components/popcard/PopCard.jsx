@@ -15,6 +15,17 @@ const TIER_TEXT = {
   pending: "Waiting for personnel review",
 };
 export default function PopCard({ condition, viewerRole, isMine }) {
+  const latitudeValue = condition.Latitude ?? condition.latitude;
+  const longitudeValue = condition.Longitude ?? condition.longitude;
+  if (latitudeValue == null || longitudeValue == null) return null;
+
+  const latitude = Number(latitudeValue);
+  const longitude = Number(longitudeValue);
+  if (
+    !Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+    !Number.isFinite(longitude) || Math.abs(longitude) > 180
+  ) return null;
+
   const tier = condition.Status === "Resolved" ? "resolved" : condition.Status === "Verified" ? "official" : isMine ? "mine" : ["admin", "personnel"].includes(viewerRole) ? "pending" : "community";
   const severity = ["Low", "Moderate", "High"].includes(condition.Severity) ? condition.Severity.toLowerCase() : "low";
   const mainIcon = getIcon(ICONS[reportConditions(condition.Condition_Type)[0]] || "other");
@@ -27,7 +38,7 @@ export default function PopCard({ condition, viewerRole, isMine }) {
   });
   return (
     <Marker
-      position={[condition.Latitude, condition.Longitude]}
+      position={[latitude, longitude]}
       icon={icon}
       title={`${condition.Condition_Type} — report ${condition.Report_ID}`}
     >
@@ -54,8 +65,8 @@ export default function PopCard({ condition, viewerRole, isMine }) {
               <ReportStatus report={condition} />
               <span className={`popcard-tag tag-${tier}`}>{TIER_TEXT[tier]}</span>
               <p>
-                {condition.Latitude.toFixed(6)},{" "}
-                {condition.Longitude.toFixed(6)}
+                {latitude.toFixed(6)},{" "}
+                {longitude.toFixed(6)}
               </p>
             </div>
           </div>

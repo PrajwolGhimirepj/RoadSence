@@ -285,6 +285,10 @@ test("repeatable setup, permissions, nearby detection, review conflicts and safe
     );
     const history = await request(`/reports/${report.Report_ID}/actions`, { token: owner.token });
     assert.equal(history.status, 200);
+    assert.deepEqual(history.data.map(({ Action_Type, Status }) => [Action_Type, Status]), [
+      ["Reject", "Rejected"], ["Reopen", "Pending"], ["Verify", "Verified"], ["Submit", "Pending"],
+    ]);
+    assert.ok(history.data.every((action) => !("Previous_Status" in action) && !("New_Status" in action)));
     assert.ok(history.data.some((action) => action.Actor_Role === "personnel" && action.Actor_Name === "Deleted account"));
     assert.equal(
       (await request("/reports/mine", { token: owner.token })).data.length,

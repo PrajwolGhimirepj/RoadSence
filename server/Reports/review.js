@@ -39,8 +39,6 @@ async function reviewReport(req, res) {
       WHERE Report_ID = @Report_ID AND Master_Report_ID IS NULL
         AND Status = @ExpectedStatus AND Revision = @Revision AND Archived_At IS NULL`);
     if (!current.recordset[0]) return null;
-    const previous = (await request.query(`SELECT Report_ID, Status FROM dbo.Reports
-      WHERE (Report_ID = @Report_ID OR Master_Report_ID = @Report_ID) AND Archived_At IS NULL`)).recordset;
     await request.query(`UPDATE dbo.Reports SET Status = @Status,
       Reviewed_At = CASE WHEN @Status = 'Resolved' THEN Reviewed_At ELSE SWITCHOFFSET(SYSDATETIMEOFFSET(), '+05:45') END,
       Resolved_At = CASE WHEN @Status = 'Resolved' THEN SWITCHOFFSET(SYSDATETIMEOFFSET(), '+05:45') ELSE NULL END,
@@ -49,8 +47,7 @@ async function reviewReport(req, res) {
     const rows = (await request.query(`SELECT ${REPORT_COLUMNS} FROM dbo.Reports r
       WHERE (r.Report_ID = @Report_ID OR r.Master_Report_ID = @Report_ID) AND r.Archived_At IS NULL`)).recordset;
     for (const row of rows) await recordAction(tx, row, req.user,
-      { Verified: "Verify", Rejected: "Reject", Resolved: "Resolve" }[Status],
-      previous.find((before) => before.Report_ID === row.Report_ID).Status);
+      { Verified: "Verify", Rejected: "Reject", Resolved: "Resolve" }[Status]);
     return rows;
   });
   if (!reviewed) return res.status(409).json({ error: "This report group was changed, reviewed or deleted. Refresh the queue." });
