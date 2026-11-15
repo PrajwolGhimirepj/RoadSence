@@ -52,7 +52,7 @@ async function issueChallenge(pool, email, ip) {
     const state = await new sql.Request(transaction)
       .input("Email", sql.VarChar(254), email)
       .input("IP", sql.VarChar(64), ip).query(`SELECT
-        (SELECT COUNT(*) FROM (${ALL_ACCOUNTS}) accounts WHERE Email = @Email) AS Existing,
+        (SELECT COUNT(*) FROM (${ALL_ACCOUNTS}) accounts WHERE LOWER(LTRIM(RTRIM(Email))) = @Email) AS Existing,
         (SELECT COUNT(*) FROM dbo.Signup_Challenges WHERE Email = @Email) AS EmailCount,
         (SELECT COUNT(*) FROM dbo.Signup_Challenges WHERE Request_IP = @IP) AS IPCount,
         (SELECT MAX(DATEDIFF(SECOND, SYSUTCDATETIME(), DATEADD(SECOND, 60, Created_At)))

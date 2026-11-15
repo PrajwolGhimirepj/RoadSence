@@ -14,6 +14,8 @@ export function validateCredentials(values) {
     localPart.endsWith(".") || localPart.includes("..")
   ) {
     errors.email = "Please enter a valid email address.";
+  } else if (!email.endsWith("@gmail.com")) {
+    errors.email = "Email must use a @gmail.com address.";
   }
 
   if (!password.trim()) {

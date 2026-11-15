@@ -14,7 +14,11 @@ test("JSON accounts require OTP, persist exact passwords, isolate sessions and r
   process.env.JWT_SECRET = "fallback-test-only-secret";
   const mailer = require("../../Mail/mailer");
   const codes = new Map();
-  t.mock.method(mailer, "sendSignupOtp", async (email, code) => codes.set(email, code));
+  const sentEmails = [];
+  t.mock.method(mailer, "sendSignupOtp", async (email, code) => {
+    sentEmails.push(email);
+    codes.set(email, code);
+  });
   const app = require("../../server");
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
@@ -27,7 +31,7 @@ test("JSON accounts require OTP, persist exact passwords, isolate sessions and r
     return { status: response.status, data: await response.json() };
   }
   // Build valid account details for a test with optional field overrides.
-  const details = (n) => ({ UserName: `Local ${n}`, Email: `local${n}@example.com`, Password: " exact password ", Role: "admin" });
+  const details = (n) => ({ UserName: `Local ${n}`, Email: `local${n}@gmail.com`, Password: " exact password ", Role: "admin" });
   try {
     assert.equal((await request("/register", details(1))).status, 400);
     const challenge = await request("/register/otp", details(1));
@@ -43,11 +47,18 @@ test("JSON accounts require OTP, persist exact passwords, isolate sessions and r
     assert.equal(user.Permission_Level, undefined);
     assert.equal(user.Account_Store, "json");
     assert.equal(user.Password, undefined);
+    const stored = JSON.parse(await fs.readFile(process.env.USER_STORE_FILE, "utf8"));
+    stored.users[0].Email = details(1).Email.toUpperCase();
+    await fs.writeFile(process.env.USER_STORE_FILE, JSON.stringify(stored));
+    const sendCount = sentEmails.length;
+    const duplicate = await request("/register/otp", details(1));
+    assert.equal(duplicate.status, 409);
+    assert.equal(sentEmails.length, sendCount);
     assert.equal((await request("/register", body)).status, 400);
     assert.equal((await request("/login", details(1))).status, 200);
     assert.equal((await request("/login", { ...details(1), Password: "exact password" })).status, 401);
     assert.equal((await request("/login", { ...details(1), AccountType: "admin" })).status, 401);
-    assert.equal((await request("/profile", null, token)).data.Email, user.Email);
+    assert.equal((await request("/profile", null, token)).data.Email, user.Email.toUpperCase());
     assert.equal((await request("/profile", { ...user, UserName: "Changed", Role: "admin" }, token, "PUT")).data.Role, "citizen");
     assert.equal((await request("/profile", null, token)).data.UserName, "Changed");
     const sqlToken = jwt.sign({ User_ID: user.User_ID }, process.env.JWT_SECRET);

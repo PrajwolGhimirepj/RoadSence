@@ -9,9 +9,9 @@ const verifyToken = require("../../Authentication/verifyToken");
 test("credentials normalize email and preserve exact passwords", /* Check that credentials normalize email and preserve exact passwords. */ async () => {
   const { validateCredentials } = await import("../../../shared/credentials.mjs");
   for (const password of ["12345678", "a".repeat(72), "😀".repeat(18), " password123 "]) {
-    const result = validateCredentials({ email: " Person+tag@Example.COM ", password });
+    const result = validateCredentials({ email: " Person+tag@Gmail.COM ", password });
     assert.deepEqual(result.errors, {});
-    assert.equal(result.email, "person+tag@example.com");
+    assert.equal(result.email, "person+tag@gmail.com");
     assert.equal(result.password, password);
   }
   const hash = await bcrypt.hash(" password123 ", 4);
@@ -24,18 +24,21 @@ test("invalid email, blank passwords and bcrypt byte overflow are rejected", /* 
   for (const email of ["person", "person@", "person@example", "person@-example.com", "a..b@example.com", ".a@example.com", "a.@example.com", "a b@example.com", "a".repeat(65) + "@example.com"]) {
     assert.ok(validateCredentials({ email, password: "password123" }).errors.email);
   }
+  for (const email of ["person@example.com", "person@googlemail.com", "person@sub.gmail.com", "person@gmail.com.example.com"]) {
+    assert.match(validateCredentials({ email, password: "password123" }).errors.email, /@gmail\.com/);
+  }
   for (const password of [undefined, {}, "        ", "short", "a".repeat(73), "😀".repeat(19)]) {
-    assert.ok(validateCredentials({ email: "person@example.com", password }).errors.password);
+    assert.ok(validateCredentials({ email: "person@gmail.com", password }).errors.password);
   }
 });
 
 test("User schema requires a name and exposes only safe profile fields in sessions", /* Check that User schema requires a name and exposes only safe profile fields in sessions. */ async () => {
   const { validateUser } = await import("../../../shared/schema.mjs");
-  assert.ok(validateUser({ Email: "a@example.com", Password: "password123" }, { registration: true }).errors.UserName);
-  const { value, errors } = validateUser({ UserName: " Driver ", Email: " A@EXAMPLE.COM ", Password: "password123", Profile_Image: "https://example.com/avatar.png" }, { registration: true });
+  assert.ok(validateUser({ Email: "a@gmail.com", Password: "password123" }, { registration: true }).errors.UserName);
+  const { value, errors } = validateUser({ UserName: " Driver ", Email: " A@GMAIL.COM ", Password: "password123", Profile_Image: "https://example.com/avatar.png" }, { registration: true });
   assert.deepEqual(errors, {});
   assert.equal(value.UserName, "Driver");
-  assert.equal(value.Email, "a@example.com");
+  assert.equal(value.Email, "a@gmail.com");
   process.env.JWT_SECRET = "unit-test-secret-not-for-production";
   const session = generateSessionToken({ User_ID: 7, ...value });
   assert.deepEqual(Object.keys(session.user).sort(), ["Email", "Profile_Image", "Role", "UserName", "User_ID"]);

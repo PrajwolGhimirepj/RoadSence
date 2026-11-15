@@ -189,7 +189,8 @@ export default function Form({ onCancel, onSubmit, initialData }) {
           <h2 className="rfi-title" id="report-title">
             {initialData.Report_ID ? "Edit report" : "Report a road issue"}
           </h2>
-          <ReportLocationPicker coordinates={coordinates} onChange={setCoordinates} disabled={saving || reading} />
+          <ReportLocationPicker coordinates={coordinates} onChange={setCoordinates}
+           disabled={saving || reading} />
           <fieldset className="rfi-fields" disabled={saving || reading}>
             {/* Photo Zone */}
             <div

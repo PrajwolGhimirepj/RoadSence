@@ -50,8 +50,6 @@ const Signup = () => {
   const [otp, setOtp] = useState("");
   const [retryAt, setRetryAt] = useState(0);
   const [retrySeconds, setRetrySeconds] = useState(0);
-  const [registeredEmail, setRegisteredEmail] = useState(null);
-  const accountExists = registeredEmail === formData.email.trim().toLowerCase();
   const otpInput = useRef(null);
 
   useEffect(() => {
@@ -85,11 +83,7 @@ const Signup = () => {
   const handleSubmit = async (e, resend = false) => {
     e.preventDefault();
 
-    if (
-      isSubmitting ||
-      accountExists ||
-      ((!challenge || resend) && retrySeconds > 0)
-    )
+    if (isSubmitting || ((!challenge || resend) && retrySeconds > 0))
       return;
     setMessage("");
     const { value, errors: schemaErrors } = validateUser(
@@ -165,9 +159,15 @@ const Signup = () => {
       );
     } catch (err) {
       if (err.status === 409) {
-        setRegisteredEmail(value.Email);
-        setChallenge(null);
-        setOtp("");
+        rememberEmail(value.Email);
+        dispatch(
+          setNotification({
+            message: "User already exists. Please log in.",
+            type: "error",
+          }),
+        );
+        dispatch(callLogin());
+        return;
       }
       setErrors({
         UserName: err.errors?.UserName,
@@ -386,8 +386,6 @@ const Signup = () => {
                   type="button"
                   className="signup-login-link"
                   onClick={() => {
-                    if (accountExists)
-                      rememberEmail(formData.email.trim().toLowerCase());
                     dispatch(callLogin());
                   }}
                 >
@@ -407,21 +405,15 @@ const Signup = () => {
                 <button
                   type="submit"
                   className="signup-btn signup-btn-submit"
-                  disabled={
-                    isSubmitting ||
-                    accountExists ||
-                    (!challenge && retrySeconds > 0)
-                  }
+                  disabled={isSubmitting || (!challenge && retrySeconds > 0)}
                 >
                   {isSubmitting
                     ? "Please wait..."
-                    : accountExists
-                      ? "Email already registered"
-                      : challenge
-                        ? "Verify & create account"
-                        : retrySeconds > 0
-                          ? `Try again in ${retrySeconds}s`
-                          : "Send verification code"}
+                    : challenge
+                      ? "Verify & create account"
+                      : retrySeconds > 0
+                        ? `Try again in ${retrySeconds}s`
+                        : "Send verification code"}
                 </button>
               </div>
             </form>

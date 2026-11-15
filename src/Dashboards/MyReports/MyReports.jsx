@@ -16,7 +16,8 @@ export default function MyReports({ resolved = false }) {
     <section className="staff-dashboard" aria-label={resolved ? "Resolved reports" : "My reports"}>
       {!resolved && <ReportBlockNotice />}
       <div className="pq-header">
-        <span>{visible ? `${visible.length} ${resolved ? "resolved" : "submitted"}` : resolved ? "Resolved reports" : "My reports"}</span>
+        <span>{visible ? `${visible.length} ${resolved ? "resolved" : "submitted"}` : resolved ? 
+        "Resolved reports" : "My reports"}</span>
         <button className="pq-refresh" onClick={refresh} disabled={loading}>
           Refresh
         </button>
@@ -27,12 +28,9 @@ export default function MyReports({ resolved = false }) {
           {error}
         </p>
       )}
-      {resolved && <p>Resolved reports remain here and on the map for 24 hours after resolution, then are deleted.</p>}
-      {visible?.length === 0 && (
-        <p className="pq-empty">
-          {resolved ? "No resolved reports yet." : "No active reports. Double-click the map to add one."}
-        </p>
-      )}
+      {resolved && <p>Resolved reports remain here and on the map for 24 hours after 
+        resolution, then are deleted.</p>}
+  
       <div className="pq-list">
         {visible?.map((report) => (
           <article className="pq-card staff-card" key={report.Report_ID}>

@@ -33,7 +33,7 @@ async function transaction(pool, action) {
 // Call while holding ACCOUNT_LOCK for every account insert or email change.
 async function assertEmailAvailable(tx, email, except) {
   const rows = (await new sql.Request(tx).input("Email", sql.VarChar(254), email)
-    .query(`SELECT User_ID, Role FROM (${ALL_ACCOUNTS}) a WHERE Email = @Email`)).recordset;
+    .query(`SELECT User_ID, Role FROM (${ALL_ACCOUNTS}) a WHERE LOWER(LTRIM(RTRIM(Email))) = @Email`)).recordset;
   if (rows.some((row) => !except || row.Role !== except.Role || row.User_ID !== except.User_ID)) {
     throw Object.assign(new Error("Email already registered."), { status: 409 });
   }

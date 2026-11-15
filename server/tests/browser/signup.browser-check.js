@@ -13,7 +13,7 @@ const app = require("../../server");
 (async () => {
   await setupDatabase();
   const pool = await getPool();
-  const email = `signup-browser-${randomUUID()}@example.com`;
+  const email = `signup-browser-${randomUUID()}@gmail.com`;
   let code;
   let sends = 0;
   const mail = mock.method(
@@ -169,31 +169,12 @@ const app = require("../../server");
     await page.getByLabel("Password", { exact: true }).fill(" exact password ");
     await page.getByRole("button", { name: "Send verification code" }).click();
     await page
-      .locator("#signup-email-error")
-      .filter({ hasText: "Use Login" })
+      .locator(".notification-banner")
+      .filter({ hasText: "User already exists. Please log in." })
       .waitFor();
-    assert.ok(
-      await page
-        .getByRole("button", { name: "Email already registered", exact: true })
-        .isDisabled(),
-    );
-    await page.getByLabel("Email address").fill(`different-${email}`);
-    assert.ok(
-      await page
-        .getByRole("button", { name: "Send verification code" })
-        .isEnabled(),
-    );
-    await page.getByLabel("Email address").fill(email.toUpperCase());
-    assert.ok(
-      await page
-        .getByRole("button", { name: "Email already registered", exact: true })
-        .isDisabled(),
-    );
-    await page
-      .getByRole("dialog", { name: "Signup", exact: true })
-      .getByRole("button", { name: "Login", exact: true })
-      .click();
+    await page.getByRole("dialog", { name: "Login", exact: true }).waitFor();
     assert.equal(await page.getByLabel("Email address").inputValue(), email);
+    assert.equal(sends, 2, "Existing accounts must not receive another code");
     assert.deepEqual(errors, []);
     console.log(
       "Signup browser check passed: delivery failure, mobile layout, OTP flow, session persistence, profile editing without React warnings, duplicate email guidance and login handoff. No real mail sent.",

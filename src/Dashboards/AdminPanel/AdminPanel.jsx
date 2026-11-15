@@ -73,7 +73,8 @@ export default function AdminPanel({ user }) {
             (confirming === `${account.Role}:${account.User_ID}` ? (
               <div>
                 <p>
-                  Disable this account and remove its {account.Report_Count} active reports from view? Its history will be retained.
+                  Disable this account and remove its {account.Report_Count}
+                   active reports from view? Its history will be retained.
                 </p>
                 <div className="staff-buttons">
                   <button

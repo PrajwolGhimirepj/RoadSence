@@ -68,7 +68,7 @@ async function issueChallenge(_pool, email, ip) {
   await mutate(/* Prune old challenges and reserve a new code under the file lock. */ (data) => {
     const now = Date.now();
     data.challenges = data.challenges.filter(/* Keep challenges from the last hour. */ (c) => c.created > now - 3600000);
-    if (data.users.some(/* Match an existing account with this email. */ (u) => u.Email === email))
+    if (data.users.some(/* Match existing accounts without regard to email casing. */ (u) => u.Email.trim().toLowerCase() === email))
       throw problem(409, "Email already registered. Please log in.");
     const previous = data.challenges.filter(/* Select earlier challenges for this email. */ (c) => c.email === email);
     const cooldown = Math.ceil(
@@ -131,7 +131,7 @@ async function createVerifiedUser(_pool, value, id, code) {
       )
     )
       return { error: "Incorrect verification code." };
-    if (data.users.some(/* Detect an account already using the signup email. */ (u) => u.Email === value.Email))
+    if (data.users.some(/* Detect an account regardless of email casing. */ (u) => u.Email.trim().toLowerCase() === value.Email))
       throw problem(409, "Email already registered. Please log in.");
     const user = {
       User_ID: data.nextID++,
@@ -152,14 +152,18 @@ async function createVerifiedUser(_pool, value, id, code) {
 }
 // Find a JSON account by the requested field and value.
 async function findUser(field, value) {
-  return (await readStore()).users.find(/* Match the requested account field. */ (u) => u[field] === value);
+  return (await readStore()).users.find(/* Match email addresses without regard to casing. */ (u) =>
+    field === "Email"
+      ? u.Email.trim().toLowerCase() === value.toLowerCase()
+      : u[field] === value,
+  );
 }
 // Update a JSON profile while rejecting email addresses already used by another account.
 async function updateUser(id, value) {
   return mutate(/* Save allowed profile fields after checking email uniqueness. */ (data) => {
     const user = data.users.find(/* Match the account being edited. */ (u) => u.User_ID === id);
     if (!user) return null;
-    if (data.users.some(/* Detect another account using the requested email. */ (u) => u.User_ID !== id && u.Email === value.Email))
+    if (data.users.some(/* Detect another account regardless of email casing. */ (u) => u.User_ID !== id && u.Email.trim().toLowerCase() === value.Email))
       throw problem(409, "Email already registered.");
     Object.assign(user, {
       UserName: value.UserName,

@@ -37,7 +37,7 @@ async function loginUser(req, res) {
     .input("Email", sql.VarChar(254), email)
     .query(
       `SELECT ${account.id} AS User_ID, ${account.name} AS UserName, Email, Password_Hash, Profile_Image, Role
-       FROM dbo.${account.table} WHERE Email = @Email AND ${account.active}`,
+       FROM dbo.${account.table} WHERE LOWER(LTRIM(RTRIM(Email))) = @Email AND ${account.active}`,
     );
   const user = result.recordset[0];
   if (!user || !(await bcrypt.compare(password, user.Password_Hash)))
